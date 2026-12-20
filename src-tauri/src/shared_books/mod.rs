@@ -174,11 +174,17 @@ pub(crate) fn init() -> TauriPlugin<tauri::Wry> {
         if let tauri::RunEvent::Opened { urls, .. } = event {
             arrivals::receive(app, urls.iter().filter_map(|url| url.to_file_path().ok()));
         }
-        // The share extension can finish while the suspended WebView has no
-        // focus listener running. Its files live in the App Group until indexed.
+        // UIKit's scene and app delegates resume individual windows. Also
+        // accept an app-wide resume if the runtime delivers one.
         #[cfg(target_os = "ios")]
-        if let tauri::RunEvent::Resumed = event
-            && let Some(window) = app.get_webview_window("main")
+        if matches!(
+            event,
+            tauri::RunEvent::Resumed
+                | tauri::RunEvent::WindowEvent {
+                    event: tauri::WindowEvent::Resumed,
+                    ..
+                }
+        ) && let Some(window) = app.get_webview_window("main")
         {
             let _ = window.eval("window.dispatchEvent(new Event('shared-books'))");
         }

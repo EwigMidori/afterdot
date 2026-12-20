@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { shareActivationRule } from './share.mjs'
 
 const books = ['public.plain-text', 'org.idpf.epub-container', 'com.amazon.mobi', 'com.amazon.azw3']
 
@@ -13,8 +14,13 @@ export function checkNetwork(info) {
 
 export function checkBundle(info, extension, expected) {
   checkNetwork(info)
-  const types = info.CFBundleDocumentTypes?.flatMap((item) => item.LSItemContentTypes ?? []) ?? []
+  const viewers = info.CFBundleDocumentTypes?.filter((item) => item.CFBundleTypeRole === 'Viewer') ?? []
+  const types = viewers.flatMap((item) => item.LSItemContentTypes ?? [])
   if (!books.every((type) => types.includes(type))) throw new Error('iOS 安装包缺少电子书文件关联')
+  if (info.LSSupportsOpeningDocumentsInPlace !== false) throw new Error('iOS 应接收电子书副本')
+  if (extension.NSExtension?.NSExtensionAttributes?.NSExtensionActivationRule !== shareActivationRule) {
+    throw new Error('iOS 分享扩展的多文件匹配规则与构建配置不符')
+  }
   if (info.CFBundleIdentifier !== expected || extension.CFBundleIdentifier !== expected + '.share' ||
       extension.ShareGroup !== 'group.' + expected + '.share' ||
       extension.NSExtension?.NSExtensionPointIdentifier !== 'com.apple.share-services' ||

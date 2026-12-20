@@ -4,6 +4,10 @@ import Foundation
 struct BookInbox {
     enum Failure: String, Error { case unsupported, tooLarge, full, failed }
     enum Outcome { case added, duplicate }
+    struct Receipt {
+        let outcome: Outcome
+        let filename: String
+    }
 
     static let maxBatch = 10
     static let maxBytes = 32 * 1024 * 1024
@@ -48,7 +52,7 @@ struct BookInbox {
         return name
     }
 
-    func receive(_ source: URL, suggestedName: String?) throws -> Outcome {
+    func receive(_ source: URL, suggestedName: String?) throws -> Receipt {
         guard source.isFileURL,
               let filename = Self.filename(suggestedName) ?? Self.filename(source.lastPathComponent)
         else { throw Failure.unsupported }
@@ -80,7 +84,8 @@ struct BookInbox {
         guard count == metadata.st_size else { throw Failure.failed }
         try output.synchronize()
         try output.close()
-        return try publish(partial, to: destination, size: count)
+        let outcome = try publish(partial, to: destination, size: count)
+        return Receipt(outcome: outcome, filename: filename)
     }
 
     private static func checkHeader(_ data: Data, filename: String) throws {

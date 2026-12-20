@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { invoke } from '@tauri-apps/api/core'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { InvalidBook, importFile } from '../library/data'
@@ -36,7 +36,56 @@ function fixture(paused = false) {
 }
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
   vi.resetAllMocks()
+})
+
+it('announces a committed share after returning from the background and counts only visible time', async () => {
+  vi.useFakeTimers()
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  ipc
+    .mockResolvedValueOnce([book])
+    .mockResolvedValueOnce([1, 2, 3])
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValue([])
+  apply.mockResolvedValueOnce(undefined)
+  fixture()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(20000)
+  })
+  const status = screen.getByRole('status')
+  expect(status.textContent).toBe('')
+  expect(ipc).toHaveBeenCalledWith('shared_remove', { id: book.id })
+  hidden.mockReturnValue(false)
+  fireEvent(document, new Event('visibilitychange'))
+  expect(status.textContent).toContain('海.txt')
+  expect(status.textContent).toContain('日语书架 · 已导入 1 本')
+  expect(status.getAttribute('aria-live')).toBe('polite')
+  expect(status.getAttribute('aria-atomic')).toBe('true')
+  expect(status.querySelector('.lucide-circle-check')).toBeTruthy()
+  fireEvent(window, new Event('pagehide'))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(20000)
+  })
+  fireEvent(window, new Event('pageshow'))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(5999)
+  })
+  expect(status.textContent).toContain('海.txt')
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1)
+  })
+  expect(status.textContent).toBe('')
+  expect(apply).toHaveBeenCalledTimes(1)
+})
+
+it('only shows a success check after a successful write, never for duplicates', async () => {
+  ipc.mockResolvedValueOnce([book]).mockResolvedValueOnce([]).mockResolvedValueOnce(undefined)
+  fixture()
+  await screen.findByText(/已跳过 1 本重复书籍/)
+  expect(screen.getByRole('status').querySelector('.lucide-circle-check')).toBeNull()
+  expect(apply).not.toHaveBeenCalled()
 })
 
 it('automatically handles duplicates, corrupt and unsupported files without opening a modal', async () => {
@@ -94,6 +143,7 @@ it('keeps a file after a transient error and retries only on request', async () 
   apply.mockRejectedValueOnce(new Error('disk full'))
   const { change } = fixture()
   await screen.findByText(/待重试/)
+  expect(screen.getByRole('status').querySelector('.lucide-circle-check')).toBeNull()
   change('ja')
   expect(ipc).toHaveBeenLastCalledWith('shared_read', { profile: 'ja', id: 'abc', offset: 0 })
   ipc.mockResolvedValueOnce([book]).mockResolvedValueOnce([1, 2, 3]).mockResolvedValueOnce(undefined)

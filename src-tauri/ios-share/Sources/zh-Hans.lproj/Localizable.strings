@@ -1,8 +1,15 @@
-"receiving" = "正在添加到书架…";
+"receiving" = "正在保存到 Afterdot…";
+"saved" = "已保存到 Afterdot";
+"duplicate" = "文件已保存过";
+"partial" = "部分文件未保存";
+"failure" = "保存失败";
 "done" = "关闭";
 "limit" = "一次可以分享 1 到 10 本书。";
 "unavailable" = "无法访问书架，请重新分享或在句末里添加。";
-"added" = "已添加 %d 本到书架。";
+"added.one" = "已保存 1 本";
+"added" = "已保存 %d 本";
+"repeated.one" = "已跳过 1 本重复书籍";
+"repeated" = "已跳过 %d 本重复书籍";
 "unsupported" = "有 %d 个文件格式有误，请选择 TXT、EPUB、MOBI 或 AZW3。";
 "tooLarge" = "有 %d 个文件超过 32 MB。";
 "full" = "有 %d 本超出书架待处理上限。请打开句末，等书籍显示后再分享这些书。";

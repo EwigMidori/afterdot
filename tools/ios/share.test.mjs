@@ -37,6 +37,9 @@ test('分享扩展与主程序共享权限、版本和应用标识前缀，各�
     assert.equal(extension.info.properties.CFBundleVersion, host.info.properties.CFBundleVersion)
     assert.equal(extension.info.properties.CFBundleShortVersionString, config.version)
     const attributes = extension.info.properties.NSExtension.NSExtensionAttributes
+    assert.match(attributes.NSExtensionActivationRule, /extensionItems\.@count > 1 OR SUBQUERY/)
+    assert.match(attributes.NSExtensionActivationRule, /\$i\.attachments\.@count > 1/)
+    assert.match(attributes.NSExtensionActivationRule, /\$item\.attachments\.@count <= 10/)
     assert.match(attributes.NSExtensionActivationRule, /public.file-url/)
     assert.doesNotMatch(attributes.NSExtensionActivationRule, /TRUEPREDICATE|BETWEEN|[{}]/)
   }

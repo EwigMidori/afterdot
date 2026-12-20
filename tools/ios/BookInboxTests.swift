@@ -49,8 +49,8 @@ struct BookInboxTests {
 
     static func receive(_ inbox: BookInbox, _ source: URL, _ expected: BookInbox.Outcome,
                         name: String? = nil) throws {
-        let outcome = try inbox.receive(source, suggestedName: name)
-        precondition(outcome == expected)
+        let receipt = try inbox.receive(source, suggestedName: name)
+        precondition(receipt.outcome == expected && receipt.filename == (name ?? source.lastPathComponent))
     }
 
     static func checkInput(_ source: URL, _ inbox: BookInbox) throws {

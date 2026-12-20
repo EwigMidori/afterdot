@@ -3,7 +3,10 @@ import { join } from 'node:path'
 
 const types = ['public.file-url', 'public.plain-text', 'org.idpf.epub-container', 'com.amazon.mobi', 'com.amazon.azw3']
 const matches = types.map((type) => `ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "${type}"`).join(' OR ')
-const activation = `extensionItems.@count > 0 AND SUBQUERY(extensionItems, $item, $item.attachments.@count >= 1 AND $item.attachments.@count <= 10 AND SUBQUERY($item.attachments, $attachment, ${matches}).@count == $item.attachments.@count).@count == extensionItems.@count`
+// A single book uses the host's document association. Hosts may split a batch across extension items.
+const multiple = '(extensionItems.@count > 1 OR SUBQUERY(extensionItems, $i, $i.attachments.@count > 1).@count > 0)'
+const validItem = `$item.attachments.@count >= 1 AND $item.attachments.@count <= 10 AND SUBQUERY($item.attachments, $attachment, ${matches}).@count == $item.attachments.@count`
+export const shareActivationRule = `${multiple} AND extensionItems.@count <= 10 AND SUBQUERY(extensionItems, $item, ${validItem}).@count == extensionItems.@count`
 
 export function shareProject(config, ios, env, mode) {
   const identifier = env.AFTERDOT_IOS_IDENTIFIER || ios.identifier || config.identifier
@@ -54,7 +57,7 @@ export function shareProject(config, ios, env, mode) {
             NSExtension: {
               NSExtensionPointIdentifier: 'com.apple.share-services',
               NSExtensionPrincipalClass: '$(PRODUCT_MODULE_NAME).ShareViewController',
-              NSExtensionAttributes: { NSExtensionActivationRule: activation },
+              NSExtensionAttributes: { NSExtensionActivationRule: shareActivationRule },
             },
           },
         },
