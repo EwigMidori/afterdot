@@ -3,9 +3,17 @@ import type { Paginator } from 'foliate-js/paginator.js'
 interface Drag {
   origin: Touch
   time: number
-  start: number
-  previous: number
-  moving: boolean
+  pan?: Pan
+}
+
+interface Pan {
+  pages: HTMLElement
+  width: number
+  sign: number
+  min: number
+  max: number
+  origin: number
+  offset: number
 }
 
 // Foliate projects the final touchmove velocity by a full page. Decide using
@@ -30,42 +38,78 @@ export function bindPageSwipe(surface: HTMLElement, renderer: Paginator, enabled
     return doc?.body && doc.getSelection()?.type !== 'Range'
   }
 
-  function settle(velocity: number) {
-    const start = renderer.start
-    const animated = renderer.hasAttribute('animated')
-    // Foliate's own 300 ms snap cannot be interrupted: a second flick can
-    // disappear, and closing the reader mid-snap can dereference a torn-down
-    // iframe. Commit through foliate now and animate just the trailing motion.
-    renderer.removeAttribute('animated')
-    try {
-      renderer.snap(velocity, 0)
-    } finally {
-      if (animated) renderer.setAttribute('animated', '')
+  function stopTransition() {
+    if (!transition) return
+    transition.onfinish = null
+    transition.cancel()
+    transition = undefined
+  }
+
+  function resetMotion() {
+    stopTransition()
+    drag?.pan?.pages.style.removeProperty('transform')
+    drag = undefined
+  }
+
+  function beginPan(): Pan | undefined {
+    const pages = renderer.getContents()[0]?.doc.defaultView?.frameElement?.parentElement
+    const width = renderer.size
+    if (!pages || !width) return
+    const transform = transition && view?.getComputedStyle(pages).transform
+    const origin = transform && transform !== 'none' ? new DOMMatrixReadOnly(transform).m41 : 0
+    stopTransition()
+    const sign = renderer.dir === 'rtl' ? -1 : 1
+    const previous = renderer.atStart ? 0 : width
+    const next = renderer.atEnd ? 0 : width
+    return {
+      pages,
+      width,
+      sign,
+      min: -(sign === 1 ? next : previous),
+      max: sign === 1 ? previous : next,
+      origin,
+      offset: origin,
     }
-    const distance = (renderer.start - start) * (renderer.dir === 'rtl' ? -1 : 1)
-    if (!animated || !distance) return
-    const pages = renderer.getContents()[0]?.doc?.defaultView?.frameElement?.parentElement
-    transition = pages?.animate([{ transform: `translateX(${distance}px)` }, { transform: 'none' }], {
+  }
+
+  function settle(pan: Pan, velocity = 0) {
+    const { pages, sign, offset } = pan
+    pages.style.removeProperty('transform')
+    if (!horizontal() || !pages.isConnected) return
+    const animated = renderer.hasAttribute('animated')
+    let distance = offset
+    if (velocity) {
+      const start = renderer.start
+      // Commit the anchor once. Foliate's own scroll animation runs on the
+      // main thread and cannot be interrupted by another swipe.
+      renderer.removeAttribute('animated')
+      try {
+        renderer.snap(velocity, 0)
+      } finally {
+        if (animated) renderer.setAttribute('animated', '')
+      }
+      distance += (renderer.start - start) * sign
+    }
+    if (!animated || Math.abs(distance) < 0.5) return
+    transition = pages.animate([{ transform: `translate3d(${distance}px, 0, 0)` }, { transform: 'none' }], {
       duration: 190,
       easing: 'cubic-bezier(0.2, 0.75, 0.24, 1)',
     })
+    transition.onfinish = () => {
+      transition = undefined
+    }
   }
 
   function cancel() {
-    const previous = drag
+    const pan = drag?.pan
     drag = undefined
-    if (!previous?.moving || !horizontal() || !renderer.size) return
-    // Undo even a drag beyond half a page if the OS cancels or a pinch starts.
-    const sign = renderer.dir === 'rtl' ? -1 : 1
-    settle((sign * (previous.start - renderer.start)) / renderer.size)
+    if (pan) settle(pan)
   }
 
   function start(event: TouchEvent) {
-    transition?.cancel()
     cancel()
     if (!horizontal() || event.touches.length !== 1 || !available()) return
-    const origin = event.touches[0]
-    drag = { origin, time: event.timeStamp, start: renderer.start, previous: origin.screenX, moving: false }
+    drag = { origin: event.touches[0], time: event.timeStamp }
   }
 
   function move(event: TouchEvent) {
@@ -73,22 +117,28 @@ export function bindPageSwipe(surface: HTMLElement, renderer: Paginator, enabled
     event.stopPropagation()
     if (!drag || event.touches.length !== 1 || !available()) return cancel()
     const point = event.touches[0]
-    if (!drag.moving) {
-      const dx = Math.abs(drag.origin.screenX - point.screenX)
+    const dx = point.screenX - drag.origin.screenX
+    if (!drag.pan) {
       const dy = Math.abs(drag.origin.screenY - point.screenY)
-      if (Math.max(dx, dy) < 9) return
-      if (dx < dy * 1.35) return cancel()
-      drag.moving = true
+      if (Math.max(Math.abs(dx), dy) < 9) return
+      if (Math.abs(dx) < dy * 1.35) return cancel()
+      drag.pan = beginPan()
     }
+    const pan = drag.pan
+    if (!pan) return cancel()
     if (event.cancelable) event.preventDefault()
-    if (renderer.hasAttribute('animated')) renderer.scrollBy(drag.previous - point.screenX, 0)
-    drag.previous = point.screenX
+    if (renderer.hasAttribute('animated')) {
+      // Absolute displacement avoids rounded incremental scroll offsets and
+      // leaves the chapter's layout and scroll listeners idle during the drag.
+      pan.offset = Math.max(pan.min, Math.min(pan.max, pan.origin + dx))
+      pan.pages.style.transform = `translate3d(${pan.offset}px, 0, 0)`
+    }
   }
 
   function end(event: TouchEvent) {
     if (!horizontal() || event.cancelBubble) return
     event.stopPropagation()
-    if (!drag?.moving || event.touches.length || event.changedTouches.length !== 1 || !available())
+    if (!drag?.pan || event.touches.length || event.changedTouches.length !== 1 || !available())
       return cancel()
     if (event.cancelable) event.preventDefault()
     const point = event.changedTouches[0]
@@ -96,11 +146,12 @@ export function bindPageSwipe(surface: HTMLElement, renderer: Paginator, enabled
       drag.origin.screenX - point.screenX,
       drag.origin.screenY - point.screenY,
       event.timeStamp - drag.time,
-      renderer.size,
+      drag.pan.width,
     )
     if (!turn) return cancel()
+    const pan = drag.pan
     drag = undefined
-    settle(turn)
+    settle(pan, turn)
   }
 
   function listen(target: Pick<GlobalEventHandlers, 'addEventListener'>, signal: AbortSignal) {
@@ -114,19 +165,18 @@ export function bindPageSwipe(surface: HTMLElement, renderer: Paginator, enabled
   // The physical side margins are outside foliate's iframe. Inside a chapter
   // install after the back gesture so a swipe from the left edge keeps priority.
   listen(surface, lifetime.signal)
+  renderer.addEventListener('relocate', resetMotion, { signal: lifetime.signal })
   return {
     bindChapter(doc: Document) {
-      transition?.cancel()
+      resetMotion()
       chapter?.abort()
-      drag = undefined
       chapter = new AbortController()
       listen(doc, chapter.signal)
     },
     destroy() {
-      transition?.cancel()
+      resetMotion()
       lifetime.abort()
       chapter?.abort()
-      drag = undefined
     },
   }
 }

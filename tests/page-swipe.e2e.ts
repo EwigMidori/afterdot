@@ -2,6 +2,72 @@ import { expect, test } from '@playwright/test'
 import type { Paginator } from 'foliate-js/paginator.js'
 
 test.use({ hasTouch: true })
+test('正文实时跟手，松手才更新阅读位置，连续滑动接续当前动画', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window === window.top) localStorage.setItem('prefs', '{}')
+  })
+  await page.goto('/')
+  await page.getByRole('heading', { name: /Alice/ }).click()
+  const view = page.locator('.book-surface > [flow]')
+  await expect.poll(() => view.evaluate((el: Paginator) => el.page)).toBe(1)
+  const position = () =>
+    view.evaluate((el: Paginator) => ({
+      start: el.start,
+      left: el.getContents()[0].doc.defaultView?.frameElement?.getBoundingClientRect().left ?? 0,
+      page: el.page,
+    }))
+  const initial = await position()
+  const bounds = await page.locator('.book-surface').boundingBox()
+  if (!bounds) throw new Error('未显示书页')
+  const center = bounds.x + bounds.width / 2
+  const session = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', dx?: number) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: dx === undefined ? [] : [{ x: center + dx, y: 380 }],
+    })
+  const expectLeft = async (left: number) => {
+    await expect.poll(async () => Math.abs((await position()).left - left)).toBeLessThan(1)
+  }
+  try {
+    await touch('touchStart', 0)
+    for (const dx of [-35, -105, -65]) {
+      await touch('touchMove', dx)
+      await expectLeft(initial.left + dx)
+      expect((await position()).start).toBe(initial.start)
+    }
+    await touch('touchCancel')
+    await expectLeft(initial.left)
+    expect((await position()).page).toBe(1)
+
+    await touch('touchStart', 0)
+    await touch('touchMove', -115)
+    await touch('touchEnd')
+    await expect.poll(async () => (await position()).page).toBe(2)
+    // Freeze mid-snap so both refresh rates and slower CI machines can test
+    // the same interruption point.
+    const frozen = await view.evaluate((el: Paginator) => {
+      const frame = el.getContents()[0].doc.defaultView?.frameElement
+      const animation = frame?.parentElement?.getAnimations()[0]
+      if (!animation || !frame) throw new Error('未找到翻页动画')
+      animation.pause()
+      animation.currentTime = 45
+      return { left: frame.getBoundingClientRect().left, start: el.start }
+    })
+    await touch('touchStart', 0)
+    await touch('touchMove', -85)
+    await expectLeft(frozen.left - 85)
+    expect((await position()).start).toBe(frozen.start)
+    await touch('touchEnd')
+    await expect.poll(async () => (await position()).page).toBe(3)
+    const committed = await position()
+    await expectLeft(initial.left - (committed.start - initial.start))
+  } finally {
+    await session.detach()
+  }
+  expect(await page.pageErrors()).toEqual([])
+})
+
 test('分页短滑、慢拖、页边起滑与连续快翻，回拉和选文保留原页', async ({ page }) => {
   await page.addInitScript(() => {
     if (window === window.top) localStorage.setItem('prefs', '{}')

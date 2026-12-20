@@ -16,6 +16,8 @@ declare module 'foliate-js/paginator.js' {
     readonly size: number
     readonly page: number
     readonly pages: number
+    readonly atStart: boolean
+    readonly atEnd: boolean
     readonly start: number
     readonly end: number
     readonly viewSize: number
