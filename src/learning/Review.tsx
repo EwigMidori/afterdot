@@ -9,6 +9,8 @@ import type { WordWriter } from './actions'
 import { Context } from './Context'
 import { useLearningSave } from './hooks/useLearningSave'
 import { examplesOf } from './lib/collection'
+import { entryLabels } from './lib/entryLabels'
+import { coversSentence, isSentence } from './schema'
 import { describeDelay, preview, rate, reviewQueue, reviewTime, toggleKnown, type Word } from './word'
 
 export interface Revealed {
@@ -115,6 +117,9 @@ function Recall({
   const commit = useLearningSave()
   const examples = examplesOf(word)
   const example = examples[(word.memory?.repetitions ?? 0) % examples.length]
+  const sentence = isSentence(word)
+  const fullText = coversSentence(example)
+  const labels = entryLabels(word)
   return (
     <m.article
       className="learn-recall"
@@ -126,13 +131,17 @@ function Recall({
       transition={reduced ? { duration: 0 } : { duration: 0.2, ease: [0.19, 0.83, 0.25, 1] }}
     >
       <div className="learn-source">{example.bookTitle}</div>
-      <Context word={example} />
+      {sentence || fullText ? (
+        <p className="learn-context">{fullText ? example.sentence : example.term}</p>
+      ) : (
+        <Context word={example} />
+      )}
       {revealed ? (
         <>
           <div className="learn-answer">
             <strong>{word.meaning}</strong>
-            <Pronunciation example={example} />
-            {example.translation && <p>{example.translation}</p>}
+            {!sentence && <Pronunciation example={example} />}
+            {!sentence && example.translation && <p>{example.translation}</p>}
           </div>
           <div className="learn-grades">
             {preview(word, now, automatic).map(({ grade, label, delay, mastered }) => (
@@ -146,7 +155,7 @@ function Recall({
                 }}
               >
                 {label}
-                <small>{mastered ? t('转为熟词', 'Mark known') : describeDelay(delay)}</small>
+                <small>{mastered ? labels.mastered : describeDelay(delay)}</small>
               </button>
             ))}
           </div>
@@ -159,7 +168,7 @@ function Recall({
             if (accept(word.id, event)) face.show({ id: word.id, created: word.created, due })
           }}
         >
-          {t('显示释义', 'Show definition')}
+          {labels.reveal}
         </button>
       )}
       {commit.error && (
@@ -176,7 +185,7 @@ function Recall({
         }}
       >
         <Check size={16} />
-        {t('标为熟词', 'Mark as known')}
+        {labels.master}
       </button>
     </m.article>
   )

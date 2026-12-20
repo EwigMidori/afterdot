@@ -1,16 +1,17 @@
 import { normalizeTerm } from '../../language/courses'
 import { compareSenses, describeSense, expressionKey } from '../domain/senses'
-import type { Example, ReviewEntry, Word } from '../schema'
+import { type Example, isSentence, type ReviewEntry, type Word } from '../schema'
 
-type Candidate = Pick<Word, 'term' | 'lemma' | 'meaning' | 'sentence' | 'bookTitle'> &
+type Candidate = Pick<Word, 'kind' | 'term' | 'lemma' | 'meaning' | 'sentence' | 'bookTitle'> &
   Partial<Pick<Word, 'explanationLanguage'>>
 interface Save extends Word {
   // Only the write command carries this condition. It never enters the stored record.
   requirePending?: boolean
 }
-type ContextKey = Pick<Example, 'sentence' | 'bookTitle' | 'term'>
+type ContextKey = Pick<Example, 'kind' | 'sentence' | 'bookTitle' | 'term'>
 function exampleKey(context: ContextKey) {
   return JSON.stringify([
+    isSentence(context),
     context.bookTitle,
     normalizeTerm(context.term),
     normalizeTerm(context.sentence).replace(/[“”]/gu, '"'),
@@ -21,8 +22,8 @@ function sameExample(left: ContextKey, right: ContextKey) {
 }
 
 function mainExample(word: Word): Example {
-  const { term, bookTitle, sentence, translation, reading, lemma } = word
-  return { term, bookTitle, sentence, translation, reading, lemma }
+  const { kind, term, bookTitle, sentence, translation, reading, lemma } = word
+  return { kind, term, bookTitle, sentence, translation, reading, lemma }
 }
 
 export function examplesOf(word: Word): Example[] {
@@ -45,7 +46,7 @@ export function findCollection(words: readonly Word[], candidate: Candidate): Fo
     if (word.explanationLanguage !== language || expressionKey(word) !== key) continue
     const sense = describeSense(word.meaning, language)
     const match = compareSenses(sense, desired)
-    if (match === 'different') continue
+    if (match === 'different' || (match === 'primary' && isSentence(candidate))) continue
     const contextKey = exampleKey(candidate)
     const sameContext =
       exampleKey(word) === contextKey ||

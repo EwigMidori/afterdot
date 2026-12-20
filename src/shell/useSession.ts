@@ -1,8 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { z } from 'zod'
 import { themes } from '../appearance/themes'
 import { explanationLanguage, t } from '../language/pairs'
 import { type Preferences, settings } from '../library/data'
+
+interface AppearanceWindow extends Window {
+  webkit?: {
+    messageHandlers?: {
+      afterdotAppearance?: { postMessage: (theme: { rgb: number; style: number }) => void }
+    }
+  }
+}
 
 export function usePreferences(storage: Storage, doc: Document) {
   const [prefs, setPrefs] = useState(() => {
@@ -24,12 +32,25 @@ export function usePreferences(storage: Storage, doc: Document) {
     return () => scheme.removeEventListener('change', sync)
   }, [scheme, firstRun])
   const theme = prefs?.theme ?? (dark ? 'dark' : 'light')
-  useEffect(() => {
+  useLayoutEffect(() => {
     doc.documentElement.lang = explanationLanguage()
     doc.title = t('Afterdot · 句末', 'Afterdot')
     doc.documentElement.dataset.theme = theme
-    doc.querySelector('meta[name=theme-color]')?.setAttribute('content', themes[theme].background)
-  }, [doc, theme])
+    const background = themes[theme].background
+    doc.querySelector('meta[name=theme-color]')?.setAttribute('content', background)
+    const host: AppearanceWindow | null = doc.defaultView
+    const appearance = host?.webkit?.messageHandlers?.afterdotAppearance
+    if (!appearance) return
+    // UIUserInterfaceStyle follows iOS during onboarding, then follows the saved palette.
+    const style = firstRun ? 0 : theme === 'dark' ? 2 : 1
+    const rgb = Number.parseInt(background.slice(1), 16)
+    const sync = () => {
+      if (!doc.hidden) appearance.postMessage({ rgb, style })
+    }
+    sync()
+    doc.addEventListener('visibilitychange', sync)
+    return () => doc.removeEventListener('visibilitychange', sync)
+  }, [doc, theme, firstRun])
   const change = (patch: Partial<Preferences>) => {
     const next = settings.parse({ theme, ...prefs, ...patch })
     if (next.profile !== prefs?.profile) storage.removeItem('last')

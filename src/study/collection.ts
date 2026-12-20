@@ -2,6 +2,7 @@ import { explanationLanguage, t } from '../language/pairs'
 import { collectionLookup, completePending, newWord, type Word } from '../learning/word'
 
 export interface Expression {
+  kind?: 'word' | 'sentence'
   term: string
   meaning: string
   lemma?: string

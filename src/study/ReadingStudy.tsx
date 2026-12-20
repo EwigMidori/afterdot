@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useContext, useMemo } from 'react'
 import { attachHints, type HintPreferences } from '../language/hints'
 import type { LevelIndex } from '../language/lib/resources'
 import { t } from '../language/pairs'
-import type { Word } from '../learning/word'
+import { isSentence, type Word } from '../learning/schema'
 import { collection } from './collection'
 
 interface ReadingStudy {
@@ -28,7 +28,7 @@ export function ReadingStudyProvider({ words, familiar, save, report, children }
       collection: collection(words, { save, report, createId: () => crypto.randomUUID() }),
       hints: (doc, prefs, levels) => attachHints(doc, { prefs, levels, words, familiar }),
       familiar,
-      studying: words.filter((w) => w.status === 'learning').map((w) => w.lemma || w.term),
+      studying: words.filter((w) => w.status === 'learning' && !isSentence(w)).map((w) => w.lemma || w.term),
     }),
     [words, familiar, save, report],
   )

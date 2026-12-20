@@ -1,5 +1,5 @@
 import { ArchiveRestore, FileDown, LoaderCircle } from 'lucide-react'
-import { useRef } from 'react'
+import { type ReactNode, useRef } from 'react'
 import { Dialog } from '../components/ui/Dialog'
 import { courses, languages } from '../language/courses'
 import { explanationLanguage, t } from '../language/pairs'
@@ -8,6 +8,9 @@ import { useBackup } from './hooks/useBackup'
 import './backup.css'
 
 interface Props {
+  localTitle?: string
+  extra?: ReactNode
+  busy?: boolean
   prefs: Preferences
   close: () => void
 }
@@ -22,20 +25,29 @@ const titles = {
   confirm: t('确认替换本机数据？', 'Replace local data?'),
   restoring: t('恢复备份', 'Restore backup'),
 }
-export function BackupDialog({ prefs, close }: Props) {
+export function BackupDialog({ prefs, close, localTitle, extra, busy = false }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const { screen, start, dismiss, back, cancel, confirm, committing } = useBackup(prefs, close)
   return (
-    <Dialog title={titles[screen.step]} close={dismiss} back={back}>
+    <Dialog
+      title={titles[screen.step]}
+      close={() => {
+        if (!busy) dismiss()
+      }}
+      back={() => {
+        if (!busy) back()
+      }}
+    >
       {screen.step === 'idle' || screen.step === 'failed' || screen.step === 'done' ? (
         <>
+          {localTitle && <h3 className="mb-2 text-sm font-medium text-muted-foreground">{localTitle}</h3>}
           <div className="menu-nav">
-            <button type="button" onClick={() => start({ kind: 'export' })}>
+            <button type="button" disabled={busy} onClick={() => start({ kind: 'export' })}>
               <FileDown aria-hidden="true" />
               {t('导出完整备份', 'Export full backup')}
               <small aria-hidden="true">ZIP</small>
             </button>
-            <button type="button" onClick={() => input.current?.click()}>
+            <button type="button" disabled={busy} onClick={() => input.current?.click()}>
               <ArchiveRestore aria-hidden="true" />
               {t('从备份恢复', 'Restore from backup')}
             </button>
@@ -43,13 +55,14 @@ export function BackupDialog({ prefs, close }: Props) {
           <input
             ref={input}
             hidden
+            disabled={busy}
             type="file"
             accept=".zip,application/zip,application/x-zip-compressed"
             aria-label={t('选择备份文件', 'Choose backup file')}
             onChange={(event) => {
               const file = event.currentTarget.files?.[0]
               event.currentTarget.value = ''
-              if (file) start({ kind: 'review', source: file })
+              if (!busy && file) start({ kind: 'review', source: file })
             }}
           />
           {screen.step === 'failed' && (
@@ -62,6 +75,7 @@ export function BackupDialog({ prefs, close }: Props) {
               {screen.message}
             </p>
           )}
+          {extra}
         </>
       ) : screen.step === 'review' || screen.step === 'confirm' ? (
         <>

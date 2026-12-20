@@ -1,8 +1,8 @@
 import { normalizeTerm } from '../../language/courses'
 import type { ExplanationLanguage } from '../../language/pairs'
-import type { Word } from '../schema'
+import { isSentence, type Word } from '../schema'
 
-type Expression = Pick<Word, 'term' | 'lemma'>
+type Expression = Pick<Word, 'kind' | 'term' | 'lemma' | 'sentence'>
 interface Sense {
   text: string
   label?: string
@@ -12,10 +12,12 @@ interface Sense {
 
 export function expressionKey(word: Expression) {
   const surface = normalizeTerm(word.term)
-  if (!word.lemma || word.lemma === word.term) return surface
+  if (isSentence(word)) return `sentence:${surface}`
+  if (!word.lemma || word.lemma === word.term) return `word:${surface}`
   const lemma = normalizeTerm(word.lemma)
   // A one-word provider lemma is insufficient evidence to merge a phrase with a single verb.
-  return lemma && (!surface.includes(' ') || lemma.includes(' ')) ? lemma : surface
+  const key = lemma && (!surface.includes(' ') || lemma.includes(' ')) ? lemma : surface
+  return `word:${key}`
 }
 
 const partOfSpeech = /^(v|vt|vi|n|a|adj|adv|prep|pron|conj|int|num|pl|det|aux|art)\.\s*/u

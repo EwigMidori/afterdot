@@ -1,6 +1,11 @@
 #[cfg(desktop)]
 use tauri::webview::NewWindowResponse;
-use tauri::{Url, WebviewUrl, WebviewWindowBuilder, window::Color};
+use tauri::{Url, WebviewUrl, WebviewWindowBuilder};
+
+#[cfg(target_os = "ios")]
+unsafe extern "C" {
+    fn afterdot_bind_appearance(webview: *mut std::ffi::c_void);
+}
 
 fn allowed_navigation(url: &Url) -> bool {
     #[cfg(all(feature = "custom-protocol", any(target_os = "android", windows)))]
@@ -33,10 +38,11 @@ pub(super) fn builder() -> tauri::Builder<tauri::Wry> {
         .manage(crate::wifi::Transfer::default())
         .setup(|app| {
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-                .background_color(Color(250, 249, 246, 255))
                 // Keep the packaged IndexedDB origin stable across app updates.
                 .use_https_scheme(cfg!(feature = "custom-protocol"))
                 .on_navigation(allowed_navigation);
+            #[cfg(not(target_os = "ios"))]
+            let window = window.background_color(tauri::window::Color(250, 249, 246, 255));
             #[cfg(desktop)]
             let window = window
                 .title("Afterdot · 句末")
@@ -45,7 +51,14 @@ pub(super) fn builder() -> tauri::Builder<tauri::Wry> {
                 .center()
                 .disable_drag_drop_handler()
                 .on_new_window(|_, _| NewWindowResponse::Deny);
+            #[cfg(not(target_os = "ios"))]
             window.build()?;
+            #[cfg(target_os = "ios")]
+            window.build()?.with_webview(|view| {
+                // SAFETY: Tauri provides the active WKWebView on the main thread.
+                // The native handler never retains this borrowed pointer.
+                unsafe { afterdot_bind_appearance(view.inner()) }
+            })?;
             Ok(())
         })
 }

@@ -122,6 +122,25 @@ it('多窗口冲突会清除缓存，下次保存根据最新数据重算', asyn
   )
 })
 
+it('原生存取保留短句的显式类型与历史', async () => {
+  const card = rate(
+    newWord(
+      { ...first, id: 'stop', kind: 'sentence', term: 'Stop', sentence: 'Stop!', meaning: '停！' },
+      1000,
+    ),
+    'good',
+    1000,
+  )
+  invoke.mockResolvedValueOnce(original)
+  await readLibrary('en')
+  await commitLibrary('en', (library) => ({ ...library, words: upsertWord(library.words, card) }))
+  expect(invoke.mock.calls[1][1]).toMatchObject({
+    request: { change: { words: { put: [{ record: { kind: 'sentence', history: card.history } }] } } },
+  })
+  invoke.mockResolvedValueOnce(JSON.parse(JSON.stringify({ ...original, revision: 3, words: [card, first] })))
+  expect((await readLibrary('en')).words).toEqual([card, first])
+})
+
 it('最后一个书籍分块失败会清理暂存，阻止提交整机恢复', async () => {
   const big = new File([new Uint8Array(768 * 1024 + 1)], 'book.txt')
   invoke

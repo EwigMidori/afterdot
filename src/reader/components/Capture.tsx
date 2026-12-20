@@ -30,17 +30,23 @@ export function Capture({ expression, slot, follow, language }: Props) {
   }
   const label = saved
     ? t('已收藏', 'Saved')
-    : state === 'another'
-      ? t('追加例句', 'Add example')
-      : expression.meaning || follow
-        ? t('加入生词', 'Save word')
-        : t('存入待补全', 'Save for later')
+    : expression.kind === 'sentence'
+      ? t('收藏句子', 'Save sentence')
+      : state === 'another'
+        ? t('追加例句', 'Add example')
+        : expression.meaning || follow
+          ? t('加入生词', 'Save word')
+          : t('存入待补全', 'Save for later')
   return (
     <>
       <button
         type="button"
         className={slot === undefined ? 'collect' : `expression-chip match-${slot}`}
-        aria-label={(saved ? t('已收藏 ', 'Saved ') : t('收藏 ', 'Save ')) + title}
+        aria-label={
+          expression.kind === 'sentence'
+            ? label
+            : (saved ? t('已收藏 ', 'Saved ') : t('收藏 ', 'Save ')) + title
+        }
         title={label}
         data-saved={saved}
         disabled={saved || progress === 'saving'}
@@ -60,5 +66,24 @@ export function Capture({ expression, slot, follow, language }: Props) {
         </small>
       )}
     </>
+  )
+}
+
+export function SentenceCapture({
+  sentence,
+  bookTitle,
+  translation,
+}: Pick<Expression, 'sentence' | 'bookTitle' | 'translation'>) {
+  return (
+    <Capture
+      expression={{
+        kind: 'sentence',
+        term: sentence,
+        sentence,
+        bookTitle,
+        meaning: translation,
+        translation,
+      }}
+    />
   )
 }

@@ -1,4 +1,4 @@
-import type { Word } from '../../learning/word'
+import { isSentence, type Word } from '../../learning/schema'
 import { type Language, normalizeTerm } from '../courses'
 import { languageProfile } from '../profile'
 import { type ReadingOptions, type ReadingWord, readingWords } from './reading-words'
@@ -23,8 +23,10 @@ function* indexKnowledge(words: readonly Word[], levels: LevelIndex) {
   const knowledge = new Map<string, Knowledge>()
   let count = 0
   for (const word of words) {
+    if (isSentence(word)) continue
     const explicit = normalizeTerm(word.lemma ?? '')
     for (const example of [word, ...(word.contexts ?? [])]) {
+      if (example !== word && isSentence(example)) continue
       const term = normalizeTerm(example.term)
       const base = levels.get(term)?.lemma ?? term
       const lemma = term.includes(' ') && !explicit.includes(' ') ? base : explicit || base

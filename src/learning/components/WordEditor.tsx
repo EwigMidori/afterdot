@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { t } from '../../language/pairs'
 import type { WordRemover, WordWriter } from '../actions'
 import { useLearningSave } from '../hooks/useLearningSave'
+import { entryLabels } from '../lib/entryLabels'
 import { defineWord, toggleKnown, type Word } from '../word'
 import { WordDetails } from './WordDetails'
 
@@ -21,6 +22,7 @@ export function WordEditor({ word, definition, actions }: Props) {
   const commit = useLearningSave()
   const dirty = definition !== word.meaning
   const known = word.status === 'known'
+  const labels = entryLabels(word)
   const valid = Boolean(definition.trim()) && definition.trim() !== word.meaning
   return (
     <form
@@ -32,8 +34,8 @@ export function WordEditor({ word, definition, actions }: Props) {
     >
       <WordDetails word={word} />
       <textarea
-        aria-label={t('释义', 'Definition')}
-        placeholder={t('填写语境释义', 'Enter a definition in context')}
+        aria-label={labels.field}
+        placeholder={labels.placeholder}
         value={definition}
         onChange={(event) => actions.edit(event.currentTarget.value)}
         disabled={commit.busy || deleting}
@@ -48,9 +50,7 @@ export function WordEditor({ word, definition, actions }: Props) {
       <div className="learn-actions" data-confirm={deleting || undefined}>
         {deleting ? (
           <>
-            <span>
-              {t('删除词条、原句和复习记录？', 'Delete this word, its examples and review history?')}
-            </span>
+            <span>{labels.confirm}</span>
             <button type="button" data-back-layer disabled={commit.busy} onClick={() => setDeleting(false)}>
               {t('取消', 'Cancel')}
             </button>
@@ -67,9 +67,7 @@ export function WordEditor({ word, definition, actions }: Props) {
           <>
             {(dirty || word.status === 'pending') && (
               <button type="submit" className="learn-primary" disabled={commit.busy || !valid}>
-                {word.status === 'pending'
-                  ? t('保存并加入复习', 'Save and start reviewing')
-                  : t('保存释义', 'Save definition')}
+                {word.status === 'pending' ? t('保存并加入复习', 'Save and start reviewing') : labels.save}
               </button>
             )}
             {dirty ? (
@@ -83,13 +81,13 @@ export function WordEditor({ word, definition, actions }: Props) {
                 onClick={() => void commit.save(() => actions.save(toggleKnown(word)))}
               >
                 {known ? <RotateCcw size={16} /> : <Check size={16} />}
-                {known ? t('取消熟词', 'Mark as unknown') : t('标为熟词', 'Mark as known')}
+                {known ? labels.undo : labels.master}
               </button>
             )}
             <button
               type="button"
               className="learn-remove"
-              aria-label={t('删除词条', 'Delete word')}
+              aria-label={labels.remove}
               disabled={commit.busy}
               onClick={() => {
                 setDeleting(true)

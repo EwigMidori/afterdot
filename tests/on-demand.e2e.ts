@@ -65,8 +65,8 @@ test('长书开读、翻页和摘录只访问本地资源', async ({ page }) => 
     const phrase = 'She set aside the papers for day 1.'
     await expect(page.locator('.bilingual')).toContainText(phrase)
     await expect(button('语法解析')).toHaveCount(0)
-    if (attempt === 0) await button(`收藏 ${phrase}`).click()
-    await expect(button(`已收藏 ${phrase}`)).toBeDisabled()
+    if (attempt === 0) await button('收藏句子').click()
+    await expect(button('已收藏')).toBeDisabled()
     await button('关闭查询').click()
     await expect(page.locator('.annotation')).toHaveCount(0)
   }

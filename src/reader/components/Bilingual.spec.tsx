@@ -7,6 +7,8 @@ import { shortMeaning } from '../gloss/shortMeaning'
 import { localGrammar } from '../lib/localGrammar'
 import { findDefinition } from '../lib/lookup'
 import { Bilingual } from './Bilingual'
+import { SentenceCapture } from './Capture'
+import { Definition } from './Definition'
 import { GrammarGuide } from './GrammarGuide'
 
 vi.hoisted(() => {
@@ -55,6 +57,7 @@ it('aligns a whole English word and saves the Japanese form, reading and English
   await userEvent.click(button)
   expect(save).toHaveBeenCalledWith(
     expect.objectContaining({
+      kind: 'word',
       term: '海',
       reading: 'うみ',
       meaning: 'sea',
@@ -77,4 +80,32 @@ it('keeps nested English headings and tags quoted Japanese source text', () => {
     screen.getByRole('heading', { name: 'Polite negative verb ending' }).closest('li')?.dataset.depth,
   ).toBe('1')
   expect(screen.getByRole('strong').lang).toBe('ja')
+})
+
+it('saves the same short selection as either a phrase or a translated sentence', async () => {
+  const save = vi.fn()
+  const sentence = 'いいですね。'
+  const translation = 'That sounds good.'
+  const bookTitle = 'Sample'
+  render(
+    <ReadingStudyProvider words={[]} familiar={[]} save={save} report={vi.fn()}>
+      <SentenceCapture sentence={sentence} translation={translation} bookTitle={bookTitle} />
+      <Definition
+        language="ja"
+        dictionary={null}
+        loading={false}
+        expression={{ term: sentence, sentence, translation, bookTitle, meaning: 'nice' }}
+      />
+    </ReadingStudyProvider>,
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Save sentence' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Save いいですね。' }))
+  expect(save).toHaveBeenNthCalledWith(
+    1,
+    expect.objectContaining({ kind: 'sentence', term: sentence, meaning: translation, translation }),
+  )
+  expect(save).toHaveBeenNthCalledWith(
+    2,
+    expect.objectContaining({ kind: 'word', term: sentence, meaning: 'nice', translation }),
+  )
 })

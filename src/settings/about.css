@@ -1,0 +1,89 @@
+.dialog-content > header .about-back {
+  right: auto;
+  left: -6px;
+}
+.dialog-content > header:has(.about-title) button {
+  width: 44px;
+  height: 44px;
+}
+.dialog-content > header .about-title {
+  max-width: calc(100% - 88px);
+  text-wrap: balance;
+  line-height: 1.25;
+  outline: none;
+}
+.about-body {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.about-identity {
+  text-align: center;
+  color: var(--muted-foreground);
+  padding-block: 6px 8px;
+}
+.about-identity .brand {
+  flex-direction: column;
+  gap: 14px;
+  color: var(--foreground);
+  font-size: 28px;
+  margin-bottom: 5px;
+}
+.about-identity .brand img {
+  width: 76px;
+  height: 76px;
+  box-shadow: var(--dock-shadow);
+}
+.about-body .about-brand-note {
+  font-size: 0.87rem;
+  color: var(--muted-foreground);
+  text-align: center;
+  text-wrap: balance;
+}
+.about-note {
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.about-note h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+.about-note p + h3 {
+  margin-top: 18px;
+}
+.about-note p {
+  overflow-wrap: anywhere;
+}
+.about-license {
+  margin: 0;
+  user-select: text;
+  font:
+    0.93rem / 1.6 system-ui,
+    sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 290px) {
+  .settings-row:has(.settings-detail) {
+    display: grid;
+    grid-template-columns: 25px minmax(0, 1fr) 17px;
+    row-gap: 1px;
+  }
+  .settings-row .settings-symbol,
+  .settings-row .settings-chevron {
+    grid-row: 1 / 3;
+  }
+  .settings-row .settings-chevron {
+    grid-column: 3;
+    margin: 0;
+  }
+  .settings-row .settings-detail {
+    max-width: none;
+    text-align: start;
+  }
+}

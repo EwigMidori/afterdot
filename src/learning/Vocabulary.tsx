@@ -1,7 +1,8 @@
-import { BookOpen, ChevronDown, ChevronLeft } from 'lucide-react'
+import { BookOpen, ChevronLeft } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { t } from '../language/pairs'
 import type { VocabularyProps } from './actions'
+import { EntrySummary } from './components/EntrySummary'
 import { ListPages } from './components/ListPages'
 import { WordEditor } from './components/WordEditor'
 import { filters, useVocabulary } from './hooks/useVocabulary'
@@ -67,24 +68,17 @@ export function Vocabulary({ words, onSave, onDelete, back }: VocabularyProps & 
               ? t('还没有学习中的词条', 'No words in progress yet')
               : active === 'pending'
                 ? t('暂无待补全的词条', 'No pending words')
-                : t('暂无熟词', 'No known words')}
+                : t('暂无已掌握的词条或句子', 'No mastered entries yet')}
           </strong>
         </div>
       )}
       {visible.map((word) => (
         <article className="learn-row" key={word.id}>
-          <button
-            type="button"
-            className="learn-summary"
-            aria-expanded={opened === word.id}
-            data-back-layer={opened === word.id ? '' : undefined}
-            aria-label={`${word.lemma || word.term} ${word.meaning || word.sentence}`}
-            onClick={() => setOpened(opened === word.id ? undefined : word.id)}
-          >
-            <strong>{word.lemma || word.term}</strong>
-            <span>{word.meaning || word.sentence}</span>
-            <ChevronDown size={17} />
-          </button>
+          <EntrySummary
+            word={word}
+            open={opened === word.id}
+            toggle={() => setOpened(opened === word.id ? undefined : word.id)}
+          />
           {opened === word.id && (
             <WordEditor
               word={word}

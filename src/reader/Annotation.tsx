@@ -6,7 +6,7 @@ import { t } from '../language/pairs'
 import type { Preferences } from '../library/data'
 import type { Lookup } from '../selection'
 import { Bilingual } from './components/Bilingual'
-import { Capture } from './components/Capture'
+import { SentenceCapture } from './components/Capture'
 import { Definition } from './components/Definition'
 import { Grammar } from './components/Grammar'
 import { useSpeech } from './hooks/useSpeech'
@@ -84,7 +84,7 @@ export function Annotation({ lookup, bookTitle, close, prefs, dock }: Props) {
             pairs={pairs}
             bookTitle={bookTitle}
           />
-          {!translation && <Capture expression={{ ...expression, meaning: '' }} />}
+          <SentenceCapture sentence={sentence} bookTitle={bookTitle} translation={translation} />
           {sample.entry && <Grammar source={sample.entry.en} language={prefs.profile} />}
         </>
       ) : (

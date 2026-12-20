@@ -113,9 +113,19 @@
   font: 600 20px / 1.3 var(--serif);
   overflow-wrap: anywhere;
 }
+.learn-summary:not(:has(span)) strong {
+  grid-column: 1 / -2;
+}
 .learn-summary[aria-expanded="true"] strong {
   display: block;
-  grid-column: 1 / -2;
+}
+.learn .learn-summary[data-sentence] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+}
+.learn-summary[data-sentence] svg {
+  grid-column: 2;
+  grid-row: 1 / 3;
 }
 .learn-summary span {
   color: var(--muted-foreground);
@@ -123,9 +133,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 15px;
-}
-.learn-summary[aria-expanded="true"] span {
-  display: none;
 }
 .learn-summary[aria-expanded="true"] svg {
   grid-column: -2;

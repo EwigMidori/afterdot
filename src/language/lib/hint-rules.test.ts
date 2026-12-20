@@ -47,6 +47,15 @@ it('常用词的已知状态和独立短语分开处理，英语时态变化能�
   expect(hintRules(settings)(sample)).toEqual([{ start: 10, end: 24 }])
   expect(hintRules({ ...settings, familiar: ['run counter to'] })(sample)).toEqual([])
 })
+
+it('整句学习和掌握状态都与词汇提示独立', () => {
+  const sentence = newWord({ ...saved, term: 'run', sentence: 'Run!', kind: 'sentence' })
+  expect(hintRules({ ...options, words: [sentence] })('I run fast.')).toEqual([])
+  const known = toggleKnown(
+    newWord({ ...sentence, term: 'vulnerable', lemma: 'vulnerable', sentence: 'Vulnerable!' }),
+  )
+  expect(hintRules({ ...options, words: [known] })('I am vulnerable.')).toEqual([{ start: 5, end: 15 }])
+})
 it('日文活用根据词元判断难度，命中范围包含完整词尾', () => {
   const settings = { ...options, language: 'ja', level: 2 } as const
   const sample = '本を読んだ。'

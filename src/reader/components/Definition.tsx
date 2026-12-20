@@ -54,7 +54,7 @@ export function Definition({ language, expression, dictionary, loading, follow }
       )}
       <Capture
         key={main}
-        expression={{ ...expression, meaning: follow && !chosen ? '' : main }}
+        expression={{ ...expression, kind: 'word', meaning: follow && !chosen ? '' : main }}
         follow={follow}
       />
     </>

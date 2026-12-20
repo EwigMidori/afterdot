@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function SelectionTools({ text, extension, position, select, extend, canExtend, close }: Props) {
-  const long = text.length > 320
+  const long = Array.from(text.trim()).length > 320
   return (
     <div className="selection-tools" role="toolbar" aria-label={t('选文操作', 'Selection actions')}>
       <button

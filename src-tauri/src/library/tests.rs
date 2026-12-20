@@ -92,7 +92,7 @@ fn migrates_both_v1_profiles_without_changing_reading_files_or_reviews() {
     );
     let mut extra = patch("ja", 1);
     extra["words"]["put"] = json!([{"position":1,"record":{
-        "id":"cat-en","term":"猫","meaning":"cat","explanationLanguage":"en"
+        "id":"cat-en","term":"猫！","meaning":"A cat!","explanationLanguage":"en","kind":"sentence"
     }}]);
     save(&mut db, extra).unwrap();
     drop(db);
@@ -101,6 +101,7 @@ fn migrates_both_v1_profiles_without_changing_reading_files_or_reviews() {
     assert_eq!(saved["words"][0], expected[1]["words"][0]);
     assert_eq!(saved["words"][0]["explanationLanguage"], "zh-Hans");
     assert_eq!(saved["words"][1]["explanationLanguage"], "en");
+    assert_eq!(saved["words"][1]["kind"], "sentence");
 }
 
 #[test]

@@ -92,6 +92,7 @@ export function Bilingual({ language, source, translation, pairs, bookTitle }: P
               slot={slot}
               language={language}
               expression={{
+                kind: 'word',
                 term: pair.source,
                 meaning: pair.gloss,
                 lemma: pair.lemma,

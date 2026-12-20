@@ -1,10 +1,10 @@
 import { t } from '../../language/pairs'
-import type { Word } from '../schema'
+import { isSentence, type Word } from '../schema'
 import { type Grade, grades, type MemoryState, type Scheduler } from './scheduler'
 
 type Capture = Pick<
   Word,
-  'id' | 'term' | 'sentence' | 'bookTitle' | 'meaning' | 'translation' | 'lemma' | 'reading'
+  'id' | 'kind' | 'term' | 'sentence' | 'bookTitle' | 'meaning' | 'translation' | 'lemma' | 'reading'
 > &
   Partial<Pick<Word, 'explanationLanguage'>>
 const mastery = { minimumSuccesses: 5, stabilityDays: 90 } as const
@@ -58,13 +58,14 @@ export function createStudy(
     const { id, term, lemma, reading, bookTitle, sentence, translation } = data
     const word = {
       id,
+      kind: data.kind,
       explanationLanguage: data.explanationLanguage ?? language,
       term: term.trim(),
       lemma,
       reading,
       bookTitle,
       sentence,
-      translation,
+      translation: isSentence(data) && meaning ? meaning : translation,
       meaning,
       created: now,
     }
@@ -76,13 +77,15 @@ export function createStudy(
   function defineWord(word: Word, definition: string, now = clock()): Word {
     const meaning = definition.trim()
     if (!meaning) throw new Error(t('请输入释义', 'Enter a definition.'))
-    if (word.status === 'known') return { ...word, meaning }
-    return { ...word, meaning, status: 'learning', memory: word.memory ?? scheduler.create(new Date(now)) }
+    const edited = { ...word, meaning, translation: isSentence(word) ? meaning : word.translation }
+    if (word.status === 'known') return edited
+    return { ...edited, status: 'learning', memory: word.memory ?? scheduler.create(new Date(now)) }
   }
 
   function completePending(source: Word, answer: Word, now = clock()): Word & { requirePending: true } {
     if (
       source.status !== 'pending' ||
+      isSentence(source) !== isSentence(answer) ||
       source.explanationLanguage !== answer.explanationLanguage ||
       !answer.meaning.trim()
     )

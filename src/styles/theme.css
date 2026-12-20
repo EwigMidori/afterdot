@@ -12,6 +12,7 @@
 }
 :root,
 [data-theme="light"] {
+  color-scheme: light;
   --ease-standard: cubic-bezier(0.2, 0.75, 0.24, 1);
   --ease-emphasis: cubic-bezier(0.19, 0.92, 0.26, 1);
   --ease-exit: cubic-bezier(0.42, 0, 1, 1);
