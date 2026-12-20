@@ -114,6 +114,74 @@ test('double click cancels the pending word lookup', ({ onTestFinished }) => {
   })
 })
 
+test.for([0, 1, 2])(
+  'touch double tap emits one sentence when WebKit sends %i clicks',
+  (clicks, { onTestFinished }) => {
+    const { fire, onLookup, dispose } = page('A book. We read.')
+    onTestFinished(dispose)
+    for (let tap = 1; tap <= 2; tap++) {
+      fire('pointerdown', 3, tap, 'touch')
+      vi.advanceTimersByTime(40)
+      fire('pointerup', 3, tap, 'touch')
+      if (tap <= clicks) fire('click', 3, tap, 'touch')
+      vi.advanceTimersByTime(70)
+    }
+    vi.advanceTimersByTime(350)
+    expect(onLookup).toHaveBeenCalledExactlyOnceWith({
+      kind: 'sentence',
+      text: 'A book.',
+      sentence: 'A book.',
+      paragraph: 'A book. We read.',
+    })
+  },
+)
+
+test('delayed iOS clicks and dblclick after both touches do not repeat the lookup', ({ onTestFinished }) => {
+  const { fire, onLookup, dispose } = page('A book.')
+  onTestFinished(dispose)
+  for (const duration of [66, 50]) {
+    fire('pointerdown', 3, 0, 'touch')
+    vi.advanceTimersByTime(duration)
+    fire('pointerup', 3, 0, 'touch')
+  }
+  expect(onLookup).toHaveBeenCalledExactlyOnceWith({ kind: 'sentence', text: 'A book.', sentence: 'A book.' })
+  vi.advanceTimersByTime(124)
+  fire('click', 3)
+  fire('dblclick', 3, 2)
+  vi.advanceTimersByTime(29)
+  fire('click', 3)
+  vi.advanceTimersByTime(350)
+  expect(onLookup).toHaveBeenCalledTimes(1)
+})
+
+test('a canceled second touch preserves native selection instead of requesting a sentence', ({
+  onTestFinished,
+}) => {
+  const { fire, node, onLookup, dispose } = page('A book.')
+  onTestFinished(dispose)
+  for (const type of ['pointerdown', 'pointerup', 'click', 'pointerdown', 'pointercancel'])
+    fire(type, 3, 1, 'touch')
+  document.getSelection()?.setBaseAndExtent(node, 2, node, 6)
+  vi.advanceTimersByTime(350)
+  expect(onLookup).toHaveBeenCalledExactlyOnceWith({ kind: 'selection', text: 'book', sentence: 'A book.' })
+})
+
+test('two touches on a chapter link leave navigation to its click handler', ({ onTestFinished }) => {
+  const { fire, paragraph, onLookup, dispose } = page('A book.')
+  onTestFinished(dispose)
+  const link = document.createElement('a')
+  link.href = '#next'
+  paragraph.replaceWith(link)
+  link.append(paragraph)
+  const navigate = vi.fn((event: MouseEvent) => event.preventDefault())
+  link.addEventListener('click', navigate)
+  for (const type of ['pointerdown', 'pointerup', 'pointerdown', 'pointerup', 'click'])
+    fire(type, 3, 1, 'touch')
+  vi.advanceTimersByTime(350)
+  expect(navigate).toHaveBeenCalledOnce()
+  expect(onLookup).not.toHaveBeenCalled()
+})
+
 test('点引号内的问号和双击说话人都能选中整句，保留下一个独立句', ({ onTestFinished }) => {
   const quote = '“Will it rain?” she asked.'
   const { click, onLookup, dispose } = page(`${quote} It did.`)

@@ -31,6 +31,13 @@ function distance(a: Point, b: Point) {
   return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
 }
 
+function interactive(target: EventTarget | null) {
+  return (
+    isChapterElement(target) &&
+    target.closest('a[href],a[data-afterdot-note],a[data-afterdot-plate],a[data-afterdot-link],button,input')
+  )
+}
+
 function sameRange(a: Range | undefined, b: Range) {
   return (
     a &&
@@ -52,8 +59,9 @@ export function bindSelection(
   { language, onLookup, onSelecting, bridge, getLevels }: Options,
 ): () => void {
   const removeStyles = addStyles(doc)
-  let down: Point | undefined
+  let down: PointerEvent | undefined
   let last: Point | undefined
+  let pendingTouch: PointerEvent | undefined
   let dispatched: Range | undefined
   let original: Range | undefined
   let moved = false
@@ -65,6 +73,7 @@ export function bindSelection(
     clearTimeout(tapTimer)
     clearTimeout(selectTimer)
     last = undefined
+    pendingTouch = undefined
     dispatched = undefined
   }
   const unregister = registerSelection(doc, { cancelPending: cancel, stopExtension: () => bridge?.reset() })
@@ -96,6 +105,10 @@ export function bindSelection(
     }
     clearTimeout(selectTimer)
     clearTimeout(tapTimer)
+    // WKWebView can deliver both pointerups before the first compatibility click.
+    if (pendingTouch && e.pointerType === 'touch' && e.timeStamp - pendingTouch.timeStamp < doubleTapMs)
+      last = pendingTouch
+    pendingTouch = undefined
     if (last && distance(last, e) >= doubleTapDistance) last = undefined
     original = currentRange()?.cloneRange()
     if (!bridge?.direction && !e.shiftKey) bridge?.reset()
@@ -113,15 +126,29 @@ export function bindSelection(
   function finish(e: PointerEvent) {
     if (!down) return
     move(e)
+    const quickTouch = e.pointerType === 'touch' && e.timeStamp - down.timeStamp < doubleTapMs
     down = undefined
     // Android collapses an existing selection on synthetic mousedown, *after*
     // touch pointerup. Only a newly created selection should consume that tap.
     const selected = currentRange()
     const changed = selected && !sameRange(original, selected)
     original = undefined
-    if (moved || (changed && !last)) {
+    if (moved || (changed && (!last || e.pointerType === 'touch'))) {
       ignoreClick = true
       selectionChanged()
+    } else if (
+      quickTouch &&
+      !selected &&
+      !bridge?.direction &&
+      !interactive(e.target) &&
+      !e.defaultPrevented
+    ) {
+      // Keep single taps on the normal click path. Consume a second tap once
+      // even if delayed synthetic clicks arrive after the sentence opens.
+      if (last && distance(last, e) < doubleTapDistance) {
+        click(e)
+        ignoreClick = true
+      } else pendingTouch = e
     }
   }
 
@@ -145,15 +172,7 @@ export function bindSelection(
   }
 
   function click(e: MouseEvent) {
-    if (ignoreClick || e.button !== 0 || e.defaultPrevented) return
-    const target = e.target
-    if (
-      isChapterElement(target) &&
-      target.closest(
-        'a[href],a[data-afterdot-note],a[data-afterdot-plate],a[data-afterdot-link],button,input',
-      )
-    )
-      return
+    if (ignoreClick || down || e.button !== 0 || e.defaultPrevented || interactive(e.target)) return
     const double = Boolean(last && distance(last, e) < doubleTapDistance)
     const hit = resolveTap(doc, language, e.clientX, e.clientY, double, getLevels?.())
     if (hit && bridge?.direction) {
