@@ -1,0 +1,32 @@
+.familiar-list {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.familiar-list button {
+  min-height: 40px;
+}
+.familiar-list .text-destructive {
+  color: var(--destructive);
+}
+.familiar-list .text-primary {
+  color: var(--primary-ink);
+}
+.familiar-list textarea {
+  display: block;
+  margin: 12px 0;
+  padding: 12px;
+  line-height: 1.6;
+  width: 100%;
+  resize: vertical;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.familiar-list p {
+  margin-top: 12px;
+}
+.familiar-list [role="status"] {
+  color: var(--muted-foreground);
+}

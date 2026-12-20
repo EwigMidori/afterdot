@@ -1,0 +1,73 @@
+.guide-position {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.guide-position > div {
+  position: absolute;
+}
+.reading:has(.guide-position) .tools-layer header,
+.reading:has(.guide-position) .tools-layer footer:not(.driver-active-element) {
+  visibility: hidden;
+}
+.driver-popover.reading-guide {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: calc(var(--radius) * 1.35);
+  padding: 18px 20px 14px;
+  box-shadow: var(--dock-shadow);
+  font-family: inherit;
+  max-width: min(322px, 100vw - 28px);
+  min-width: min(270px, 100vw - 28px);
+}
+.reading-guide .driver-popover-title {
+  font-size: 17px;
+  font-weight: 600;
+  margin-right: 42px;
+}
+.reading-guide .driver-popover-description {
+  line-height: 1.65;
+}
+.reading-guide .driver-popover-close-btn {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  width: 52px;
+  height: 44px;
+  top: 8px;
+  right: 6px;
+}
+.reading-guide .driver-popover-progress-text {
+  color: var(--muted-foreground);
+}
+.reading-guide .driver-popover-footer button {
+  border: none;
+  border-radius: var(--radius-full);
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 0 14px;
+  min-height: 44px;
+  text-shadow: none;
+  background: transparent;
+  color: var(--ink);
+}
+.reading-guide .driver-popover-footer button.driver-popover-next-btn {
+  background: var(--primary-solid);
+  color: var(--primary-foreground);
+}
+.reading-guide .driver-popover-btn-disabled {
+  visibility: hidden;
+}
+.reading-guide .driver-popover-arrow {
+  display: none;
+}
+.reading-guide button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .driver-popover.reading-guide {
+    width: min(322px, 100vw - 28px);
+    translate: -50% 0;
+  }
+}

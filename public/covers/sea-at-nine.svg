@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 600" width="400" height="600">
+  <title>The Sea at Nine</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#171e45"/>
+      <stop offset=".54" stop-color="#304e74"/>
+      <stop offset="1" stop-color="#f09c7b"/>
+    </linearGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#437e91"/>
+      <stop offset=".8" stop-color="#132942"/>
+      <stop offset="1" stop-color="#121d35"/>
+    </linearGradient>
+    <path id="star" d="M0-10 Q1-1 7 0 Q1 1 0 10 Q-1 1-7 0 Q-1-1 0-10" fill="#ffe1a3"/>
+    <path id="window" d="M1 1h13v13H1z" fill="#ffdd92" stroke="#132c42" stroke-width="2.5"/>
+    <g id="car">
+      <rect x="0" y="0" width="132" height="37" rx="4" fill="#121c33"/>
+      <rect x="1" y="3" width="130" height="30" rx="1" fill="#fff0c2"/>
+      <path fill="#d5513b" d="M1 19h130v13H1z"/>
+      <path fill="#142039" d="M1 27h130v2H1zM11 32h23v8H11zm85 0h23v8H96zM17 0v-4h28v4zm72 0v-4h28v4z"/>
+      <use xlink:href="#window" x="6" y="5"/>
+      <use xlink:href="#window" x="23" y="5"/>
+      <use xlink:href="#window" x="40" y="5"/>
+      <use xlink:href="#window" x="77" y="5"/>
+      <use xlink:href="#window" x="94" y="5"/>
+      <use xlink:href="#window" x="111" y="5"/>
+      <rect x="59" y="5" width="15" height="28" fill="#25344a"/>
+      <path fill="#ffd586" d="M61 7h4v12h-4zm6 0h5v12h-5z"/>
+      <path fill="#18243c" d="M9 20q0-5 4-5a3 3 0 1 1 3 0q4 1 4 5M102 20q-1-3 3-6a3 3 0 1 1 2 0q3 1 3 6"/>
+    </g>
+    <path id="support" fill="#111b30" d="M-57 0H57v5Q14 8 10 46V90h-20V46Q-14 8-57 5Z"/>
+    <path id="pine" d="M0 0l-15 6 5-6-9 2 11-10-6 2 11-11-5 1 9-12 7 13-4-3 9 13-6-3 11 11-8-3 6 7z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H400V353H0Z"/>
+  <circle cx="234" cy="286" r="91" fill="#ffdf9b"/>
+  <path fill="#ffbe88" d="M148 313h173a91 91 0 0 1-173 0Z"/>
+  <path fill="#fbdfac" d="M13 76h2v2h-2zM31 152h3v3h-3zM383 107h3v3h-3zM370 190h2v2h-2zM34 253h3v3h-3zM133 232h2v2h-2zM68 182h3v3h-3z"/>
+  <use xlink:href="#star" transform="translate(90 217)"/>
+  <use xlink:href="#star" transform="translate(347 156) scale(.65)"/>
+  <use xlink:href="#star" transform="translate(359 248)"/>
+  <use xlink:href="#star" transform="translate(371 35) scale(.6)"/>
+  <g fill="#fff0c9" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="196" y="87" font-size="83" textLength="308" lengthAdjust="spacingAndGlyphs">The Sea</text>
+    <text x="195" y="169" font-size="92" textLength="275" lengthAdjust="spacingAndGlyphs"><tspan font-size="64" font-style="italic">at </tspan>Nine</text>
+  </g>
+  <path fill="#ef947a" d="M0 281l155 4 94-1-116 6-133-2zm400-19-60 3-73 2 75 1 58-1zM80 299l120 3-37 2-121-2z"/>
+  <path fill="#445578" d="M0 257l27 12 18-1q12 2 29 23l13-3 37 9 18 14 21 2 36 18 45 10 38-8 32-8 23-15 17 2 28-17 18 1v58H0Z"/>
+  <path fill="#263d5c" d="M0 283l25 3 34 18 31 6 13 17 38 2 38 18h-179zm400 27-18 3-16 11-21 2-36 14-34 7h125z"/>
+  <path fill="url(#sea)" d="M0 347H400V600H0Z"/>
+  <path fill="#ffc58c" d="M170 347h126l-56 4 39 3-30 3-70-1 18-6zm5 15h98l-45 2 35 3-57 2 11-4zM206 376l69-5-25 7zm-17 66h80l-8 3h-63zm43 7h72l-46 5zm-29 7 42 3-73 2zm47 5 25-1 21 3-42 1zm-43 8h52l-29 3zm14 10 30 2-42 2zm29 14 31-2-8 4zm-62 8h45l11 4-66-1zm81 18h-41l20 4zm-74 17 59-4-26 6z"/>
+  <path fill="#76b1b4" d="M8 362h91l-47 3zm315-10h56l-21 2zM0 454h54l-35 4zm68 9h68l-28 4zm62 13h35l12 4zm198-2h72v3zm-18 17 56-2-13 4h-43zm-295 6h69l13 5zm64 15h62l-40 5zm45 21h54l-37 3zm172 11h53l-37 4zm-176 17h65l-50 3zm62-122 22 2-35 3-35-3z"/>
+  <g transform="translate(0 22) skewY(-5)">
+    <use xlink:href="#support" transform="translate(21 429)"/>
+    <use xlink:href="#support" transform="translate(135 429)"/>
+    <use xlink:href="#support" transform="translate(249 429)"/>
+    <use xlink:href="#support" transform="translate(363 429)"/>
+    <path fill="#121c33" d="M0 415h400v17H0z"/>
+    <path fill="#e89a69" d="M0 418h400v2H0z"/>
+    <use xlink:href="#car" x="-121" y="375"/>
+    <use xlink:href="#car" x="14" y="375"/>
+    <use xlink:href="#car" x="149" y="375"/>
+    <path fill="#fff0c2" d="M273 378h15q5 0 5 6v22h-20z"/>
+    <path fill="#16233b" d="M279 381h14v13h-14zM278 406h16v7h-16z"/>
+    <path fill="#d5513b" d="M278 394h15v13h-15z"/>
+    <path fill="#ffe0a5" opacity=".6" d="M290 399l110-29v41l-110-8z"/>
+    <circle cx="290" cy="401" r="3.4" fill="#fffbd6"/>
+  </g>
+  <g fill="#0d172a">
+    <path d="M0 467l34 8 15 17 17 5 19 24 29 12 13 19 48 16 8 32H0zm400 13-37 29-44 10-6 11-19 5-26 24-33 8-7 33h172z"/>
+    <use xlink:href="#pine" transform="translate(4 476) scale(2.8)"/>
+    <use xlink:href="#pine" transform="translate(37 502) scale(1.6)"/>
+    <use xlink:href="#pine" transform="translate(70 523) scale(1.1)"/>
+    <use xlink:href="#pine" transform="translate(338 524) scale(1.7)"/>
+    <use xlink:href="#pine" transform="translate(390 508) scale(2.6)"/>
+    <path d="M0 568h400v32H0z"/>
+  </g>
+  <text x="200" y="583" fill="#fff0c9" text-anchor="middle" font-family="Georgia,serif" font-size="17" letter-spacing="5">AFTERDOT</text>
+</svg>

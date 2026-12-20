@@ -1,0 +1,284 @@
+.shelf-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 34px;
+  min-height: 44px;
+}
+.shelf-title h1 {
+  margin-right: 4px;
+  font-size: var(--home-title-size);
+  letter-spacing: -0.05em;
+  font-weight: 600;
+}
+.shelf-title .language {
+  margin-right: auto;
+  background: transparent;
+  color: var(--muted-foreground);
+  padding-inline: 5px;
+  box-shadow: none;
+  height: 44px;
+}
+.shelf-title .primary {
+  margin-left: 11px;
+}
+.search-books {
+  border: none;
+  min-width: 0;
+  flex: 1;
+  font-size: 18px;
+  outline: none;
+  background: transparent;
+  padding: 6px 10px;
+}
+.book-grid {
+  display: grid;
+  --columns: 3;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 36px clamp(18px, 4vw, 58px);
+  max-width: calc(var(--columns) * 272px);
+  margin-inline: auto;
+}
+.book-grid[data-columns="2"] {
+  --columns: 2;
+}
+.book-grid[data-columns="4"] {
+  --columns: 4;
+}
+.book-name {
+  font: 600 23px / 1.35 var(--serif);
+  overflow-wrap: anywhere;
+  margin-bottom: 8px;
+}
+.volume {
+  position: relative;
+  min-width: 0;
+}
+.volume-open {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.cover {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  display: block;
+  border-radius: 3px 6px 6px 3px;
+  box-shadow: var(--cover-shadow);
+  object-fit: cover;
+}
+.blank-cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  background: var(--book-green);
+  color: var(--book-paper);
+  overflow: hidden;
+  text-align: center;
+  padding: 10%;
+  font: 400 22px / 1.4 var(--serif);
+  overflow-wrap: anywhere;
+}
+.blank-cover small {
+  position: absolute;
+  align-self: center;
+  top: 9%;
+  font: 11px system-ui;
+  letter-spacing: 0.2em;
+}
+.blank-cover strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-weight: 400;
+}
+.volume:nth-child(3n + 2) .blank-cover {
+  background: var(--book-brown);
+}
+.volume:nth-child(3n + 3) .blank-cover {
+  background: var(--book-purple);
+}
+.volume-label {
+  margin-top: 16px;
+  min-width: 0;
+  padding-right: 24px;
+}
+.volume-label h2 {
+  font: 600 19px / 1.3 var(--serif);
+  letter-spacing: -0.4px;
+  margin-bottom: 5px;
+}
+.volume-label h2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.volume-more {
+  position: absolute;
+  right: -10px;
+  color: var(--muted-foreground);
+}
+.book-grid .volume {
+  align-self: start;
+}
+.book-grid .volume-more {
+  bottom: auto;
+}
+.book-grid .volume {
+  container-type: inline-size;
+}
+.book-grid .volume-more {
+  top: calc(150cqw + 7px);
+}
+.volume-label div {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.volume-label div {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.book-list .volume-open {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 17px 0;
+}
+.book-list .volume + .volume {
+  border-top: 1px solid var(--line);
+}
+.book-list .cover {
+  width: 58px;
+  flex: none;
+  border-radius: 3px;
+  font-size: 10px;
+  padding: 0;
+}
+.book-list :where(.blank-cover) small {
+  display: none;
+}
+.book-list .volume-label {
+  margin: 0;
+  flex: 1;
+  padding-right: 46px;
+}
+.book-list .volume-more {
+  bottom: calc(50% - 20px);
+}
+.file-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 18px;
+  background: var(--soft);
+  border-radius: 16px;
+}
+.file-action span {
+  text-align: start;
+}
+.file-action small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted-foreground);
+}
+.paste {
+  display: flex;
+  flex-direction: column;
+  margin-top: 25px;
+  gap: 10px;
+}
+.paste label {
+  margin-bottom: 0;
+}
+.paste input,
+.paste textarea {
+  border-radius: 15px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 13px;
+}
+.paste textarea {
+  resize: vertical;
+  min-height: 112px;
+}
+.paste button {
+  margin-top: 6px;
+  height: 46px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cover {
+    transition: transform 0.2s;
+  }
+  .volume-open:hover .cover {
+    transform: translateY(-3px);
+  }
+}
+@media (max-width: 640px) {
+  .shelf-title {
+    margin-bottom: 22px;
+    gap: 2px;
+  }
+  .shelf-title .primary {
+    margin-left: 6px;
+    padding: 0 14px;
+  }
+  .book-grid {
+    gap: 23px 14px;
+  }
+  .book-grid[data-columns="4"] {
+    column-gap: 10px;
+  }
+  .book-grid .volume-label {
+    padding-right: 0;
+    margin-top: 9px;
+  }
+  .book-grid .volume-label h2 {
+    font-size: clamp(13px, 12.5cqw, 16px);
+    -webkit-line-clamp: 2;
+    margin-bottom: 0;
+    min-height: 2.6em;
+    text-wrap: balance;
+  }
+  .book-grid .volume-label div {
+    font-size: 11px;
+    padding-right: 20px;
+    line-height: 24px;
+  }
+  .book-grid .volume-more {
+    top: auto;
+    bottom: -10px;
+    width: 44px;
+    height: 44px;
+    right: -11px;
+  }
+  .book-grid .volume-more svg {
+    width: 17px;
+  }
+  .book-grid .blank-cover {
+    font-size: clamp(11px, 13cqw, 18px);
+  }
+  .book-grid .blank-cover small {
+    font-size: 9px;
+  }
+}
+@media (max-width: 350px) {
+  .shelf-title {
+    gap: 0;
+  }
+  .shelf-title .primary {
+    padding-inline: 9px;
+    margin-left: 0;
+  }
+  .shelf-title .primary svg {
+    display: none;
+  }
+  .shelf-title .language {
+    font-size: 13px;
+  }
+}

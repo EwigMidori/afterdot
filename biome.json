@@ -1,0 +1,21 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "files": {
+    "includes": [
+      "src/**/*",
+      "tests/*.ts",
+      "vite.config.ts",
+      "package.json",
+      "tsconfig.json",
+      "biome.json",
+      "!!artifacts"
+    ]
+  },
+  "formatter": { "enabled": true, "indentStyle": "space", "lineWidth": 110 },
+  "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "asNeeded" } },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": {
+    "enabled": true,
+    "rules": { "preset": "recommended", "suspicious": { "noExplicitAny": "error" } }
+  }
+}

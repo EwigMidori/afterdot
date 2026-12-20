@@ -1,0 +1,236 @@
+import type { Chapter } from './chapter'
+
+export const table: Chapter = {
+  heading: [
+    'Chapter 2 · Under the Table',
+    '第二章　仕事台の下',
+    '第二章　工作台下',
+    ['Table', '仕事台', '工作台', 'table'],
+  ],
+  paragraphs: [
+    [
+      [
+        'On Saturday morning I found Dad in the window of the old sewing shop, taking the pins out of a headless bride.',
+        '土曜の朝、父は古い洋裁店のショーウィンドウで、首のない花嫁からまち針を抜いていた。',
+        '星期六早上，我在老裁缝店的橱窗里找到了爸爸。他正在给一位没脑袋的新娘拔珠针。',
+        ['sewing shop', '洋裁店', '裁缝店'],
+        ['window', 'ショーウィンドウ', '橱窗'],
+        ['pins', 'まち針', '珠针', 'pin'],
+        ['bride', '花嫁', '新娘'],
+      ],
+      [
+        'She had been waiting to get married for as long as I could remember.',
+        '物心ついた頃から、あのお嫁さんはずっと結婚式を待っている。',
+        '从我记事起，这位新娘就一直在等着出嫁。',
+        [
+          'for as long as I could remember',
+          '物心ついた頃から',
+          '从我记事起',
+          'for as long as I can remember',
+        ],
+        ['waiting', '待っている', '等着', 'wait', '待つ', '等候'],
+      ],
+    ],
+    [
+      [
+        'We had until Monday to clear the place out.',
+        '月曜日までに店を空っぽにしなければならなかった。',
+        '我们得在星期一之前把店腾空。',
+        ['Monday', '月曜日', '星期一'],
+        ['clear the place out', '空っぽにし', '腾空', 'clear out', '空っぽにする'],
+      ],
+      [
+        'A young couple were going to turn it into a bakery.',
+        '若い夫婦がここをパン屋にするのだ。',
+        '一对年轻夫妻要把这里改成面包店。',
+        ['couple', '夫婦', '夫妻'],
+        ['bakery', 'パン屋', '面包店'],
+      ],
+      [
+        'They had already bought the long wooden table on which my grandmother used to cut her cloth.',
+        '祖母が生地を裁つのに使っていた長い木の仕事台も、二人がすでに買い取っていた。',
+        '奶奶从前裁布用的长条木桌，夫妻俩也已经买下了。',
+        ['wooden', '木の', '木', 'wooden', '木の', '木制的'],
+        ['cut her cloth', '生地を裁つ', '裁布', 'cut cloth'],
+        ['already', 'すでに', '已经'],
+      ],
+    ],
+    [
+      [
+        'There were two brass hooks screwed into one of the legs, one high and one low.',
+        'テーブルの脚の一本に、真鍮のフックが上下に二つ、ねじ込んであった。',
+        '有一条桌腿上拧着两个黄铜挂钩，一高一低。',
+        ['brass', '真鍮', '黄铜'],
+        ['hooks', 'フック', '挂钩', 'hook'],
+        ['screwed into', 'ねじ込んで', '拧着', 'screw into', 'ねじ込む', '拧进，旋入'],
+      ],
+      [
+        'A heavy pair of scissors hung from the top one.',
+        '上のフックには、ずっしりと重い裁ちばさみが掛かっていた。',
+        '上面的挂钩上垂着一把沉甸甸的裁缝剪。',
+        ['heavy', 'ずっしりと重い', '沉甸甸的'],
+        ['scissors', '裁ちばさみ', '裁缝剪'],
+      ],
+      [
+        'On the lower hook, just a hand’s breadth above the floor, hung a small green bucket.',
+        '床から手のひら一枚分ほどの高さにある下のフックには、緑色の小さなバケツが掛かっていた。',
+        '下面的挂钩离地板只有一个手掌那么高，挂着一只绿色的小桶。',
+        ['hook', 'フック', '挂钩'],
+        ['floor', '床', '地板'],
+        ['green', '緑色の', '绿色的', 'green', '緑色'],
+        ['bucket', 'バケツ', '小桶'],
+      ],
+    ],
+    [
+      [
+        'I played Dad my recording.',
+        '父に昨夜の録音を聞かせた。',
+        '我把昨晚的录音放给爸爸听。',
+        ['recording', '録音', '录音'],
+      ],
+      [
+        'He listened all the way through with a row of pins between his lips.',
+        '父はまち針を何本もくわえたまま、最後まで聞いてくれた。',
+        '爸爸嘴里横叼着一排珠针，从头听到了尾。',
+        ['pins', 'まち針', '珠针', 'pin'],
+        ['all the way through', '最後まで', '从头听到了尾', 'all the way through', '最後まで', '从头到尾'],
+      ],
+      [
+        'Then he took them out one by one and stuck them in his sleeve.',
+        'それから一本ずつ口から取り出して、自分の袖に刺した。',
+        '然后，他把针一根一根从嘴里取出来，别在自己的袖子上。',
+        ['one by one', '一本ずつ', '一根一根', 'one by one', '一本ずつ', '逐一'],
+        ['sleeve', '袖', '袖子'],
+      ],
+    ],
+    [
+      [
+        '“We’ve got one more chance,” he said.',
+        '「あと一回、間に合うな」と父は言った。',
+        '“还赶得上最后一次。”他说。',
+        ['one more chance', 'あと一回', '最后一次'],
+      ],
+    ],
+    [
+      [
+        'He led me to the back of the shop and pulled a faded curtain aside.',
+        '父は私を店の奥に連れていき、色あせたカーテンを開けた。',
+        '爸爸领我走到店铺深处，拉开了一幅褪色的窗帘。',
+        ['back of', '奥', '深处', 'the back of', '奥', '……的深处'],
+        ['faded', '色あせた', '褪色的', 'faded', '色あせる', '褪色'],
+        ['curtain', 'カーテン', '窗帘'],
+      ],
+      [
+        'Beyond a narrow strip of weeds ran two shiny rails.',
+        '細長い草むらの向こうに、光るレールが二本延びていた。',
+        '狭长的草丛那头，延伸着两条发亮的铁轨。',
+        ['weeds', '草むら', '草丛', 'weeds', '草むら', '杂草丛'],
+        ['shiny', '光る', '发亮的'],
+        ['rails', 'レール', '铁轨', 'rail'],
+      ],
+      [
+        'On the far side of the tracks a boy was setting up a camera on a stepladder.',
+        '線路の反対側では、男の子が脚立の上にカメラを据えていた。',
+        '铁道另一边，一个男孩正在把相机架到人字梯上。',
+        ['tracks', '線路', '铁道', 'track'],
+        ['setting up', '据えていた', '架到', 'set up', '据える', '架设，安放'],
+        ['camera', 'カメラ', '相机'],
+        ['stepladder', '脚立', '人字梯'],
+      ],
+    ],
+    [
+      [
+        'I remembered the posters I had seen at the station.',
+        '駅でポスターを見たのを思い出した。',
+        '我想起了在车站看到的海报。',
+        ['posters', 'ポスター', '海报', 'poster'],
+        ['station', '駅', '车站'],
+      ],
+      [
+        'Starting on Sunday, every train would go through the new tunnel under the hill.',
+        '日曜日からは、どの列車も丘の下にできた新しいトンネルを通る。',
+        '从星期天起，所有列车都要改走山下的新隧道。',
+        ['Sunday', '日曜日', '星期天'],
+        ['train', '列車', '列车'],
+        ['tunnel', 'トンネル', '隧道'],
+      ],
+      [
+        'The last one to take the old route was due here at nine that evening.',
+        '古い線路を走る最後の列車がここを通るのは、今夜の九時だ。',
+        '今晚九点，最后一班走老线的列车就会经过这里。',
+        ['old route', '古い線路', '老线'],
+        ['nine', '九時', '九点'],
+        ['that evening', '今夜', '今晚'],
+      ],
+    ],
+    [
+      [
+        '“When I was little, I used to sleep under that table,” Dad said.',
+        '「子どもの頃は、あの台の下でよく寝たもんだ」と父が言った。',
+        '“小时候，我常在那张桌子底下睡觉。”爸爸说。',
+        ['When I was little', '子どもの頃', '小时候', 'when I was little'],
+        ['used to', 'よく', '常', 'used to do', 'よく', '过去常常'],
+      ],
+    ],
+    [
+      [
+        '“Your gran had to finish the school uniforms before the start of term, even if it meant working all night.”',
+        '「徹夜してでも、新学期までに制服を仕上げなきゃならなかったんだよ、ばあちゃんは」',
+        '“哪怕要熬通宵，你奶奶也得在新学期开学前把校服赶出来。”',
+        ['school uniforms', '制服', '校服', 'school uniform'],
+        ['start of term', '新学期', '新学期'],
+        ['working all night', '徹夜', '熬通宵', 'work all night'],
+      ],
+    ],
+    [
+      [
+        'He got down on his hands and knees.',
+        '父は両手と両膝を床についた。',
+        '爸爸双手双膝着地，趴了下来。',
+        ['hands and knees', '両手と両膝', '双手双膝'],
+      ],
+      [
+        'On the underside of the table someone had drawn a little red crab in chalk.',
+        '天板の裏には、誰かがチョークで描いた小さな赤いカニがいた。',
+        '有人用粉笔在工作台背面画了只小小的红螃蟹。',
+        ['underside', '裏', '背面'],
+        ['crab', 'カニ', '螃蟹'],
+        ['chalk', 'チョーク', '粉笔'],
+      ],
+      [
+        'It had far too many legs.',
+        'いくらなんでも足が多すぎる。',
+        '它的腿实在多得离谱。',
+        ['legs', '足', '腿', 'leg'],
+        ['far too many', '多すぎる', '多得离谱'],
+      ],
+    ],
+    [
+      [
+        '“Did you draw that?”',
+        '「お父さんが描いたの？」',
+        '“是你画的吗？”',
+        ['draw', '描いた', '画', 'draw', '描く'],
+      ],
+    ],
+    [
+      [
+        '“Just the legs,” he said.',
+        '「足だけな」と父は言った。',
+        '“我只画了腿。”爸爸说。',
+        ['legs', '足', '腿', 'leg'],
+        ['Just', 'だけ', '只'],
+      ],
+    ],
+    [
+      [
+        '“I added one every time we went to the beach.”',
+        '「海に行くたびに一本ずつ描き足したんだ」',
+        '“每去一次海边，我就添一条。”',
+        ['every time', 'たびに', '每', 'every time', 'たびに', '每当……时'],
+        ['beach', '海', '海边'],
+        ['added', '描き足した', '添', 'add', '描き足す'],
+      ],
+    ],
+  ],
+}

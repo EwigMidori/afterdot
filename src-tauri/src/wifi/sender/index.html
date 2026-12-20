@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/favicon.svg">
+  <title>Wi-Fi 传书 · Afterdot</title>
+  <link rel="stylesheet" href="/send.css">
+  <script src="/send.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="brand"><img src="/favicon.svg" alt="">Afterdot</span>
+      <div id="session" hidden>
+        <time id="remaining" aria-label="剩余连接时间"></time>
+        <button type="button" id="disconnect">断开</button>
+      </div>
+    </header>
+    <form id="pair" autocomplete="off">
+      <h1>Wi-Fi 传书</h1>
+      <label for="code">输入阅读器上的接收码</label>
+      <input required id="code" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6 位数字" autocomplete="off" spellcheck="false">
+      <button class="primary" type="submit" id="connect">连接阅读器</button>
+      <small>仅限可信网络 · HTTP 明文传输</small>
+    </form>
+    <p role="status" id="status"></p>
+    <noscript>请启用 JavaScript 后重试。</noscript>
+    <div id="workspace" hidden>
+      <section id="transfer" aria-labelledby="upload-label">
+        <h2 id="upload-label">发送书籍</h2>
+        <label id="drop" for="book">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v3q0 3 3 3h10q3 0 3-3v-3"/></svg>
+          <strong>选择文件或拖入此处</strong>
+          <small>EPUB · TXT · MOBI · AZW3</small>
+          <small>每本最大 32 MB</small>
+          <input type="file" multiple id="book" accept=".epub,.txt,.mobi,.azw3,application/epub+zip,text/plain,application/x-mobipocket-ebook,application/vnd.amazon.ebook,application/octet-stream">
+        </label>
+        <ul id="queue" aria-label="发送队列"></ul>
+        <button class="primary" id="send" type="button" hidden>发送到阅读器</button>
+      </section>
+      <section aria-labelledby="shelf-label">
+        <div class="bar">
+          <h2 id="shelf-label" tabindex="-1"></h2>
+          <button id="refresh" type="button" aria-label="刷新书架" title="刷新书架">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 6m1-12v6h-6"/></svg>
+          </button>
+        </div>
+        <input type="search" id="search" aria-label="搜索书名或作者" placeholder="搜索书名或作者" autocomplete="off">
+        <ul id="shelf"></ul>
+        <p id="empty"></p>
+        <button type="button" id="more" hidden>显示更多</button>
+      </section>
+    </div>
+  </main>
+  <template id="row">
+    <li>
+      <div><strong></strong><small></small></div>
+      <button type="button" class="rename">改名</button>
+      <button type="button" class="remove danger">移除</button>
+    </li>
+  </template>
+  <dialog id="edit" aria-labelledby="action" aria-describedby="target">
+    <form id="editor" autocomplete="off">
+      <h2 id="action"></h2>
+      <p id="target"></p>
+      <input id="title" aria-label="新书名" type="text" required>
+      <p id="issue" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="cancel">取消</button>
+        <button type="submit" id="confirm" class="primary"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

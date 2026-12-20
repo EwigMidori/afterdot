@@ -1,0 +1,41 @@
+.font-choice,
+.font-choice button {
+  display: flex;
+  align-items: center;
+}
+.font-choice button {
+  min-height: 48px;
+  border-radius: var(--radius);
+  gap: 10px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.font-choice-select {
+  flex: 1;
+}
+.font-choice-select > :first-child {
+  margin-right: auto;
+}
+.font-choice-select > [lang] {
+  font-size: 18px;
+}
+.font-choice-select > small {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.font-choice button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.font-choice-replace {
+  min-width: 44px;
+}
+.font-choices [role="alert"] {
+  color: var(--destructive);
+  margin-top: 8px;
+}
+@media (hover: hover) {
+  .font-choice button:where(:not([aria-pressed="true"])):hover {
+    background: var(--muted);
+  }
+}

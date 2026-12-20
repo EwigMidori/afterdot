@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.slreader" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#191918</item>
+        <item name="colorAccent">#FF9D8F</item>
+    </style>
+</resources>

@@ -1,0 +1,230 @@
+.reading {
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.reading-area {
+  --edge: 16px;
+  display: flex;
+  padding-block: var(--edge);
+  position: relative;
+  min-height: 0;
+  flex: 1;
+}
+.reveal-tools {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: var(--edge);
+  top: 0;
+}
+.reveal-tools.bottom-edge {
+  top: auto;
+  bottom: 0;
+}
+.reveal-tools:focus-visible {
+  outline-offset: -2px;
+}
+.book-surface {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+.reading-area[data-flow="scrolled"] .book-surface {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    currentColor 8px,
+    currentColor calc(100% - 8px),
+    transparent
+  );
+}
+.book-surface > * {
+  display: block;
+  width: 100%;
+  margin-inline: auto;
+  height: 100%;
+}
+/* The paginator snapshots the opening paper color in its outer gutter.
+   Keep both the frame and the gutter on the current paper color. */
+.book-surface > sl-chapter-paginator::part(filter) {
+  background: var(--background);
+}
+.reader-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  padding: 24px;
+  gap: 24px;
+  background: var(--background);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.annotation {
+  position: absolute;
+  bottom: 9px;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: min(calc(100% - 18px), 590px);
+  background: var(--card);
+  padding: 0 20px 16px;
+  border-radius: calc(var(--radius) * 2);
+  box-shadow: var(--shadow);
+  max-height: 48%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  z-index: 1;
+}
+.reading-area[data-dock="top"] .annotation {
+  top: 9px;
+  bottom: auto;
+}
+.annotation header {
+  position: sticky;
+  top: 0;
+  padding-top: 7px;
+  padding-bottom: 5px;
+  background: inherit;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  margin-right: -8px;
+}
+.collect span {
+  line-height: 1.6;
+}
+.annotation header span {
+  margin-right: auto;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.annotation h2 {
+  font: 600 25px / 1.36 var(--serif);
+  margin-top: 5px;
+}
+.annotation blockquote {
+  font: 400 17px / 1.55 var(--serif);
+}
+.annotation p {
+  line-height: 1.8;
+  margin: 9px 0 16px;
+  font-size: 16px;
+}
+.annotation .no-definition {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.collect {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding: 10px 2px;
+}
+.collect:disabled {
+  opacity: 0.76;
+}
+.annotation mark {
+  color: var(--mark-ink);
+  border-radius: 3px;
+}
+.annotation .pronunciation {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+.lookup-status {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+  margin: 8px 0;
+}
+.senses summary,
+.bilingual summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  color: var(--primary-ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+.senses button {
+  width: 100%;
+  display: block;
+  text-align: left;
+  padding-block: 10px;
+  line-height: 1.65;
+}
+.senses button:hover {
+  color: var(--primary-ink);
+}
+.senses {
+  margin-block: -6px 6px;
+}
+.annotation[data-kind="sentence"] {
+  max-height: min(68dvh, 610px);
+}
+@media (min-width: 1000px) {
+  .reading-area {
+    --gutter: clamp(246px, 22vw, 318px);
+    justify-content: center;
+    padding-inline: var(--gutter);
+  }
+  .reading-area .annotation,
+  .reading-area[data-dock="top"] .annotation {
+    top: var(--edge);
+    left: auto;
+    right: 0;
+    transform: none;
+    width: calc(var(--gutter) - 18px);
+    max-height: calc(100% - var(--edge) * 2);
+    margin-inline: 0 18px;
+    box-shadow: none;
+    background: var(--bg);
+    border-radius: 0;
+    border-left: 1px solid var(--border);
+    padding: 0 10px 16px 24px;
+  }
+  .annotation header {
+    padding-top: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .annotation button[data-saved="true"] svg {
+    animation: save-mark 195ms var(--ease-standard);
+  }
+  .annotation .bilingual mark {
+    animation: appear-pair 180ms var(--ease-standard);
+  }
+}
+@keyframes save-mark {
+  from {
+    transform: scale(0.78);
+  }
+  55% {
+    transform: scale(1.15);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes appear-pair {
+  from {
+    opacity: 0.64;
+  }
+  to {
+    opacity: 1;
+  }
+}

@@ -1,0 +1,39 @@
+.book-summary {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.book-summary .cover {
+  flex: none;
+  width: clamp(66px, 20vw, 84px);
+}
+.book-summary .book-name {
+  font-size: clamp(18px, 5vw, 21px);
+  margin-bottom: 4px;
+  text-wrap: pretty;
+}
+.book-summary p {
+  color: var(--muted-foreground);
+}
+.book-summary p:last-child {
+  font-size: 13px;
+}
+.book-stats {
+  display: flex;
+  justify-content: space-between;
+  margin: 22px 0 0;
+  padding-block: 16px;
+  border-block: 1px solid var(--line);
+  text-align: center;
+}
+.book-stats dt {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.book-stats dd {
+  margin: 5px 0 0;
+  font-size: clamp(16px, 4.5vw, 18px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}

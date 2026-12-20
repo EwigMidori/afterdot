@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="400" height="600" viewBox="0 0 400 600">
+  <title>The Great Gatsby — F. Scott Fitzgerald</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#071727"/>
+      <stop offset=".7" stop-color="#143956"/>
+      <stop offset="1" stop-color="#071727"/>
+    </linearGradient>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#ffefa6"/>
+      <stop offset=".65" stop-color="#e9ac51"/>
+      <stop offset="1" stop-color="#c17630"/>
+    </linearGradient>
+    <pattern id="lights" width="7" height="14" patternUnits="userSpaceOnUse">
+      <path fill="#ffdb8b" d="M1 0h2v9H1z"/>
+    </pattern>
+    <path id="spark" fill="#ffe199" d="M0-16 2-2 10 0 2 2 0 16-2 2-10 0-2-2Z"/>
+    <g id="side">
+      <g fill="none" stroke="#e4ac58">
+        <path d="M200 382 0 3M200 382 0 89M200 382 0 149M200 382 0 212M200 382 0 260M200 382 0 302M200 382 0 337"/>
+        <path stroke-width="2" d="M200 382 0 34M200 382 0 174M200 382 0 277"/>
+        <path d="m0 181 46 43 107 112M0 281l42 22 73 37"/>
+        <path d="M0 8v152l78 67H0M0 14l74 133"/>
+      </g>
+      <path fill="#bf8045" d="M0 93 200 382 0 106ZM0 210 200 382 0 202ZM0 315 200 382 0 309Z"/>
+      <use xlink:href="#spark" transform="translate(107 221) scale(.8)"/>
+      <use xlink:href="#spark" transform="translate(54 259) scale(.52)"/>
+      <use xlink:href="#spark" transform="translate(144 259) scale(.43)"/>
+      <use xlink:href="#spark" transform="translate(130 55) scale(.5)"/>
+      <path fill="#11283b" stroke="#daa65c" d="M0 292h18v18h8v52h9v-19h18v-26h4v-11h14v11h4v54h9v-26h12v-10h24v18h12v-35h16v9h8v38h41v107H0Z"/>
+      <path fill="url(#lights)" d="M3 298h12v66H3zM55 321h9v68h-9zM99 341h18v58H99zM135 323h9v52h-9z"/>
+      <path fill="#081b2c" stroke="#ffcc77" stroke-width="1.5" d="M0 375h18v-36h14v-6h6v-22h2v22h7v6h6v70h14v-26h19v-9h21v22h8v-23h14v-29h15v16h12v17h9v66h35v63H0Z"/>
+      <path fill="url(#lights)" d="M24 345h21v71H24zM74 389h28v33H74zM121 379h16v49h-16z"/>
+      <path fill="#0c2d43" stroke="#e0ae5b" d="M-3 396h22v-8h9v10h6v36h17v-16h28v23h14v-24h22v36h7v-15h14v30h27v-40h24v75H-3Z"/>
+      <path fill="url(#lights)" d="M6 402h24v45H6zM58 424h14v32H58zM99 423h11v30H99z"/>
+      <path fill="#071726" stroke="#e9b560" stroke-width="2" d="M-4 413 200 502v60L-4 477Z"/>
+      <g stroke="#d39a4a" fill="none">
+        <path d="M0 421 200 508M0 435l200 79M0 443l200 77M0 452l200 74"/>
+        <path stroke-width="3" d="M0 427 200 511M0 468l200 65"/>
+      </g>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h400v600H0z"/>
+  <circle cx="200" cy="365" r="104" fill="url(#brass)"/>
+  <g fill="none" stroke="#e5aa51">
+    <circle cx="200" cy="365" r="110"/>
+    <circle cx="200" cy="365" r="115"/>
+  </g>
+  <use xlink:href="#side"/>
+  <use xlink:href="#side" transform="translate(400) scale(-1 1)"/>
+  <path fill="#081a2d" d="M-1 16 200 375 401 16v130L200 383-1 146Z"/>
+  <path fill="#081a2d" d="M-2-1h404v194H-2Z"/>
+  <path fill="url(#brass)" d="m-2 193 125 43 77 73 77-73 125-43v-3H-2Z"/>
+  <path fill="#081a2d" d="m-2 186 127 45 75 72 75-72 127-45v-9H-2Z"/>
+  <circle cx="200" cy="365" r="104" fill="url(#brass)"/>
+  <path fill="#081a2d" d="M0 475 200 536l200-61v125H0Z"/>
+  <g stroke="#081a2d" stroke-linejoin="round">
+    <path fill="#eab764" stroke-width="3" d="M200 238v42m-12 50 12-67 12 67m-23-15q11-38 22 0"/>
+    <path fill="#081a2d" d="M156 479V371h9v-22h8v-21h7v-13h5l15-30 15 30h5v13h7v21h8v22h9v108l-44 20Z"/>
+  </g>
+  <g fill="#f8d57f">
+    <path d="m200 292 12 23-12-15-12 15Zm0 12 17 26-17-17-17 17Zm0 14 24 28-24-17-24 17Zm0 16 31 31-31-19-31 19Z"/>
+    <path d="M198 351h4v126l-2 14-2-14ZM188 359h4v109h-4zM178 367h3v98h-3zM168 376h4v84h-4zM159 382h3v93h-3zM208 359h4v109h-4zM219 367h3v98h-3zM228 376h4v84h-4zM238 382h3v93h-3z"/>
+    <path d="M200 211l3 28 9 4-9 3-3 17-3-17-9-3 9-4Z"/>
+  </g>
+  <g fill="#ffde95" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="204" y="58" font-size="28" letter-spacing="9">THE</text>
+    <path d="M30 47h99v1H30zM271 47h99v1h-99z"/>
+    <text x="204" y="118" font-size="68" letter-spacing="6">GREAT</text>
+    <text x="202" y="183" font-size="72" letter-spacing="3">GATSBY</text>
+    <text x="201" y="567" font-size="21" letter-spacing="2.2">F. SCOTT FITZGERALD</text>
+  </g>
+</svg>

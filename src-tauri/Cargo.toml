@@ -1,0 +1,34 @@
+[package]
+name = "slreader"
+version = "0.3.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "slreader_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.6.3", features = [] }
+
+[dependencies]
+tauri = { version = "2.11.5", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32.1", features = ["bundled"] }
+thiserror = "2"
+tokio = { version = "1", features = ["sync", "net", "io-util", "rt", "macros", "time"] }
+time = "0.3"
+base64 = "0.22"
+tauri-plugin-dialog = "2.7.3"
+tauri-plugin-fs = "2.5.2"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio", "service"] }
+rand = "0.8"
+percent-encoding = "2"
+tempfile = "3"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

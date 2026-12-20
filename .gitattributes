@@ -1,0 +1,15 @@
+* text=auto
+*.sh text eol=lf
+*.mjs text eol=lf
+*.yaml text eol=lf
+Dockerfile* text eol=lf
+*.rs text eol=lf
+*.txt text eol=lf
+*.svg text eol=lf
+*.dat binary
+*.gz binary
+*.png binary
+*.woff2 binary
+*.jar binary
+*.ico binary
+gradlew text eol=lf

@@ -1,0 +1,59 @@
+import { useQuery } from '@tanstack/react-query'
+import { ChevronDown } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { Language } from '../../language/courses'
+import { GrammarGuide } from './GrammarGuide'
+import './grammar.css'
+
+interface Props {
+  source: string
+  language: Language
+}
+export function Grammar({ source, language }: Props) {
+  const [show, toggle] = useState(false)
+  const local = useQuery({
+    queryKey: ['grammar', 'sample', source],
+    queryFn: async () => (await import('../lib/localGrammar')).localGrammar(source),
+    staleTime: Infinity,
+    networkMode: 'always',
+    retry: false,
+  })
+  if (local.error)
+    return (
+      <button type="button" className="text-primary" onClick={() => void local.refetch()}>
+        重新加载本地语法
+      </button>
+    )
+  if (!local.data) return null
+  return (
+    <section className="grammar">
+      <button type="button" aria-expanded={show} onClick={() => toggle(!show)}>
+        语法解析
+        <ChevronDown size={16} />
+      </button>
+      {show && <GrammarAnswer source={source} language={language} explanation={local.data} />}
+    </section>
+  )
+}
+
+function GrammarAnswer({ source, language, explanation }: Props & { explanation: string }) {
+  const content = useRef<HTMLDivElement>(null)
+  // Reveal the first step below the pinned header. If the reader scrolled
+  // back to the original while waiting, keep their position.
+  useLayoutEffect(() => {
+    const section = content.current?.parentElement
+    const panel = section?.closest('.annotation')
+    const header = panel?.querySelector('header')
+    if (!explanation || !section || !panel || !header) return
+    const top = section.getBoundingClientRect().top
+    const panelBottom = panel.getBoundingClientRect().bottom
+    if (top >= panelBottom || section.getBoundingClientRect().bottom <= panelBottom) return
+    const distance = top - header.getBoundingClientRect().bottom
+    if (distance > 0) panel.scrollTop += distance
+  }, [explanation])
+  return (
+    <div ref={content} aria-live="polite">
+      <GrammarGuide source={source} language={language} explanation={explanation} />
+    </div>
+  )
+}

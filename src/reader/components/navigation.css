@@ -1,0 +1,116 @@
+.chapter-actions,
+.chapter-search,
+.chapter-actions button,
+.chapter-row,
+.chapters button {
+  display: flex;
+  align-items: center;
+}
+.chapter-actions {
+  gap: 8px;
+  margin: -6px 0 8px;
+}
+.chapter-search,
+.chapter-actions > button {
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 14px;
+  background: var(--muted);
+  border-radius: var(--radius-full);
+  color: var(--muted-foreground);
+}
+.chapter-search {
+  min-width: 0;
+  flex: 1;
+}
+.chapter-search:focus-within {
+  outline: 1px solid var(--primary);
+}
+.chapter-search button {
+  min-width: 44px;
+  height: 44px;
+  justify-content: center;
+  margin-inline-end: -14px;
+  outline-offset: -4px;
+  border-radius: var(--radius-full);
+}
+.chapter-actions input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 16px;
+  border: none;
+}
+.chapter-search input:focus-visible {
+  outline: none;
+}
+.chapter-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.chapters {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  max-height: calc(90dvh - 112px);
+}
+.chapter-actions + .chapters {
+  max-height: calc(90dvh - 164px);
+}
+.chapter-actions[data-searchable="true"] + .chapters {
+  height: min(64dvh, 620px);
+}
+.chapter-window {
+  position: relative;
+}
+.chapter-window > div {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.chapter-row,
+.chapters > button {
+  border-bottom: 1px solid var(--border);
+}
+.chapters button {
+  gap: 10px;
+  text-align: start;
+  padding-block: 10px;
+  line-height: 1.5;
+  min-height: 47px;
+  min-width: 0;
+  width: 100%;
+  overflow-wrap: anywhere;
+  outline-offset: -2px;
+}
+.chapter-row button + button {
+  flex: 0 0 44px;
+  justify-content: center;
+}
+.chapter-row button:only-child svg,
+.chapters small {
+  margin-inline-start: auto;
+}
+.chapters small,
+.chapters p,
+.chapter-row button[aria-expanded] svg {
+  color: var(--muted-foreground);
+}
+.chapters small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+}
+.chapters button[aria-current],
+.chapter-row[data-parent] {
+  font-weight: 600;
+}
+.chapters button[aria-current] {
+  color: var(--primary-ink);
+}
+@media (hover: hover) {
+  .chapter-row:hover,
+  .chapters > button:hover {
+    background: var(--muted);
+  }
+}

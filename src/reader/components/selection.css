@@ -1,0 +1,52 @@
+.selection-tools {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  bottom: 10px;
+  padding: 4px;
+  z-index: 2;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  box-shadow: var(--dock-shadow);
+  white-space: nowrap;
+  font-size: 14px;
+}
+.reading-area[data-dock="top"] .selection-tools {
+  top: 10px;
+  bottom: auto;
+}
+.selection-tools button {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 9px;
+  border-radius: var(--radius-full);
+}
+.selection-tools span {
+  padding: 0 10px;
+}
+.selection-tools button:disabled {
+  opacity: 0.28;
+}
+.selection-tools button:last-child {
+  color: var(--muted-foreground);
+}
+@media (hover: hover) {
+  .selection-tools button:enabled:hover {
+    background: var(--soft);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .selection-tools {
+    animation: selection-in 155ms cubic-bezier(0.22, 0.8, 0.25, 1);
+  }
+}
+@keyframes selection-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 5px) scale(0.96);
+  }
+}

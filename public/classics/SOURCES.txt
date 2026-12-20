@@ -1,0 +1,26 @@
+Afterdot · 内置原著版本与文本整理
+
+alice.txt
+
+Lewis Carroll (1832–1898)
+Alice’s Adventures in Wonderland (1865)
+The Millennium Fulcrum Edition 3.0
+English transcription credited to Arthur DiBianca and David Widger.
+Electronic text no. 11, updated 26 June 2025.
+
+收录英文原作全部十二章。整理时移除电子书平台的前后附文、书名页、图像占位符、重复目录及纯文本斜体标记。章号和章名合为一行，普通段落合并折行，诗行保留分行。正文以 UTF-8 存储。
+
+botchan.txt
+
+夏目漱石（1867–1916）
+坊っちゃん（1906）
+青空文庫 作品番号 752
+底本「ちくま日本文学全集　夏目漱石」筑摩書房
+入力　真先芳秋
+校正　柳沢成雄
+1999年9月13日公開、2011年5月20日修正
+
+收录日文原作全部十一章。将 752_ruby_2438.zip 内的 bocchan.txt 从 Shift_JIS 转为 UTF-8，并统一为 LF 换行。保留原有日文注音、章标题标记、底本和制作者说明。
+
+图书卡 https://www.aozora.gr.jp/cards/000148/card752.html
+使用说明 https://www.aozora.gr.jp/guide/kijyunn.html

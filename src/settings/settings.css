@@ -1,0 +1,46 @@
+.settings-page {
+  max-width: 640px;
+  margin-inline: auto;
+}
+.settings-page h1 {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--home-title-size);
+  letter-spacing: -0.05em;
+  margin-block: 0 24px;
+  font-weight: 600;
+}
+.settings-page nav button {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  width: 100%;
+  text-align: start;
+  gap: 14px;
+  padding-inline: 4px;
+}
+.settings-page nav button + button {
+  border-top: 1px solid var(--border);
+}
+.settings-page nav button small {
+  font-size: 14px;
+  margin-left: auto;
+}
+.settings-page nav button small,
+.settings-page nav svg:last-child {
+  color: var(--muted-foreground);
+}
+@media (hover: hover) {
+  .settings-page nav button:hover {
+    color: var(--primary-ink);
+  }
+}
+@media (max-width: 365px) {
+  .settings-page nav button {
+    gap: 8px;
+  }
+  .settings-page nav button small {
+    font-size: 12px;
+  }
+}

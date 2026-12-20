@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="400" height="600" viewBox="0 0 400 600">
+  <title>Alice’s Adventures in Wonderland — Lewis Carroll</title>
+  <defs>
+    <path id="star" d="M0-12Q0 0 9 0 0 0 0 12 0 0-9 0 0 0 0-12" fill="#175e54"/>
+    <path id="heart" fill="#d94e3f" d="M0-6C-10-24-32-4 0 15 32-4 10-24 0-6"/>
+    <path id="spade" fill="#15453e" d="M0-16C-4-10-20 0-12 7Q-6 12-2 5L-5 14H5L2 5Q6 12 12 7C20 0 4-10 0-16"/>
+    <g id="ace">
+      <rect x="-24" y="-35" width="48" height="70" rx="3" fill="#fff9dc" stroke="#215944" stroke-width="1.6"/>
+      <use xlink:href="#spade"/>
+      <use xlink:href="#spade" transform="translate(-16 -25) scale(.3)"/>
+      <use xlink:href="#spade" transform="translate(16 25) scale(-.3)"/>
+    </g>
+    <g id="red">
+      <rect x="-24" y="-35" width="48" height="70" rx="3" fill="#fff9dc" stroke="#215944" stroke-width="1.6"/>
+      <use xlink:href="#heart"/>
+      <use xlink:href="#heart" transform="translate(-16 -25) scale(.3)"/>
+      <use xlink:href="#heart" transform="translate(16 25) scale(-.3)"/>
+    </g>
+    <g id="leaf">
+      <path fill="#247566" d="M0 0C-27-35-21-60 3-86 21-50 25-25 0 0Z"/>
+      <path fill="none" stroke="#aad8bd" stroke-width="1.6" d="M0 0Q-3-32 2-80M0-18l-14-22M0-30l13-20M0-44l-10-15M0-53l8-12"/>
+    </g>
+    <g id="sprig">
+      <path fill="none" stroke="#14584c" stroke-width="3" d="M0 0Q-29-78 12-155"/>
+      <use xlink:href="#leaf" transform="translate(-5 -18) rotate(54) scale(.95)"/>
+      <use xlink:href="#leaf" transform="translate(-9 -52) rotate(-41) scale(.9)"/>
+      <use xlink:href="#leaf" transform="translate(-8 -77) rotate(54) scale(.8)"/>
+      <use xlink:href="#leaf" transform="translate(-5 -104) rotate(-24) scale(.7)"/>
+      <use xlink:href="#leaf" transform="translate(4 -136) rotate(38) scale(.68)"/>
+    </g>
+  </defs>
+  <path fill="#a7ddcc" d="M0 0h400v600H0z"/>
+  <g fill="#124e48" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="194" y="97" font-size="104" font-style="italic" letter-spacing="-3">Alice’s</text>
+    <text x="201" y="143" font-size="30" letter-spacing="4">ADVENTURES</text>
+    <text x="200" y="176" font-size="29" font-style="italic">in</text>
+    <path fill="none" stroke="#287b6e" stroke-width="1.5" d="M98 169h75m54 0h75"/>
+    <text x="200" y="227" font-size="51" letter-spacing="-1.4">Wonderland</text>
+  </g>
+  <use xlink:href="#sprig" transform="translate(-18 124) rotate(21) scale(.78)"/>
+  <use xlink:href="#sprig" transform="translate(409 154) rotate(-17) scale(-.76 .76)"/>
+  <use xlink:href="#ace" transform="translate(19 324) rotate(-18)"/>
+  <use xlink:href="#red" transform="translate(349 264) rotate(23) scale(.77)"/>
+  <use xlink:href="#red" transform="translate(176 497) rotate(-50) scale(.82)"/>
+  <use xlink:href="#ace" transform="translate(108 246) rotate(-64) scale(.38)"/>
+  <use xlink:href="#star" x="56" y="244"/>
+  <use xlink:href="#star" x="208" y="259"/>
+  <use xlink:href="#star" x="288" y="462"/>
+  <use xlink:href="#star" x="90" y="519"/>
+  <use xlink:href="#star" x="341" y="71"/>
+  <use xlink:href="#star" x="57" y="114"/>
+  <use xlink:href="#heart" transform="translate(36 398) scale(.53) rotate(15)"/>
+  <use xlink:href="#heart" transform="translate(275 251) scale(.47) rotate(-29)"/>
+  <use xlink:href="#heart" transform="translate(246 513) scale(.53) rotate(-11)"/>
+  <g fill="#fff9e7" stroke="#123e35" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M183 382C147 380 136 410 119 421 99 438 65 448 59 468Q59 480 77 473L124 455Q166 463 211 402"/>
+    <path d="M161 389C136 380 130 353 109 354 98 352 88 345 82 332 80 338 77 337 77 334 69 336 63 343 65 351 59 353 70 370 82 377L112 394"/>
+    <path d="M230 373C187 343 164 354 147 362 110 352 88 381 99 407L65 420C52 422 38 425 34 435Q30 446 55 443L115 434C146 438 155 418 175 418Q222 417 230 373Z"/>
+    <path d="M257 301C227 262 205 268 158 262 133 260 123 272 148 283 176 296 204 281 233 315"/>
+    <path d="M238 306C190 277 167 281 117 289 95 293 82 309 111 311 143 316 166 295 223 322"/>
+    <path d="M224 307C247 281 280 299 287 316 293 328 312 327 312 338Q311 344 303 345C305 366 277 368 258 370L240 392 196 348 218 326"/>
+    <path d="M243 388C288 399 288 368 309 372Q326 380 312 389C286 403 285 418 240 410Z"/>
+    <path d="M223 359Q184 333 143 359L105 353 125 372 109 378Q138 385 161 376C195 402 181 427 168 447L199 418Q223 426 252 410L270 380Z" fill="#dd573e"/>
+    <path d="M212 333 200 350 217 362 220 374 263 392 242 366Z" fill="#fffbde"/>
+    <path fill="#174f43" d="M239 358 241 340 253 349 270 340 267 363 254 355Z"/>
+    <path d="M186 384C204 405 238 421 258 416L270 393Q236 388 220 370C213 360 202 357 192 362" fill="#da4d38"/>
+    <path d="M267 393C291 399 305 411 328 402 347 392 355 414 340 418Q293 436 253 414Z"/>
+    <path d="M267 390 253 417M261 389 248 413" stroke="#facc6d" stroke-width="4"/>
+    <path fill="#ec9e85" stroke="none" d="M217 309Q175 281 113 304 161 301 217 309ZM232 289Q188 267 151 273 185 283 232 289Z"/>
+    <path stroke-width="1.4" fill="none" d="M115 424c51-36 13-59-6-36M49 433q-10 0-13 5M56 437q-12 1-13 5M269 315q-10-9-18-3M287 350q7 4 15-2m-14-9 44-12m-38 16 43 6m-46-1 32 18M162 369l16-7M181 368l-17 7m12 14 11 11M224 336l9-18"/>
+    <ellipse cx="269" cy="325" rx="7.5" ry="8.5" fill="#123e35" stroke="none"/>
+    <circle cx="271" cy="322" r="2.5" stroke="none"/>
+    <ellipse cx="310" cy="335" rx="4" ry="3" fill="#123e35" stroke="none"/>
+  </g>
+  <g stroke="#134e48" stroke-width="2.7" fill="#f8bd4e">
+    <path fill="none" d="M214 413Q274 465 331 415"/>
+    <circle cx="332" cy="420" r="9" fill="none"/>
+    <circle cx="332" cy="452" r="26"/>
+    <circle cx="332" cy="452" r="20" fill="#fff6db"/>
+    <path fill="none" d="M332 436v16l11 6"/>
+  </g>
+  <use xlink:href="#sprig" transform="translate(10 605) rotate(-9) scale(.89)"/>
+  <use xlink:href="#sprig" transform="translate(5 610) rotate(61) scale(.49)"/>
+  <use xlink:href="#sprig" transform="translate(382 602) rotate(9) scale(-.88 .88)"/>
+  <use xlink:href="#sprig" transform="translate(403 610) rotate(-61) scale(-.54 .54)"/>
+  <text x="201" y="564" font-family="Georgia, 'Times New Roman', serif" font-size="21" letter-spacing="2.1" fill="#114a40" text-anchor="middle">LEWIS CARROLL</text>
+</svg>

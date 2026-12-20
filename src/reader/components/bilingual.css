@@ -1,0 +1,83 @@
+.expressions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 5px 8px;
+}
+.expression-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 7px 12px;
+  min-height: 44px;
+  border-radius: var(--radius-full);
+  max-width: 100%;
+  text-align: left;
+}
+.expression-chip:disabled {
+  opacity: 1;
+}
+.expression-chip span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.annotation .bilingual blockquote {
+  font: 400 18px / 1.64 var(--serif);
+  white-space: pre-line;
+}
+.annotation .bilingual mark {
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding-inline: 1px;
+}
+.annotation .bilingual p {
+  font-size: 15px;
+  line-height: 1.78;
+}
+.match-0 {
+  --slot: 0;
+  --fallback: var(--match-0);
+}
+.match-1 {
+  --slot: 1;
+  --fallback: var(--match-1);
+}
+.match-2 {
+  --slot: 2;
+  --fallback: var(--match-2);
+}
+.match-3 {
+  --slot: 3;
+  --fallback: var(--match-3);
+}
+.match-4 {
+  --slot: 4;
+  --fallback: var(--match-0);
+}
+.match-5 {
+  --slot: 5;
+  --fallback: var(--match-1);
+}
+.match-6 {
+  --slot: 6;
+  --fallback: var(--match-2);
+}
+.match-7 {
+  --slot: 7;
+  --fallback: var(--match-3);
+}
+.annotation .bilingual :is(mark, .expression-chip) {
+  color: var(--mark-ink);
+  background: var(--fallback);
+}
+@supports (color: oklch(91% 0.07 175)) {
+  .annotation .bilingual :is(mark, .expression-chip) {
+    /* The golden angle keeps neighboring expressions apart at a shared lightness. */
+    --hue: calc(var(--match-start) + var(--slot) * 137.508);
+    color: var(--pair-ink);
+    background: oklch(var(--match-lightness) var(--match-chroma) var(--hue));
+  }
+}

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+  <title>坊っちゃん　夏目漱石</title>
+  <defs>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#faedd0"/>
+      <stop offset="1" stop-color="#ebd4a7"/>
+    </linearGradient>
+    <pattern id="sleepers" width="28" height="15" patternUnits="userSpaceOnUse">
+      <path d="M8 0h10l-6 14H2z" fill="#dec392"/>
+    </pattern>
+    <path id="pine" d="M-22 0 0-80 22 0Z"/>
+    <g id="wheel">
+      <circle r="26" fill="#153036" stroke="#adc2ac" stroke-width="4"/>
+      <path d="M-19 0h38M0-19v38M-13-13l26 26M-13 13l26-26" stroke="#658078" stroke-width="3"/>
+      <circle r="6" fill="#f5e7c2"/>
+    </g>
+    <g id="window">
+      <rect width="26" height="46" rx="3" fill="#efe3bd"/>
+      <path d="M0 32 26 5v12L0 44z" fill="#fff4d2"/>
+      <path d="M0 11h26" stroke="#283c3a" stroke-width="3"/>
+    </g>
+  </defs>
+  <path fill="url(#paper)" d="M0 0h400v600H0z"/>
+  <circle cx="82" cy="223" r="106" fill="#d95138"/>
+  <g fill="#fbefd1">
+    <path d="M0 159h104l-12 6H0zm0 13h47l-7 4H0zm106 36h90v7H94zm29-8h67v4h-81z"/>
+  </g>
+  <g fill="#193834" text-anchor="middle" font-family="'Yu Mincho','Hiragino Mincho ProN',serif">
+    <text x="318" y="93" font-size="64" font-weight="600"><tspan>坊</tspan><tspan x="322" dy="65">っ</tspan><tspan x="316" dy="65">ち</tspan><tspan x="320" dy="65">ゃ</tspan><tspan x="316" dy="65">ん</tspan></text>
+    <text x="244" y="79" font-size="28"><tspan>夏</tspan><tspan x="244" dy="34">目</tspan><tspan x="244" dy="34">漱</tspan><tspan x="244" dy="34">石</tspan></text>
+  </g>
+  <rect x="228" y="204" width="32" height="34" fill="none" stroke="#bc4833" stroke-width="3" rx="3"/>
+  <text x="244" y="231" font-size="26" text-anchor="middle" fill="#bc4833" font-family="serif">漱</text>
+  <path d="M0 266Q37 250 89 286T185 311Q213 286 274 342T400 315V490H0Z" fill="#a7b6a0"/>
+  <path d="M0 283Q40 270 129 335T265 361Q353 398 400 351V520H0Z" fill="#6e9683"/>
+  <path d="M0 341Q92 309 177 368T400 373V600H0Z" fill="#355e58"/>
+  <g fill="#153536">
+    <use href="#pine" x="19" y="386"/><use href="#pine" x="47" y="406"/>
+    <use href="#pine" x="354" y="448"/><use href="#pine" x="392" y="413"/>
+  </g>
+  <path d="M0 378Q50 372 123 415T400 398V600H0Z" fill="#193937"/>
+  <path d="M0 527h400v6H0zm0 21h400v3H0z" fill="#d4b589"/>
+  <path d="M0 534h400v14H0z" fill="url(#sleepers)"/>
+  <g transform="translate(88 501)">
+    <use href="#wheel"/><use href="#wheel" x="74"/><use href="#wheel" x="164"/><use href="#wheel" x="222"/>
+    <path d="M0 0h74M164 0h58" stroke="#c96a43" stroke-width="6"/>
+  </g>
+  <path d="M44 471h314v17H44zm4-66h152v72H48z" fill="#0c2329"/>
+  <path d="M42 467h165v7H42zm60-67h72v56h-72z" fill="#427164"/>
+  <path d="M52 405h133v14H52zm31-48h13v47H83z" fill="#183433"/>
+  <path d="M111 397q0-31 16-31t16 31M166 397q0-26 9-26t9 26" fill="#234842"/>
+  <path d="M72 348h35l-9 23H81ZM56 402H41v63h15zm125-46h182l-10 15H191z" fill="#101f24"/>
+  <path d="M186 368h169v102H186z" fill="#bc4c34"/>
+  <path d="M186 425h169v4H186zm0 35h169v4H186z" fill="#f7d084"/>
+  <g transform="translate(195 375)">
+    <use href="#window"/><use href="#window" x="32"/><use href="#window" x="64"/>
+    <use href="#window" x="96"/><use href="#window" x="128"/>
+  </g>
+  <circle cx="44" cy="423" r="9" fill="#ffdd88"/>
+  <path d="M84 336c-32-17-1-49 34-44 34-34 75 11 116-31-16 60-123 36-150 75Z" fill="#f8ebc9"/>
+  <path d="M39 489h20l-14 24H20Z" fill="#b24b36"/>
+  <text x="200" y="584" font-size="15" font-family="serif" text-anchor="middle" fill="#f2e4bf" letter-spacing="6">BOTCHAN</text>
+</svg>

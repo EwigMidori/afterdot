@@ -1,0 +1,211 @@
+// @vitest-environment node
+import 'fake-indexeddb/auto'
+import { readFile } from 'node:fs/promises'
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
+import { expect, it, vi } from 'vitest'
+import { newWord, rate } from '../../learning/word'
+import { settings } from '../../library/data'
+import { packArchive, unpackArchive } from './archive'
+import { exportStudyCache, restoreStudyCache } from './cache'
+import { limits, readManifest } from './manifest'
+
+const time = Date.UTC(2026, 10, 29)
+const reference = {
+  id: 'novel',
+  title: 'Winter',
+  author: 'A',
+  profile: 'en',
+  format: 'epub',
+  progress: 0.6,
+  cfi: 'epubcfi(/6/2)',
+  bookmarks: [{ cfi: 'epubcfi(/6/2)', progress: 0.6, chapter: 'One' }],
+}
+const japanese = { ...reference, id: 'winter', title: '冬', profile: 'ja', format: 'txt' }
+const capture = newWord(
+  {
+    id: 'cat-1',
+    term: '猫',
+    reading: 'ねこ',
+    meaning: '猫',
+    bookTitle: '冬',
+    sentence: '猫は眠る。',
+    translation: '猫在睡觉。',
+  },
+  time,
+)
+const cache = [
+  {
+    context: { language: 'ja', task: 'word', text: '猫', sentence: '猫は眠る。', paragraph: '' },
+    result: {
+      lemma: '猫',
+      pronunciation: 'ねこ',
+      gloss: '猫',
+      translation: '猫在睡觉。',
+      explanation: '',
+      pairs: [],
+    },
+  },
+]
+const record = {
+  format: 'Afterdot',
+  version: 1,
+  createdAt: new Date(time).toISOString(),
+  preferences: settings.parse({ profile: 'ja', fontSize: 19, theme: 'dark', furigana: 'difficult' }),
+  last: 'winter',
+  libraries: {
+    en: { books: [reference], words: [], familiar: ['tree'] },
+    ja: { books: [japanese], words: [rate(capture, 'good', time)], familiar: ['空'] },
+  },
+  cache,
+}
+
+it('旧备份默认关闭注音，拒绝无效注音模式', () => {
+  const read = (furigana: unknown) =>
+    readManifest({ ...record, preferences: { ...record.preferences, furigana } })
+  expect(read(undefined).preferences.furigana).toBe('off')
+  expect(() => read('unknown')).toThrow()
+})
+
+function archive(info: unknown = record, extra: Record<string, Uint8Array> = {}) {
+  const data = zipSync(
+    {
+      'afterdot.json': strToU8(JSON.stringify(info)),
+      'README.txt': strToU8('Afterdot'),
+      'books/novel.epub': strToU8('ebook'),
+      'books/winter.txt': strToU8('猫は眠る。'),
+      ...extra,
+    },
+    { level: 0 },
+  )
+  return new Blob([data])
+}
+
+it('旧版 ZIP 恢复后本机保留查询记录，空备份清除旧记录', async ({ onTestFinished }) => {
+  onTestFinished(() => restoreStudyCache([]))
+  const preview = await unpackArchive(
+    archive({ ...record, preferences: { ...record.preferences, online: true } }),
+    async () => undefined,
+  )
+  await restoreStudyCache(preview.info.cache)
+  expect(await exportStudyCache()).toEqual(cache)
+  await restoreStudyCache([])
+  expect(await exportStudyCache()).toEqual([])
+})
+
+it('输出可独立读取的 ZIP，跨语言保留书籍、进度、调度日期和查询结果，并排除凭证', async () => {
+  const info = readManifest({
+    ...record,
+    deviceToken: 'private',
+    invite: 'private',
+    preferences: { ...record.preferences, key: 'private' },
+  })
+  const epub = await readFile(new URL('../../../tests/fixtures/reading.epub', import.meta.url))
+  const zip = await packArchive(info, async (book) =>
+    book.profile === 'en'
+      ? new File([new Uint8Array(epub)], 'book.epub')
+      : new File(['猫は眠る。'], '冬.txt'),
+  )
+  const raw = unzipSync(new Uint8Array(await zip.arrayBuffer()))
+  expect(Object.keys(raw)).toEqual(['afterdot.json', 'README.txt', 'books/novel.epub', 'books/winter.txt'])
+  expect(strFromU8(raw['afterdot.json'])).not.toContain('private')
+  const validate = vi.fn(async () => undefined)
+  const restored = await unpackArchive(zip, validate)
+  expect(validate).toHaveBeenCalledTimes(2)
+  expect(restored.info).toEqual(info)
+  const [saved] = restored.info.libraries.ja.words
+  expect(saved.memory?.due).toBeInstanceOf(Date)
+  expect(saved.history?.[0].reviewed).toEqual(new Date(time))
+  expect(saved.memory?.repetitions).toEqual(1)
+  expect(await restored.files.get('winter')?.text()).toBe('猫は眠る。')
+  const file = restored.files.get('novel')
+  expect(file).toBeDefined()
+  if (file) expect(new Uint8Array(await file.arrayBuffer())).toEqual(new Uint8Array(epub))
+})
+
+it('拒绝损坏或跨档案的备份，并在读取原书前检查版本与替换范围', async () => {
+  const validate = vi.fn(async () => undefined)
+  const rejected = [
+    archive(record, { '../books/extra.txt': strToU8('extra') }),
+    archive({ ...record, last: 'novel' }),
+    archive({ ...record, preferences: { ...record.preferences, fontSize: 1000 } }),
+    archive({ ...record, preferences: { ...record.preferences, study: { ja: { level: 2 } } } }),
+    archive({ ...record, libraries: { ...record.libraries, en: { books: [reference], words: [] } } }),
+    archive({
+      ...record,
+      libraries: { ...record.libraries, en: { ...record.libraries.en, books: [japanese] } },
+    }),
+    archive({
+      ...record,
+      libraries: {
+        ...record.libraries,
+        en: { ...record.libraries.en, books: [{ ...reference, id: 'winter' }] },
+      },
+    }),
+    archive({ ...record, cache: [{ ...cache[0], key: 'private' }] }),
+    archive({
+      ...record,
+      libraries: {
+        ...record.libraries,
+        ja: { ...record.libraries.ja, words: [{ ...capture, created: 'lost' }] },
+      },
+    }),
+    archive().slice(0, -5),
+    new Blob([new Uint8Array(22)]),
+    archive(record, { 'books/winter.txt': new Uint8Array() }),
+  ]
+  for (const file of rejected)
+    await expect(unpackArchive(file, validate)).rejects.toMatchObject({ kind: 'archive' })
+  await expect(unpackArchive(archive({ ...record, version: 2 }), validate)).rejects.toMatchObject({
+    kind: 'version',
+  })
+  expect(validate).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['mobi', 'application/x-mobipocket-ebook'],
+  ['azw3', 'application/vnd.amazon.ebook'],
+] as const)('整机备份按 %s 原格式还原二进制数据，重新校验原书', async (format, mime) => {
+  const info = readManifest({
+    ...record,
+    libraries: { ...record.libraries, en: { ...record.libraries.en, books: [{ ...reference, format }] } },
+  })
+  const bytes = new Uint8Array([255, 0, 128, 1, 9])
+  const packed = await packArchive(info, async (book) =>
+    book.id === 'novel' ? new File([bytes], `book.${format}`) : new File(['冬'], 'winter.txt'),
+  )
+  const validate = vi.fn(async (_file: File) => undefined)
+  const restored = await unpackArchive(packed, validate)
+  const file = restored.files.get('novel')
+  if (!file) throw new Error('缺少原书')
+  expect(file.name).toBe(`novel.${format}`)
+  expect(file.type).toBe(mime)
+  expect(new Uint8Array(await file.arrayBuffer())).toEqual(bytes)
+  expect(validate).toHaveBeenCalledWith(file)
+  expect(restored.info.libraries.en.books).toEqual([{ ...reference, format }])
+})
+
+it('在读取任意成员前拒绝伪造的解包尺寸和重复路径', async () => {
+  const validate = vi.fn(async () => undefined)
+  const bytes = await archive().arrayBuffer()
+  const view = new DataView(bytes)
+  const central = view.getUint32(bytes.byteLength - 6, true)
+  view.setUint32(central + 20, limits.manifest + 1, true)
+  view.setUint32(central + 24, limits.manifest + 1, true)
+  await expect(unpackArchive(new Blob([bytes]), validate)).rejects.toMatchObject({ kind: 'size' })
+  const duplicate = await archive(record, { 'books/spring.txt': strToU8('extra') }).arrayBuffer()
+  const source = new Uint8Array(duplicate)
+  const winter = strToU8('books/winter.txt')
+  const spring = strToU8('books/spring.txt')
+  for (let offset = 0; offset < source.length; offset++) {
+    if (spring.every((value, index) => value === source[offset + index])) source.set(winter, offset)
+  }
+  await expect(unpackArchive(new Blob([source]), validate)).rejects.toMatchObject({ kind: 'archive' })
+  expect(validate).not.toHaveBeenCalled()
+})
+
+it('拒绝原书解析失败的备份', async () => {
+  const invalid = async () => {
+    throw new Error('book unreadable')
+  }
+  await expect(unpackArchive(archive(), invalid)).rejects.toMatchObject({ kind: 'archive' })
+})

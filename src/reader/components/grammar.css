@@ -1,0 +1,46 @@
+.grammar {
+  margin-top: 12px;
+  line-height: 1.75;
+  font-size: 15px;
+}
+.grammar > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--primary-ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+.grammar > button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.grammar-guide {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  list-style: none;
+  padding: 4px 0 6px;
+}
+.grammar-guide h3 {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 2px;
+}
+.grammar-guide strong {
+  color: var(--accent-foreground);
+  margin-inline: 0.15em;
+  font-weight: 600;
+}
+.grammar-guide strong:lang(en) {
+  font-family: var(--serif);
+  font-size: 1.04em;
+}
+.grammar-guide li:not([data-depth="0"]) {
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: 12px;
+}
+.grammar-guide li[data-depth="2"] {
+  margin-inline-start: 14px;
+}

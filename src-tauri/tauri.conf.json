@@ -1,0 +1,20 @@
+{
+  "productName": "Afterdot",
+  "version": "0.3.0",
+  "identifier": "app.slreader.reader",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:5173",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' blob:; font-src 'self' blob: data:; img-src 'self' blob: data:; media-src 'self' blob: data:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifjp/NotoSerifJP%5Bwght%5D.ttf ipc: https://ipc.localhost blob: data:; worker-src 'self' blob:",
+      "devCsp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' blob:; font-src 'self' blob: data:; img-src 'self' blob: data:; media-src 'self' blob: data:; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifjp/NotoSerifJP%5Bwght%5D.ttf ipc: http://ipc.localhost blob: data: ws://127.0.0.1:5173; worker-src 'self' blob:"
+    }
+  },
+  "bundle": {
+    "icon": ["icons/icon.ico", "icons/icon.png"]
+  }
+}

@@ -1,0 +1,105 @@
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 25px / 1 var(--serif);
+  letter-spacing: -1.1px;
+}
+.brand img {
+  width: 36px;
+  height: 36px;
+  border-radius: 22%;
+  box-shadow: var(--shadow);
+}
+.profiles,
+.menu-nav {
+  background: var(--soft);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.profiles button,
+.menu-nav button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 19px;
+  gap: 12px;
+  text-align: left;
+}
+.profiles button + button,
+.menu-nav button + button {
+  border-top: 1px solid var(--line);
+}
+.profiles span,
+.menu-nav small {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.menu-nav svg {
+  width: 19px;
+}
+.profiles .choice-check,
+.menu-nav small {
+  margin-left: auto;
+}
+.profiles .choice-check {
+  color: var(--check);
+  width: 20px;
+  height: 20px;
+}
+
+.menu-nav [aria-current] {
+  font-weight: 600;
+}
+.empty {
+  padding: 18vh 0;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+.language {
+  justify-self: end;
+  font-size: 14px;
+  padding: 0 14px;
+  height: 40px;
+}
+.home {
+  display: flow-root;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  overflow-x: clip;
+  touch-action: pan-y pinch-zoom;
+}
+.tab-viewport {
+  height: 100%;
+  overflow: clip;
+}
+.tab-track {
+  display: flex;
+  height: 100%;
+}
+.tab-page {
+  flex: 0 0 100%;
+  min-width: 0;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y pinch-zoom;
+}
+.library {
+  --home-title-size: 30px;
+  width: min(100% - 80px, 900px);
+  margin: clamp(18px, 3vh, 32px) auto 0;
+  padding-bottom: 130px;
+}
+@media (max-width: 640px) {
+  .library {
+    --home-title-size: 26px;
+    width: calc(100% - 40px);
+    margin-top: 10px;
+  }
+  .language {
+    padding: 0 11px;
+    font-size: 13px;
+    gap: 4px;
+  }
+}

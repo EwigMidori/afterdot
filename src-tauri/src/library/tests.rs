@@ -1,0 +1,237 @@
+use super::{
+    Failure, Profile, connect,
+    files::{self, BLOCK, Part},
+    records, snapshot,
+};
+use base64::{Engine, engine::general_purpose::STANDARD};
+use rusqlite::Connection;
+use serde_json::{Value, json};
+use std::sync::{Arc, Barrier};
+
+const TOKEN: &str = "6866066e-0a36-4e01-ad8c-c0d9c6b59402";
+
+fn setup() -> (tempfile::TempDir, Connection) {
+    let dir = tempfile::tempdir().unwrap();
+    let db = connect(&dir.path().join("test.sqlite3")).unwrap();
+    (dir, db)
+}
+
+fn patch(profile: &str, revision: i64) -> Value {
+    let empty = json!({"put":[],"remove":[],"reorder":[]});
+    json!({"profile":profile,"revision":revision,"words":empty,"books":empty})
+}
+fn save(db: &mut Connection, change: Value) -> Result<(), Failure> {
+    records::write(
+        db,
+        serde_json::from_value(json!({"kind":"save","change":change})).unwrap(),
+    )
+}
+fn state(db: &mut Connection, profile: Profile) -> Value {
+    serde_json::to_value(snapshot::load(db, profile).unwrap()).unwrap()
+}
+fn part(offset: u32, bytes: u32) -> Part {
+    let fill = u8::try_from(offset / BLOCK).unwrap();
+    let len = usize::try_from((bytes - offset).min(BLOCK)).unwrap();
+    Part {
+        token: TOKEN.to_owned(),
+        offset,
+        bytes,
+        body: STANDARD.encode(vec![fill; len]),
+    }
+}
+fn new_book() -> Value {
+    let mut change = patch("en", 0);
+    change["books"]["put"] = json!([{"position":0,"record":{
+        "id":"m","profile":"en","bookmarks":[],"cfi":"","progress":0.0,"cover":"data:image/png;base64,AA=="
+    },"upload":TOKEN}]);
+    change["words"]["put"] = json!([{"position":0,"record":{
+        "id":"word","status":"learning","memory":{"due":"2026-12-20T10:00:00.000Z"}
+    }}]);
+    change["familiar"] = json!(["book"]);
+    change
+}
+
+#[test]
+fn incomplete_out_of_order_and_replayed_parts_never_publish() {
+    let (_dir, mut db) = setup();
+    let size = BLOCK * 2 + 5;
+    assert!(files::stage(&mut db, part(BLOCK, size)).is_err());
+    files::stage(&mut db, part(0, size)).unwrap();
+    assert!(files::stage(&mut db, part(0, size)).is_err());
+    assert!(files::stage(&mut db, part(BLOCK * 2, size)).is_err());
+    assert!(matches!(save(&mut db, new_book()), Err(Failure::Missing)));
+    assert!(state(&mut db, Profile::En).is_null());
+    files::discard(&mut db, &[TOKEN.to_owned()]).unwrap();
+    let orphan_count: i64 = db
+        .query_row("SELECT COUNT(*) FROM chunks", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(orphan_count, 0);
+}
+
+#[test]
+fn large_book_survives_restart_with_progress_without_changing_its_attachment() {
+    let (dir, mut db) = setup();
+    let size = 24 * 1024 * 1024 + 17;
+    for offset in (0..size).step_by(usize::try_from(BLOCK).unwrap()) {
+        files::stage(&mut db, part(offset, size)).unwrap();
+    }
+    save(&mut db, new_book()).unwrap();
+    files::discard(&mut db, &[TOKEN.to_owned()]).unwrap();
+    turn(&mut db, json!({"progress":0.71,"cfi":"chapter-three"})).unwrap();
+    drop(db);
+    let mut db = connect(&dir.path().join("test.sqlite3")).unwrap();
+    let result = state(&mut db, Profile::En);
+    assert_eq!(result["revision"], 1);
+    assert_eq!(result["books"][0]["progress"], 0.71);
+    assert_eq!(result["books"][0]["cover"], "data:image/png;base64,AA==");
+    assert_eq!(
+        result["words"][0]["memory"]["due"],
+        "2026-12-20T10:00:00.000Z"
+    );
+    assert_eq!(result["familiar"], json!(["book"]));
+    assert_eq!(result["assets"]["m"]["bytes"], size);
+    assert_eq!(
+        files::read(&db, Profile::En, "m", TOKEN, BLOCK * 32).unwrap(),
+        vec![32; 17]
+    );
+    assert!(matches!(
+        files::read(&db, Profile::Ja, "m", TOKEN, 0),
+        Err(Failure::Missing)
+    ));
+    let mut remove = patch("en", 1);
+    remove["books"]["remove"] = json!(["m"]);
+    save(&mut db, remove).unwrap();
+    let after = state(&mut db, Profile::En);
+    assert_eq!(after["books"], json!([]));
+    assert_eq!(after["words"], result["words"]);
+    let used: i64 = db
+        .query_row("SELECT COUNT(*) FROM chunks", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(used, 0);
+}
+
+#[test]
+fn second_profile_failure_rolls_back_both_libraries_and_their_files() {
+    let (_dir, mut db) = setup();
+    files::stage(&mut db, part(0, 8)).unwrap();
+    save(&mut db, new_book()).unwrap();
+    save(&mut db, patch("ja", 0)).unwrap();
+    let before = state(&mut db, Profile::En);
+    let mut invalid = patch("ja", 1);
+    invalid["books"]["put"] =
+        json!([{"position":0,"record":{"profile":"en","sample":"bad","id":"bad"}}]);
+    let request = json!({"kind":"restore","en":patch("en",1),"ja":invalid});
+    assert!(matches!(
+        records::write(&mut db, serde_json::from_value(request).unwrap()),
+        Err(Failure::Invalid)
+    ));
+    assert_eq!(state(&mut db, Profile::En), before);
+    assert_eq!(
+        files::read(&db, Profile::En, "m", TOKEN, 0).unwrap(),
+        vec![0; 8]
+    );
+    assert_eq!(state(&mut db, Profile::Ja)["revision"], 1);
+    let request = json!({"kind":"restore","en":patch("en",1),"ja":patch("ja",1)});
+    records::write(&mut db, serde_json::from_value(request).unwrap()).unwrap();
+    assert_eq!(state(&mut db, Profile::Ja)["revision"], 2);
+    assert!(files::read(&db, Profile::En, "m", TOKEN, 0).is_err());
+    assert!(matches!(
+        save(&mut db, patch("en", 1)),
+        Err(Failure::Conflict)
+    ));
+}
+
+#[test]
+fn stale_window_cannot_overwrite_a_concurrent_review() {
+    let (dir, mut db) = setup();
+    save(&mut db, patch("en", 0)).unwrap();
+    let start = Arc::new(Barrier::new(2));
+    let windows = ["alpha", "beta"].map(|term| {
+        let barrier = Arc::clone(&start);
+        let path = dir.path().join("test.sqlite3");
+        std::thread::spawn(move || {
+            let mut conn = connect(&path).unwrap();
+            let mut change = patch("en", 1);
+            change["words"]["put"] = json!([{"record":{"id":term},"position":0}]);
+            barrier.wait();
+            save(&mut conn, change)
+        })
+    });
+    let results = windows.map(|thread| thread.join().unwrap());
+    assert_eq!(results.iter().filter(|item| item.is_ok()).count(), 1);
+    assert_eq!(
+        results
+            .iter()
+            .filter(|item| matches!(item, Err(Failure::Conflict)))
+            .count(),
+        1
+    );
+    assert_eq!(state(&mut db, Profile::En)["revision"], 2);
+}
+
+fn turn(db: &mut Connection, patch: Value) -> Result<(), Failure> {
+    records::write(
+        db,
+        serde_json::from_value(json!({"kind":"reading","profile":"en","id":"m","patch":patch}))
+            .unwrap(),
+    )
+}
+
+#[test]
+fn reading_without_a_study_table_avoids_all_catalog_and_vocabulary_queries() {
+    let (_dir, mut db) = setup();
+    files::stage(&mut db, part(0, 4)).unwrap();
+    save(&mut db, new_book()).unwrap();
+    // Names are unavailable for any attempted SQL read or write.
+    db.execute_batch(
+        "ALTER TABLE study_units RENAME TO parked_units;
+                    ALTER TABLE books RENAME TO parked_books;
+                    ALTER TABLE profiles RENAME TO parked_profiles;
+                    ALTER TABLE bookmarks RENAME TO parked_bookmarks;",
+    )
+    .unwrap();
+    let initial = db.total_changes();
+    turn(&mut db, json!({"progress":0.4,"cfi":"six"})).unwrap();
+    assert_eq!(db.total_changes() - initial, 1);
+    db.execute_batch("ALTER TABLE parked_bookmarks RENAME TO bookmarks;")
+        .unwrap();
+    turn(
+        &mut db,
+        json!({"bookmarks":[{"cfi":"six","chapter":"chapter","progress":0.4}]}),
+    )
+    .unwrap();
+    assert!(turn(&mut db, json!({"progress":-1,"cfi":"thirteen"})).is_err());
+    assert_eq!(
+        db.query_row("SELECT cfi FROM reading_positions", [], |r| r
+            .get::<_, String>(0))
+            .unwrap(),
+        "six"
+    );
+    assert!(
+        db.query_row("SELECT marks FROM bookmarks", [], |r| r.get::<_, String>(0))
+            .unwrap()
+            .contains("six")
+    );
+}
+
+#[test]
+fn simultaneous_first_launches_can_open_both_languages() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("startup.sqlite3");
+    let start = Arc::new(Barrier::new(2));
+    let writers = ["en", "ja"].map(|profile| {
+        let file = path.to_path_buf();
+        let gate = Arc::clone(&start);
+        std::thread::spawn(move || {
+            gate.wait();
+            let mut database = connect(&file)?;
+            save(&mut database, patch(profile, 0))
+        })
+    });
+    for writer in writers {
+        writer.join().unwrap().unwrap();
+    }
+    let mut db = connect(&path).unwrap();
+    assert_eq!(state(&mut db, Profile::En)["revision"], 1);
+    assert_eq!(state(&mut db, Profile::Ja)["revision"], 1);
+}

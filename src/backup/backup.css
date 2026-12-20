@@ -1,0 +1,21 @@
+.backup-summary {
+  margin-block: 16px;
+  font-size: 14px;
+}
+.backup-summary > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  gap: 10px;
+  padding-block: 12px;
+}
+.backup-summary dd {
+  text-align: right;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.backup-summary dt {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}

@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="400" height="600" viewBox="0 0 400 600">
+  <title>Pride and Prejudice — Jane Austen</title>
+  <defs>
+    <g id="leaf">
+      <path fill="#393c36" d="M0 0Q-2-16-12-27C-25-39-23-63 8-82 3-69 18-60 15-42 14-24 6-25 0 0Z"/>
+      <path fill="none" stroke="#e6866c" stroke-width="1.5" d="M0-6Q-7-51 5-74M-2-25Q-14-36-15-44M-2-31l11-16M-2-43l-10-12M-1-47 9-58"/>
+    </g>
+    <g id="sprig">
+      <path fill="none" stroke="#393c36" stroke-width="3" d="M0 0Q-27-57 16-125"/>
+      <use xlink:href="#leaf" transform="translate(-6 -23) rotate(-57) scale(.83 .92)"/>
+      <use xlink:href="#leaf" transform="translate(-7 -38) rotate(47) scale(-.75 .84)"/>
+      <use xlink:href="#leaf" transform="translate(-6 -65) rotate(-44) scale(.66 .73)"/>
+      <use xlink:href="#leaf" transform="translate(1 -87) rotate(61) scale(-.62 .7)"/>
+      <use xlink:href="#leaf" transform="translate(11 -116) rotate(12) scale(.62 .77)"/>
+    </g>
+    <g id="buds">
+      <path fill="none" stroke="#363932" stroke-width="2.7" d="M0 0Q-14-42 1-92M-5-39Q-18-49-25-67M-5-51Q13-60 24-78"/>
+      <g fill="#f7bf9f">
+        <path d="M1-85C-7-91-10-106 5-112 19-105 18-93 1-85Z"/>
+        <circle cx="25" cy="-81" r="8"/>
+        <circle cx="-25" cy="-69" r="7"/>
+      </g>
+    </g>
+    <g id="petal">
+      <path fill="#ffdfad" d="M0 0C-25-24-34-58-17-62Q-12-72-4-62 0-76 11-65C30-69 36-43 0 0Z"/>
+      <path fill="#c95849" d="M0 0-12-48 1-11 12-39Z"/>
+      <path fill="none" stroke="#de7b60" stroke-width="1.7" d="M2-11Q-3-43 3-55M6-14l13-34M-4-13l-14-28"/>
+    </g>
+    <g id="flower">
+      <use xlink:href="#petal"/>
+      <use xlink:href="#petal" transform="rotate(45)"/>
+      <use xlink:href="#petal" transform="rotate(90)"/>
+      <use xlink:href="#petal" transform="rotate(135)"/>
+      <use xlink:href="#petal" transform="rotate(180)"/>
+      <use xlink:href="#petal" transform="rotate(225)"/>
+      <use xlink:href="#petal" transform="rotate(270)"/>
+      <use xlink:href="#petal" transform="rotate(315)"/>
+      <circle r="18" fill="#343a32"/>
+      <circle r="22" fill="none" stroke="#343a32" stroke-width="5" stroke-dasharray="2 6"/>
+      <circle r="10" fill="none" stroke="#efb969" stroke-width="3" stroke-dasharray="2 4"/>
+      <circle r="3" fill="#efb969"/>
+    </g>
+    <g id="sideflower">
+      <path fill="#faaf8b" stroke="#a8433a" stroke-width="1" d="M-14 24C-54-6-27-37-20-29-20-47 4-50 13-36 40-42 43-7 14 24"/>
+      <path fill="#ffdaad" d="M-7 25C-20 17-42 10-47-15-9-32-14-3 0 1 9-6 18-37 46-16Q45 10 12 24Z"/>
+      <path fill="#343a32" d="M1 34-39 16l22 2L-29 0-8 14 0-3 5 13 33-5 15 16 29 16Z"/>
+      <path fill="none" stroke="#d86452" stroke-width="2" d="M-8 12Q-18-10-32-12M4 10Q17-15 31-16M-5-5Q-2-30 5-29"/>
+    </g>
+  </defs>
+  <path fill="#cf574a" d="M0 0h400v600H0z"/>
+  <g fill="none" stroke="#393c36" stroke-width="4">
+    <path d="M-16 255C38 197 4 139 85 83Q139 40 217 35T365-47"/>
+    <path d="M4-4Q4 59 70 136M0 164Q40 106 30 36M359-27Q307 72 414 216"/>
+    <path d="M236-7Q256 102 301 120M372 57C382 165 355 218 307 226"/>
+    <path d="M-29 517Q66 435 137 446T322 391Q380 371 411 336M11 612Q120 499 145 444M201 426Q299 409 421 545"/>
+  </g>
+  <use xlink:href="#sprig" transform="translate(92 71) rotate(-26) scale(.9)"/>
+  <use xlink:href="#sprig" transform="translate(145 51) rotate(117) scale(-.74 .74)"/>
+  <use xlink:href="#sprig" transform="translate(43 126) rotate(-14) scale(.73)"/>
+  <use xlink:href="#sprig" transform="translate(189 38) rotate(-25) scale(.76)"/>
+  <use xlink:href="#buds" transform="translate(33 132) rotate(112) scale(.58)"/>
+  <use xlink:href="#buds" transform="translate(273 81) rotate(63) scale(.79)"/>
+  <use xlink:href="#sprig" transform="translate(378 60) rotate(-128) scale(.81)"/>
+  <use xlink:href="#leaf" transform="translate(5 127) rotate(164) scale(.75)"/>
+  <use xlink:href="#leaf" transform="translate(364 128) rotate(137) scale(.77)"/>
+  <use xlink:href="#leaf" transform="translate(377 151) rotate(39)"/>
+  <use xlink:href="#flower" transform="translate(83 62) rotate(16) scale(1.04)"/>
+  <use xlink:href="#flower" transform="translate(251 9) rotate(10) scale(.72)"/>
+  <use xlink:href="#flower" transform="translate(376 87) rotate(18) scale(.83)"/>
+  <use xlink:href="#sideflower" transform="translate(294 99) rotate(-153) scale(.81)"/>
+  <use xlink:href="#sideflower" transform="translate(318 222) rotate(-135) scale(.54)"/>
+  <use xlink:href="#sprig" transform="translate(47 460) rotate(-24) scale(.8)"/>
+  <use xlink:href="#sprig" transform="translate(70 458) rotate(189) scale(-1.01 1.01)"/>
+  <use xlink:href="#sprig" transform="translate(137 445) rotate(48) scale(.68)"/>
+  <use xlink:href="#sprig" transform="translate(333 388) rotate(151) scale(.78)"/>
+  <use xlink:href="#sprig" transform="translate(251 422) rotate(133) scale(.66)"/>
+  <use xlink:href="#sprig" transform="translate(401 460) rotate(206) scale(.86)"/>
+  <use xlink:href="#buds" transform="translate(130 445) rotate(-42) scale(.84)"/>
+  <use xlink:href="#buds" transform="translate(159 439) rotate(119) scale(.87)"/>
+  <use xlink:href="#buds" transform="translate(349 402) rotate(-33) scale(.60)"/>
+  <use xlink:href="#leaf" transform="translate(54 572) rotate(104)"/>
+  <use xlink:href="#leaf" transform="translate(40 597) rotate(152)"/>
+  <use xlink:href="#leaf" transform="translate(356 569) rotate(-115)"/>
+  <use xlink:href="#leaf" transform="translate(141 445) rotate(-6) scale(.83)"/>
+  <use xlink:href="#flower" transform="translate(45 454) rotate(29) scale(.93)"/>
+  <use xlink:href="#flower" transform="translate(254 410) rotate(8) scale(.81)"/>
+  <use xlink:href="#flower" transform="translate(381 357) rotate(29) scale(.58)"/>
+  <use xlink:href="#sideflower" transform="translate(144 466) rotate(-143) scale(.72)"/>
+  <use xlink:href="#sideflower" transform="translate(322 497) rotate(203) scale(.61)"/>
+  <g fill="#fff0cd" font-family="Georgia, 'Times New Roman', serif" text-anchor="middle">
+    <text x="200" y="201" font-size="84" letter-spacing="-1.5">Pride</text>
+    <text x="200" y="249" font-size="49" font-style="italic">and</text>
+    <text x="198" y="322" font-size="79" letter-spacing="-3">Prejudice</text>
+    <text x="201" y="551" font-size="23" letter-spacing="2.8">JANE AUSTEN</text>
+  </g>
+</svg>

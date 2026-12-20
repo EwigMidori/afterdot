@@ -1,0 +1,66 @@
+.icon,
+.language,
+.primary,
+.danger,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: var(--radius-full);
+}
+.icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  color: var(--ink);
+}
+.icon svg {
+  width: 20px;
+  height: 20px;
+}
+.float,
+.language {
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.primary,
+.danger,
+.secondary {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.danger {
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+}
+.primary {
+  background: var(--primary-solid);
+  color: var(--primary-foreground);
+}
+.secondary {
+  background: var(--soft);
+}
+@media (hover: hover) {
+  button.icon:hover,
+  .language:hover,
+  .secondary:hover,
+  .menu-nav button:hover,
+  .profiles button:hover {
+    background: color-mix(in srgb, var(--ink) 8%, var(--bg));
+  }
+  .primary:hover {
+    opacity: 0.86;
+  }
+}
+
+.error-fallback {
+  padding: 12vh 20px;
+  text-align: center;
+}
+.error-fallback p {
+  color: var(--muted-foreground);
+  margin: 12px auto 20px;
+}

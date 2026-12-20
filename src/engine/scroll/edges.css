@@ -1,0 +1,59 @@
+.reading-area[data-flow="scrolled"] .book-surface {
+  position: relative;
+  overflow: clip;
+}
+
+.book-surface > .chapter-edge {
+  --shift: 16px;
+  pointer-events: none;
+  position: absolute;
+  bottom: 14px;
+  inset-inline: 0;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  height: auto;
+  border-radius: var(--radius-full);
+  padding: 9px 16px;
+  color: var(--muted-foreground);
+  background: var(--card);
+  box-shadow: var(--dock-shadow);
+  font-size: 13px;
+  opacity: calc(0.5 + var(--pull) * 0.5);
+}
+
+.book-surface > .chapter-edge[data-direction="prev"] {
+  --shift: -16px;
+  top: 14px;
+  bottom: auto;
+}
+
+.chapter-edge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 1.5px 0 0 1.5px;
+  transform: rotate(45deg);
+}
+.chapter-edge[data-direction="prev"]::before {
+  transform: rotate(225deg);
+}
+.chapter-edge[data-ready="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .book-surface > [flow="scrolled"] {
+    transition: transform 150ms var(--ease-standard);
+  }
+  .book-surface > [flow="scrolled"]:has(+ .chapter-edge) {
+    transition: none;
+    transform: translateY(var(--chapter-pull));
+  }
+  .chapter-edge {
+    transform: translateY(calc(var(--shift) * (1 - var(--pull))));
+  }
+}

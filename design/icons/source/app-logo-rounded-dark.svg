@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="logo-tile" x1="160" y1="0" x2="864" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3a342d"/>
+      <stop offset="0.55" stop-color="#2b2722"/>
+      <stop offset="1" stop-color="#1d1a17"/>
+    </linearGradient>
+    <linearGradient id="logo-rim" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.2"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.03"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.45"/>
+    </linearGradient>
+    <radialGradient id="logo-sheen" cx="300" cy="120" r="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="logo-sheet" x1="0" y1="0" x2="340" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#c9bca7"/>
+      <stop offset="0.6" stop-color="#bcad96"/>
+      <stop offset="1" stop-color="#a3927a"/>
+    </linearGradient>
+    <linearGradient id="logo-sheet-v" x1="0" y1="384" x2="0" y2="812" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="0.35" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="logo-roll" x1="160" y1="620" x2="338" y2="660" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ab9a82" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#9c896f" stop-opacity="0.85"/>
+      <stop offset="0.85" stop-color="#85725b"/>
+      <stop offset="1" stop-color="#917e66"/>
+    </linearGradient>
+    <linearGradient id="logo-flap" x1="296" y1="330" x2="532" y2="408" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#efe7d9"/>
+      <stop offset="0.42" stop-color="#e8dfcf"/>
+      <stop offset="0.78" stop-color="#d3c5b0"/>
+      <stop offset="1" stop-color="#bcab92"/>
+    </linearGradient>
+    <linearGradient id="logo-flap-foot" x1="0" y1="560" x2="0" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a99780" stop-opacity="0"/>
+      <stop offset="1" stop-color="#a99780" stop-opacity="0.5"/>
+    </linearGradient>
+    <linearGradient id="logo-dash" x1="520" y1="0" x2="838" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8a7d6b"/>
+      <stop offset="1" stop-color="#ab9886"/>
+    </linearGradient>
+    <radialGradient id="logo-dot" cx="820.9" cy="729.6" r="66.7" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="0.6" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#3a0d06" stop-opacity="0.12"/>
+    </radialGradient>
+    <filter id="logo-blur-xl" x="-480" y="-480" width="1984" height="1984" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="36"/>
+    </filter>
+    <filter id="logo-blur-sm" x="-480" y="-480" width="1984" height="1984" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="logo-blur-md" x="-480" y="-480" width="1984" height="1984" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="logo-blur-xs" x="-480" y="-480" width="1984" height="1984" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <clipPath id="logo-clip"><path d="M657.49 0c128.291 0 192.436 0 241.436 24.967a229.069 229.069 0 0 1 100.107 100.107c24.967 49.001 24.967 113.146 24.967 241.436L1024 657.49c0 128.291 0 192.436 -24.967 241.436a229.069 229.069 0 0 1 -100.107 100.107c-49.001 24.967 -113.146 24.967 -241.436 24.967L366.51 1024c-128.291 0 -192.436 0 -241.436 -24.967a229.069 229.069 0 0 1 -100.107 -100.107c-24.967 -49.001 -24.967 -113.146 -24.967 -241.436L0 366.51c0 -128.291 0 -192.436 24.967 -241.436a229.069 229.069 0 0 1 100.107 -100.107c49.001 -24.967 113.146 -24.967 241.436 -24.967Z"/></clipPath>
+  </defs>
+  <path d="M657.49 0c128.291 0 192.436 0 241.436 24.967a229.069 229.069 0 0 1 100.107 100.107c24.967 49.001 24.967 113.146 24.967 241.436L1024 657.49c0 128.291 0 192.436 -24.967 241.436a229.069 229.069 0 0 1 -100.107 100.107c-49.001 24.967 -113.146 24.967 -241.436 24.967L366.51 1024c-128.291 0 -192.436 0 -241.436 -24.967a229.069 229.069 0 0 1 -100.107 -100.107c-24.967 -49.001 -24.967 -113.146 -24.967 -241.436L0 366.51c0 -128.291 0 -192.436 24.967 -241.436a229.069 229.069 0 0 1 100.107 -100.107c49.001 -24.967 113.146 -24.967 241.436 -24.967Z" fill="url(#logo-tile)"/>
+  <g clip-path="url(#logo-clip)">
+    <path d="M657.49 0c128.291 0 192.436 0 241.436 24.967a229.069 229.069 0 0 1 100.107 100.107c24.967 49.001 24.967 113.146 24.967 241.436L1024 657.49c0 128.291 0 192.436 -24.967 241.436a229.069 229.069 0 0 1 -100.107 100.107c-49.001 24.967 -113.146 24.967 -241.436 24.967L366.51 1024c-128.291 0 -192.436 0 -241.436 -24.967a229.069 229.069 0 0 1 -100.107 -100.107c-24.967 -49.001 -24.967 -113.146 -24.967 -241.436L0 366.51c0 -128.291 0 -192.436 24.967 -241.436a229.069 229.069 0 0 1 100.107 -100.107c49.001 -24.967 113.146 -24.967 241.436 -24.967Z" fill="url(#logo-sheen)"/>
+    <!-- page shadows -->
+    <path d="M-420 388L-60 384C90 378 214 368 306 352L440 330L478 520C492 540 506 560 512 584C476 664 404 750 306 788C224 818 104 814 -60 810L-420 808Z" transform="translate(4 14)" fill="#000000" opacity="0.42" filter="url(#logo-blur-md)"/>
+    <path d="M201 510C262 414 330 306 392 218C404 200 424 190 446 192C492 198 526 258 528 330C532 424 500 522 444 608C404 670 362 724 322 764C304 780 284 790 262 796C300 774 336 734 336 680C336 616 300 546 201 510Z" transform="translate(22 20)" fill="#000000" opacity="0.5" filter="url(#logo-blur-md)"/>
+
+    <!-- flat sheet -->
+    <path d="M-420 388L-60 384C90 378 214 368 306 352L440 330L478 520C492 540 506 560 512 584C476 664 404 750 306 788C224 818 104 814 -60 810L-420 808Z" fill="url(#logo-sheet)"/>
+    <path d="M-420 388L-60 384C90 378 214 368 306 352L440 330L478 520C492 540 506 560 512 584C476 664 404 750 306 788C224 818 104 814 -60 810L-420 808Z" fill="url(#logo-sheet-v)"/>
+    <path d="M512 584C476 664 404 750 306 788C224 818 104 814 -60 810L-420 808" stroke="#857259" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+
+    <!-- inside of the roll -->
+    <path d="M201 510C252 514 300 546 322 600C342 652 342 718 314 754C296 776 270 788 238 796C200 800 170 760 160 700C150 620 170 550 201 510Z" fill="url(#logo-roll)" filter="url(#logo-blur-sm)"/>
+
+    <!-- lifted page -->
+    <path d="M201 510C262 414 330 306 392 218C404 200 424 190 446 192C492 198 526 258 528 330C532 424 500 522 444 608C404 670 362 724 322 764C304 780 284 790 262 796C300 774 336 734 336 680C336 616 300 546 201 510Z" transform="translate(-6 6)" fill="#000000" opacity="0.32" filter="url(#logo-blur-xs)"/>
+    <path d="M201 510C262 414 330 306 392 218C404 200 424 190 446 192C492 198 526 258 528 330C532 424 500 522 444 608C404 670 362 724 322 764C304 780 284 790 262 796C300 774 336 734 336 680C336 616 300 546 201 510Z" fill="url(#logo-flap)"/>
+    <path d="M201 510C262 414 330 306 392 218C404 200 424 190 446 192C492 198 526 258 528 330C532 424 500 522 444 608C404 670 362 724 322 764C304 780 284 790 262 796C300 774 336 734 336 680C336 616 300 546 201 510Z" fill="url(#logo-flap-foot)"/>
+
+    <!-- trajectory -->
+    <path d="M520 556C600 452 760 420 838 662" stroke="url(#logo-dash)" stroke-width="15" stroke-linecap="round" stroke-dasharray="12.828 38.706" stroke-dashoffset="-7.5"/>
+
+    <!-- destination -->
+    <circle cx="840" cy="758" r="46" fill="#000000" opacity="0.55" filter="url(#logo-blur-md)"/>
+    <circle cx="837" cy="748" r="46" fill="#d36251"/>
+    <circle cx="837" cy="748" r="46" fill="url(#logo-dot)"/>
+  </g>
+  <path d="M657.49 0c128.291 0 192.436 0 241.436 24.967a229.069 229.069 0 0 1 100.107 100.107c24.967 49.001 24.967 113.146 24.967 241.436L1024 657.49c0 128.291 0 192.436 -24.967 241.436a229.069 229.069 0 0 1 -100.107 100.107c-49.001 24.967 -113.146 24.967 -241.436 24.967L366.51 1024c-128.291 0 -192.436 0 -241.436 -24.967a229.069 229.069 0 0 1 -100.107 -100.107c-24.967 -49.001 -24.967 -113.146 -24.967 -241.436L0 366.51c0 -128.291 0 -192.436 24.967 -241.436a229.069 229.069 0 0 1 100.107 -100.107c49.001 -24.967 113.146 -24.967 241.436 -24.967Z" stroke="url(#logo-rim)" stroke-width="4" clip-path="url(#logo-clip)"/>
+</svg>

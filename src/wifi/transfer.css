@@ -1,0 +1,34 @@
+.wifi-session {
+  text-align: center;
+}
+.wifi-address {
+  margin: 10px 0 24px;
+  font-size: clamp(16px, 5vw, 21px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.wifi-caption {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.wifi-code {
+  font-size: 37px;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary-ink);
+  letter-spacing: 0.17em;
+  line-height: 1.4;
+  font-weight: 600;
+  user-select: all;
+}
+.wifi-privacy {
+  margin-top: 24px;
+  color: var(--muted-foreground);
+}
+
+.wifi-notice {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}

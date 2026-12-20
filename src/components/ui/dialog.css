@@ -1,0 +1,154 @@
+dialog,
+.dialog-retired {
+  color: var(--ink);
+  background: var(--bg);
+  padding: 0;
+  width: min(448px, 100% - 32px);
+  border: none;
+  border-radius: calc(var(--radius) * 1.75);
+  max-height: 90dvh;
+  scroll-padding-block-start: 66px;
+  box-shadow: var(--sheet-shadow);
+  overscroll-behavior: contain;
+}
+dialog::backdrop,
+[data-dialog-exit] {
+  background: var(--veil);
+}
+[data-dialog-exit] {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 10;
+  pointer-events: none;
+  user-select: none;
+}
+.dialog-retired {
+  position: absolute;
+  overflow: hidden;
+}
+.dialog-content {
+  padding: 14px 21px 24px;
+}
+.dialog-content > header {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  margin: 0 0 20px;
+  justify-content: center;
+}
+.dialog-content > header button {
+  position: absolute;
+  right: -6px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.dialog-content > header h2 {
+  font-size: 16px;
+  text-align: center;
+  font-weight: 600;
+  max-width: calc(100% - 82px);
+  overflow-wrap: anywhere;
+}
+.dialog-content p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+.actions {
+  display: flex;
+  justify-content: end;
+  gap: 12px;
+  margin-top: 22px;
+}
+@media (max-width: 640px) {
+  dialog {
+    margin: auto auto 8px;
+    width: calc(100% - 16px);
+  }
+  .dialog-content {
+    padding-inline: 16px;
+  }
+  .dialog-content > header {
+    min-height: 58px;
+    padding-top: 14px;
+    margin: -14px 0 16px;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+  }
+  .dialog-content > header::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    width: 32px;
+    height: 4px;
+    background: var(--muted-foreground);
+    opacity: 0.33;
+    border-radius: var(--radius-full);
+  }
+  [data-dragging] .dialog-content > header {
+    cursor: grabbing;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: dialog-in 205ms cubic-bezier(0.18, 0.85, 0.28, 1) backwards;
+    transition: translate 190ms cubic-bezier(0.18, 0.85, 0.28, 1);
+  }
+  dialog[data-dragging] {
+    transition: none;
+  }
+  dialog[open]::backdrop {
+    animation: veil-in 170ms ease-out both;
+  }
+  [data-dialog-exit] {
+    animation: dialog-out 150ms ease-out forwards;
+  }
+  .dialog-retired {
+    animation: card-out 150ms cubic-bezier(0.32, 0, 0.67, 1) forwards;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.975);
+  }
+}
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: sheet-in 235ms cubic-bezier(0.16, 0.82, 0.25, 1) backwards;
+  }
+  .dialog-retired {
+    --exit-y: 54px;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(44px);
+    opacity: 0;
+  }
+}
+@keyframes card-out {
+  to {
+    transform: translateY(var(--exit-y, 12px));
+  }
+}
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-dialog-exit] {
+    display: none;
+  }
+}

@@ -1,0 +1,63 @@
+.dock {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  width: min(220px, calc(100% - 32px));
+  background: var(--card);
+  color: var(--muted-foreground);
+  padding: 5px;
+  border-radius: var(--radius-full);
+  box-shadow: var(--dock-shadow);
+}
+.dock button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--radius-full);
+}
+.dock-current {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  border-radius: var(--radius-full);
+  z-index: -1;
+}
+.dock button[aria-current] {
+  color: var(--accent-foreground);
+}
+@media (hover: hover) {
+  .dock button:hover {
+    color: var(--primary-ink);
+  }
+}
+.dock small {
+  border-radius: var(--radius-full);
+  background: var(--primary-solid);
+  color: var(--primary-foreground);
+  padding: 0 4px;
+  min-width: 16px;
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  position: absolute;
+  left: calc(50% + 6px);
+  top: 1px;
+}
+@media (min-width: 640px) {
+  .dock {
+    bottom: max(24px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 430px) {
+  .home:has(input:focus, textarea:focus) .dock {
+    display: none;
+  }
+}
