@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { languages } from '../language/courses'
+import { explanationLanguages, supportsPair } from '../language/pairs'
 
 const taskSchema = z.enum(['word', 'sentence', 'grammar'])
 type StudyTask = z.infer<typeof taskSchema>
@@ -11,14 +12,16 @@ const bounded = (max: number) =>
     .refine((value) => !value.includes('\0') && Array.from(value).length <= max)
 const nonempty = (max: number) => bounded(max).refine((value) => Boolean(value.trim()))
 
-const contextSchema = z
+export const contextSchema = z
   .strictObject({
     language: languages,
+    explanationLanguage: explanationLanguages.default('zh-Hans'),
     task: taskSchema,
     text: nonempty(1800),
     sentence: nonempty(1800),
     paragraph: bounded(2200),
   })
+  .refine(({ language, explanationLanguage }) => supportsPair(explanationLanguage, language))
   .refine(({ task, text, sentence }) =>
     task === 'word' ? Array.from(text).length <= 320 && sentence.includes(text) : text === sentence,
   )
@@ -30,7 +33,7 @@ const pairSchema = z.strictObject({
   gloss: nonempty(160),
   reading: bounded(120),
 })
-const resultSchema = z.strictObject({
+export const resultSchema = z.strictObject({
   lemma: bounded(160),
   pronunciation: bounded(120),
   gloss: bounded(160),
@@ -41,7 +44,7 @@ const resultSchema = z.strictObject({
 type StudyResult = z.infer<typeof resultSchema>
 export type StudyPair = z.infer<typeof pairSchema>
 
-function hasAnswer(task: StudyTask, result: StudyResult) {
+export function hasAnswer(task: StudyTask, result: StudyResult) {
   return Boolean(
     { word: result.gloss, sentence: result.translation, grammar: result.explanation }[task].trim(),
   )

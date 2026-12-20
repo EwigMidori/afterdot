@@ -24,6 +24,7 @@ test('长书开读、翻页和摘录只访问本地资源', async ({ page }) => 
     }
     const asset = { token: crypto.randomUUID(), bytes: bytes.length }
     const invoke = async (command: string) => {
+      if (command === 'shared_list') return []
       if (command === 'library_load')
         return { books: [book], words: [], revision: 1, assets: { long: asset } }
       if (command === 'library_file') return bytes.buffer

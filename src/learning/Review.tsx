@@ -1,4 +1,5 @@
 import { AnimatePresence, domAnimation, LazyMotion, m, useIsPresent, useReducedMotion } from 'motion/react'
+import { t } from '../language/pairs'
 import { Pronunciation } from './components/Pronunciation'
 import { useReviewIntent } from './hooks/useReviewIntent'
 import './review.css'
@@ -40,13 +41,17 @@ export function Review({ words, onSave, automatic, face, openVocabulary }: Props
     <>
       <header className="learn-heading">
         <div className="learn-title">
-          <h1>复习</h1>
-          {remaining > 0 && <span aria-live="polite">剩余 {remaining}</span>}
+          <h1>{t('复习', 'Review')}</h1>
+          {remaining > 0 && (
+            <span aria-live="polite">
+              {t('剩余', 'Remaining')} {remaining}
+            </span>
+          )}
         </div>
         {openVocabulary && (
           <button type="button" className="secondary" onClick={openVocabulary}>
             <NotebookText size={17} />
-            词库
+            {t('词库', 'Vocabulary')}
           </button>
         )}
       </header>
@@ -67,8 +72,19 @@ export function Review({ words, onSave, automatic, face, openVocabulary }: Props
             ) : (
               <div className="learn-empty" role="status" key="empty">
                 <CheckCheck size={32} strokeWidth={1.5} />
-                <strong>{Number.isFinite(nextDue) ? '本轮复习完成' : '暂无待复习的词条'}</strong>
-                {Number.isFinite(nextDue) && <span>下次复习在 {describeDelay(nextDue - now)}后</span>}
+                <strong>
+                  {Number.isFinite(nextDue)
+                    ? t('本轮复习完成', 'Review complete')
+                    : t('暂无待复习的词条', 'No words due for review')}
+                </strong>
+                {Number.isFinite(nextDue) && (
+                  <span>
+                    {t(
+                      `下次复习在 ${describeDelay(nextDue - now)}后`,
+                      `Next review in ${describeDelay(nextDue - now)}`,
+                    )}
+                  </span>
+                )}
               </div>
             )}
           </AnimatePresence>
@@ -130,7 +146,7 @@ function Recall({
                 }}
               >
                 {label}
-                <small>{mastered ? '转为熟词' : describeDelay(delay)}</small>
+                <small>{mastered ? t('转为熟词', 'Mark known') : describeDelay(delay)}</small>
               </button>
             ))}
           </div>
@@ -143,12 +159,12 @@ function Recall({
             if (accept(word.id, event)) face.show({ id: word.id, created: word.created, due })
           }}
         >
-          显示释义
+          {t('显示释义', 'Show definition')}
         </button>
       )}
       {commit.error && (
         <p className="text-destructive mt-4 text-sm" role="alert">
-          保存失败，请检查设备空间后重试。
+          {t('保存失败，请检查设备空间后重试。', 'Could not save. Check your storage and try again.')}
         </p>
       )}
       <button
@@ -160,7 +176,7 @@ function Recall({
         }}
       >
         <Check size={16} />
-        标为熟词
+        {t('标为熟词', 'Mark as known')}
       </button>
     </m.article>
   )

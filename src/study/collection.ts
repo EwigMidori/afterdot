@@ -1,3 +1,4 @@
+import { explanationLanguage, t } from '../language/pairs'
 import { collectionLookup, completePending, newWord, type Word } from '../learning/word'
 
 export interface Expression {
@@ -24,7 +25,9 @@ export interface Meaning {
 export type PendingMeaning = () => Promise<Meaning | undefined>
 
 export function collection(words: Word[], { save, createId, report }: Dependencies) {
-  const find = collectionLookup(words)
+  const lookup = collectionLookup(words)
+  const language = explanationLanguage()
+  const find = (expression: Expression) => lookup({ ...expression, explanationLanguage: language })
   return {
     status(expression: Expression) {
       const found = find(expression)
@@ -32,7 +35,7 @@ export function collection(words: Word[], { save, createId, report }: Dependenci
     },
     async collect(expression: Expression, follow?: PendingMeaning) {
       if (find(expression)?.sameContext) return
-      const word = newWord({ ...expression, id: createId() })
+      const word = newWord({ ...expression, explanationLanguage: language, id: createId() })
       const completion = word.status === 'pending' && follow ? follow().catch(() => undefined) : undefined
       await save(word)
       if (!completion) return
@@ -46,7 +49,14 @@ export function collection(words: Word[], { save, createId, report }: Dependenci
         lemma: answer.lemma || word.lemma,
         translation: answer.translation || word.translation,
       })
-      await save(enriched).catch(() => report('语境释义保存失败，原句仍在待补全中'))
+      await save(enriched).catch(() =>
+        report(
+          t(
+            '语境释义保存失败，原句仍在待补全中',
+            'Could not save the definition. The sentence is still in Pending.',
+          ),
+        ),
+      )
     },
   }
 }

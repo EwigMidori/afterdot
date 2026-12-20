@@ -1,16 +1,18 @@
-import { Check } from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { SettingsProps } from './appearance/Appearance'
 import { Dialog } from './components/ui/Dialog'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
-import { courses, languages, studySettings } from './language/courses'
+import { studySettings } from './language/courses'
+import { explanationLanguage, t } from './language/pairs'
 import { useDueCount } from './learning/hooks/useDueCount'
 import { LearningView } from './learning/LearningView'
 import { Shelf } from './library/Shelf'
 import { guideBook } from './library/storage/model'
 import { useLibrary } from './library/useLibrary'
-import { profiles, Welcome } from './onboarding/Welcome'
+import { LanguageChoices } from './onboarding/LanguageChoices'
+import { Welcome } from './onboarding/Welcome'
 import { SettingsPage } from './settings/SettingsPage'
+import { SharedBooks } from './share/SharedBooks'
 import { requestReaderBack } from './shell/back'
 import { destinations, type HomePage } from './shell/destinations'
 import { Navigation } from './shell/Navigation'
@@ -24,14 +26,19 @@ const Reader = lazy(async () => ({ default: (await import('./reader/Reader')).Re
 
 export function App() {
   const { prefs, change, theme } = usePreferences(window.localStorage, document)
-  const [intro, setIntro] = useState(false)
+  const [intro, setIntro] = useState(() => window.sessionStorage.getItem('start-guide') === 'yes')
+  useEffect(() => {
+    window.sessionStorage.removeItem('start-guide')
+  }, [])
   if (!prefs)
     return (
       <Welcome
         dark={theme === 'dark'}
-        start={(profile, level, skip) => {
-          setIntro(!skip)
-          change({ profile, study: studySettings.parse({ [profile]: { level } }) })
+        start={(pair, level, skip) => {
+          if (!skip && pair.explanationLanguage !== explanationLanguage())
+            window.sessionStorage.setItem('start-guide', 'yes')
+          else setIntro(!skip)
+          change({ ...pair, study: studySettings.parse({ [pair.profile]: { level } }) })
         }}
       />
     )
@@ -62,7 +69,12 @@ function Workspace({
     saveFamiliar,
     report,
   } = useLibrary(prefs.profile, opened)
-  const active = useDueCount(state.status === 'ready' ? state.library.words : undefined)
+  const allWords = state.status === 'ready' ? state.library.words : undefined
+  const words = useMemo(
+    () => allWords?.filter((word) => word.explanationLanguage === prefs.explanationLanguage) ?? [],
+    [allWords, prefs.explanationLanguage],
+  )
+  const active = useDueCount(words)
   const close = () => showProfiles(false)
   const navigate = (tab: HomePage) => {
     setPage(tab)
@@ -88,15 +100,15 @@ function Workspace({
   if (state.status === 'loading')
     return (
       <main className="empty" role="status">
-        正在打开书架…
+        {t('正在打开书架…', 'Opening your bookshelf…')}
       </main>
     )
   if (state.status === 'failed')
     return (
       <main className="empty flex flex-col items-center gap-4" role="alert">
-        本地书架打开失败
+        {t('本地书架打开失败', 'Could not open your bookshelf.')}
         <button type="button" className="secondary" onClick={reload}>
-          重试
+          {t('重试', 'Try again')}
         </button>
       </main>
     )
@@ -112,17 +124,12 @@ function Workspace({
       <Suspense
         fallback={
           <main className="empty" role="status">
-            正在加载…
+            {t('正在加载…', 'Loading…')}
           </main>
         }
       >
         {book ? (
-          <ReadingStudyProvider
-            words={library.words}
-            familiar={library.familiar}
-            save={saveWord}
-            report={report}
-          >
+          <ReadingStudyProvider words={words} familiar={library.familiar} save={saveWord} report={report}>
             <Reader
               key={book.id}
               book={book}
@@ -159,6 +166,7 @@ function Workspace({
                         />
                       ) : id === 'settings' ? (
                         <SettingsPage
+                          switchLanguage={() => showProfiles(true)}
                           replay={() => setIntro(true)}
                           prefs={prefs}
                           change={change}
@@ -170,7 +178,7 @@ function Workspace({
                           navigate={navigate}
                           mode={page === 'vocab' ? 'vocab' : 'review'}
                           automatic={prefs.study[profile].automatic}
-                          words={library.words}
+                          words={words}
                           onSave={saveWord}
                           onDelete={deleteWord}
                         />
@@ -191,29 +199,28 @@ function Workspace({
             />
           </div>
         )}
+        {!intro && <SharedBooks shelf={{ profile: prefs.profile, books: library.books, apply: editShelf }} />}
         {profilesOpen && (
-          <Dialog title="学习语言" close={close}>
-            <div className="profiles">
-              {languages.options.map((id) => (
-                <button
-                  type="button"
-                  key={id}
-                  onClick={() => {
-                    change({ profile: id })
-                    close()
-                  }}
-                >
-                  {profiles[id]}
-                  <span>{courses[id].localName}</span>
-                  {profile === id && <Check className="choice-check" />}
-                </button>
-              ))}
-            </div>
+          <Dialog title={t('语言', 'Languages')} close={close}>
+            <LanguageChoices
+              value={prefs}
+              choose={(pair) => {
+                change(pair)
+                // Closing the sheet calls history.back(), which can cancel a language reload.
+                if (pair.explanationLanguage === prefs.explanationLanguage) close()
+              }}
+            />
+            <p className="mt-4 text-sm text-muted-foreground">
+              {t(
+                '同一学习语言共用书架和阅读进度。切换解释语言后，可以随时切回查看原来的词条和复习记录。',
+                'Your books and reading progress stay with the language you learn. Switch back to see your previous vocabulary and review history.',
+              )}
+            </p>
           </Dialog>
         )}
 
         {error && (
-          <Dialog title="操作失败" close={clearError}>
+          <Dialog title={t('操作失败', 'Action failed')} close={clearError}>
             <p>{error}</p>
           </Dialog>
         )}

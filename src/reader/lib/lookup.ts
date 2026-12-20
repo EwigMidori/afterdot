@@ -16,5 +16,13 @@ export function findDefinition(lookup: Lookup) {
     (!lookup.selected && key.length > 10 ? records.find((item) => item.key.includes(key)) : undefined)
   const paired = entry?.pairs.find(([word]) => normalize(word) === term)
   const meaning = paired?.[3] ?? paired?.[1] ?? (Object.hasOwn(dictionary, term) ? dictionary[term] : '')
-  return { entry, meaning, lemma: paired?.[2] }
+  const pairs =
+    entry?.pairs.map(([source, target, lemma = source, gloss = target, reading = '']) => ({
+      source,
+      target,
+      lemma,
+      gloss,
+      reading,
+    })) ?? []
+  return { entry, pairs, meaning, lemma: paired?.[2], reading: paired?.[4] }
 }

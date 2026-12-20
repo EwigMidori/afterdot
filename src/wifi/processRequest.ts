@@ -1,3 +1,4 @@
+import { t } from '../language/pairs'
 import { InvalidBook } from '../library/data'
 import { MissingBook, type ShelfAccess } from '../library/shelfEdit'
 import { type Completion, type Ready, receiver, type Ticket } from './receiver'
@@ -41,10 +42,10 @@ export async function processRequest(input: Request) {
   input.signal.throwIfAborted()
   await receiver.finish(input.ticket.sessionId, input.job.request, result)
   if (result.kind === 'listed') return
-  if (result.kind === 'invalid') return '文件格式有误'
-  if (result.kind === 'storage') return '保存失败'
-  if (result.kind === 'missing') return '书籍已移除'
+  if (result.kind === 'invalid') return t('文件格式有误', 'Invalid file format')
+  if (result.kind === 'storage') return t('保存失败', 'Could not save')
+  if (result.kind === 'missing') return t('书籍已移除', 'Book removed')
   const { operation } = input.job
-  if (operation.kind === 'upload') return `已导入 ${operation.name}`
-  return operation.kind === 'rename' ? '已更新书名' : '已移除书籍'
+  if (operation.kind === 'upload') return t(`已导入 ${operation.name}`, `Imported ${operation.name}`)
+  return operation.kind === 'rename' ? t('已更新书名', 'Title updated') : t('已移除书籍', 'Book removed')
 }

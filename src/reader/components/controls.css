@@ -143,6 +143,13 @@
   width: 19px;
   height: 19px;
 }
+@media (max-width: 360px) {
+  .tools-actions:lang(en) > button {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 13px;
+  }
+}
 .quick-size {
   display: flex;
   align-items: center;

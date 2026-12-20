@@ -1,0 +1,28 @@
+Japanese–English offline dictionary
+
+English Wiktionary contributors, Japanese entries from the 2026-10-01 dump.
+Extracted 2026-10-30 by Kaikki.org using Wiktextract 19f9a30.
+https://kaikki.org/dictionary/Japanese/index.html
+For the original article and contributor history, append the Japanese headword
+to https://en.wiktionary.org/wiki/ and select “View history”.
+Example https://en.wiktionary.org/wiki/猫#Japanese
+
+Afterdot selected entries and senses, grouped English definitions, extracted
+kana readings, resolved spelling variants, supplied original glosses for
+common words with multiple readings and added inflections and JLPT tiers
+from the bundled Japanese index. The index credits Chinese Wiktionary
+contributors via Kaikki.org, Jonathan Waller and Bluskyo/JLPT_Vocabulary.
+The full index credits and licence are included in ../ja/LICENSE.txt.
+
+This adapted dictionary is distributed under Creative Commons
+Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+
+To rebuild with this snapshot, run from core/ after installing dependencies
+and with public/dicts/ja/levels.dat present.
+
+curl -fL https://kaikki.org/dictionary/Japanese/kaikki.org-dictionary-Japanese.jsonl.gz -o ja-en.jsonl.gz
+node tools/lexicon/build-ja-en.mjs ja-en.jsonl.gz
+
+The source URL rolls forward. Retain the downloaded snapshot for identical
+rebuilds and update the dates and extractor revision when refreshing the data.

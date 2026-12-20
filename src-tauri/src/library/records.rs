@@ -168,9 +168,17 @@ impl List {
 }
 
 impl Item {
-    fn word(self, db: &Connection, profile: &str, id: &str) -> Result<(), Failure> {
+    fn word(mut self, db: &Connection, profile: &str, id: &str) -> Result<(), Failure> {
         if self.upload.is_some() {
             return Err(Failure::Invalid);
+        }
+        let fields = self.record.as_object_mut().ok_or(Failure::Invalid)?;
+        let language = fields
+            .entry("explanationLanguage")
+            .or_insert_with(|| Value::from("zh-Hans"));
+        match (language.as_str(), profile) {
+            (Some("zh-Hans"), _) | (Some("en"), "ja") => {}
+            _ => return Err(Failure::Invalid),
         }
         db.prepare_cached(
             "INSERT INTO study_units(profile,id,position,record) VALUES(?1,?2,?3,?4)

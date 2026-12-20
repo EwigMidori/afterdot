@@ -1,4 +1,5 @@
 import type { Language } from '../language/courses'
+import { t } from '../language/pairs'
 
 export const classics = {
   en: { id: 'alice', title: 'Alice’s Adventures in Wonderland', author: 'Lewis Carroll', chapters: 12 },
@@ -11,8 +12,9 @@ export async function readClassic(profile: Language) {
   const { id } = classics[profile]
   const response = await fetch(`./classics/${id}.txt`)
   if (!response.ok || response.headers.get('content-type')?.includes('text/html'))
-    throw new Error('内置原著缺失，请重新安装应用。')
+    throw new Error(t('内置原著缺失，请重新安装应用。', 'The bundled book is missing. Reinstall the app.'))
   const blob = await response.blob()
-  if (!blob.size) throw new Error('内置原著为空，请重新安装应用。')
+  if (!blob.size)
+    throw new Error(t('内置原著为空，请重新安装应用。', 'The bundled book is empty. Reinstall the app.'))
   return new File([blob], `${id}.txt`, { type: 'text/plain' })
 }

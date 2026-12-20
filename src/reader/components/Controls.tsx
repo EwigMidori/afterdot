@@ -2,6 +2,7 @@ import { Bookmark, ChevronLeft, ChevronRight, List, Minus, Plus, Type, Undo2 } f
 import { AnimatePresence, domAnimation, LazyMotion, m, useReducedMotion } from 'motion/react'
 import { type CSSProperties, useRef, useState } from 'react'
 import type { ReaderLocation, ReaderSession } from '../../engine/reader'
+import { t } from '../../language/pairs'
 import './controls.css'
 
 export type ReaderPanel = 'toc' | 'settings'
@@ -46,7 +47,7 @@ function Progress({
         <button
           type="button"
           className="icon"
-          aria-label="上一页"
+          aria-label={t('上一页', 'Previous page')}
           disabled={position.atStart}
           onClick={() => actions.turn('prev')}
         >
@@ -59,7 +60,7 @@ function Progress({
         <button
           type="button"
           className="icon"
-          aria-label="下一页"
+          aria-label={t('下一页', 'Next page')}
           disabled={position.atEnd}
           onClick={() => actions.turn('next')}
         >
@@ -69,7 +70,7 @@ function Progress({
       <input
         className="tools-progress"
         style={track}
-        aria-label="阅读进度"
+        aria-label={t('阅读进度', 'Reading progress')}
         type="range"
         min={0}
         max={1000}
@@ -119,15 +120,15 @@ export function Controls({ title, position, marked, visible, actions, session, f
             >
               <button
                 type="button"
-                aria-label="继续阅读"
+                aria-label={t('继续阅读', 'Continue reading')}
                 className="dismiss-tools"
                 onClick={actions.dismiss}
               />
               <m.header {...motion(-12)}>
                 <button
                   type="button"
-                  aria-label="返回书架"
-                  title="返回书架"
+                  aria-label={t('返回书架', 'Back to library')}
+                  title={t('返回书架', 'Back to library')}
                   className="icon"
                   onClick={actions.leave}
                 >
@@ -142,15 +143,15 @@ export function Controls({ title, position, marked, visible, actions, session, f
                       actions.dismiss()
                     }}
                   >
-                    <Undo2 size={17} /> 返回原处
+                    <Undo2 size={17} /> {t('返回原处', 'Go back')}
                   </button>
                 )}
                 <button
                   type="button"
                   className="icon bookmark"
                   aria-pressed={marked}
-                  aria-label={marked ? '移除书签' : '添加书签'}
-                  title={marked ? '移除书签' : '添加书签'}
+                  aria-label={marked ? t('移除书签', 'Remove bookmark') : t('添加书签', 'Add bookmark')}
+                  title={marked ? t('移除书签', 'Remove bookmark') : t('添加书签', 'Add bookmark')}
                   disabled={!position.cfi}
                   onClick={actions.toggleMark}
                 >
@@ -160,32 +161,40 @@ export function Controls({ title, position, marked, visible, actions, session, f
               <m.footer {...motion(20)}>
                 <Progress position={position} session={session} actions={actions} title={title} />
                 <div className="tools-actions">
-                  <button type="button" aria-label="目录与书签" onClick={() => actions.panel('toc')}>
+                  <button
+                    type="button"
+                    aria-label={t('目录与书签', 'Contents and bookmarks')}
+                    onClick={() => actions.panel('toc')}
+                  >
                     <List />
-                    目录
+                    {t('目录', 'Contents')}
                   </button>
                   <div className="quick-size">
                     <button
                       type="button"
-                      aria-label="减小字号"
+                      aria-label={t('减小字号', 'Decrease font size')}
                       disabled={fontSize <= 14}
                       onClick={() => actions.resize(fontSize - 1)}
                     >
                       <Minus />
                     </button>
-                    <output aria-label="当前字号">{fontSize}</output>
+                    <output aria-label={t('当前字号', 'Current font size')}>{fontSize}</output>
                     <button
                       type="button"
-                      aria-label="增大字号"
+                      aria-label={t('增大字号', 'Increase font size')}
                       disabled={fontSize >= 32}
                       onClick={() => actions.resize(fontSize + 1)}
                     >
                       <Plus />
                     </button>
                   </div>
-                  <button type="button" aria-label="阅读设置" onClick={() => actions.panel('settings')}>
+                  <button
+                    type="button"
+                    aria-label={t('阅读设置', 'Reading settings')}
+                    onClick={() => actions.panel('settings')}
+                  >
                     <Type />
-                    排版
+                    {t('排版', 'Layout')}
                   </button>
                 </div>
               </m.footer>

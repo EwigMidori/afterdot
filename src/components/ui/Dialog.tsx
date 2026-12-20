@@ -1,6 +1,7 @@
 import './dialog.css'
 import { X } from 'lucide-react'
 import { type ReactNode, useRef } from 'react'
+import { t } from '../../language/pairs'
 import { useDialogSurface } from './useDialogSurface'
 import { useSheetDrag } from './useSheetDrag'
 
@@ -54,7 +55,7 @@ export function Dialog({ title, heading, close, back = close, children }: Dialog
       <div className="dialog-content">
         <header ref={header}>
           {heading ?? <h2>{title}</h2>}
-          <button type="button" aria-label="关闭" className="icon" onClick={close}>
+          <button type="button" aria-label={t('关闭', 'Close')} className="icon" onClick={close}>
             <X />
           </button>
         </header>

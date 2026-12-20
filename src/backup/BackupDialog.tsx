@@ -2,6 +2,7 @@ import { ArchiveRestore, FileDown, LoaderCircle } from 'lucide-react'
 import { useRef } from 'react'
 import { Dialog } from '../components/ui/Dialog'
 import { courses, languages } from '../language/courses'
+import { explanationLanguage, t } from '../language/pairs'
 import type { Preferences } from '../library/data'
 import { useBackup } from './hooks/useBackup'
 import './backup.css'
@@ -11,15 +12,15 @@ interface Props {
   close: () => void
 }
 const titles = {
-  idle: '备份与恢复',
-  done: '备份与恢复',
-  failed: '备份与恢复',
-  exporting: '导出备份',
-  finalizing: '导出备份',
-  reading: '检查备份',
-  review: '恢复预览',
-  confirm: '确认替换本机数据？',
-  restoring: '恢复备份',
+  idle: t('备份与恢复', 'Backup & restore'),
+  done: t('备份与恢复', 'Backup & restore'),
+  failed: t('备份与恢复', 'Backup & restore'),
+  exporting: t('导出备份', 'Export backup'),
+  finalizing: t('导出备份', 'Export backup'),
+  reading: t('检查备份', 'Inspect backup'),
+  review: t('恢复预览', 'Restore preview'),
+  confirm: t('确认替换本机数据？', 'Replace local data?'),
+  restoring: t('恢复备份', 'Restore backup'),
 }
 export function BackupDialog({ prefs, close }: Props) {
   const input = useRef<HTMLInputElement>(null)
@@ -31,11 +32,12 @@ export function BackupDialog({ prefs, close }: Props) {
           <div className="menu-nav">
             <button type="button" onClick={() => start({ kind: 'export' })}>
               <FileDown aria-hidden="true" />
-              导出完整备份<small aria-hidden="true">ZIP</small>
+              {t('导出完整备份', 'Export full backup')}
+              <small aria-hidden="true">ZIP</small>
             </button>
             <button type="button" onClick={() => input.current?.click()}>
               <ArchiveRestore aria-hidden="true" />
-              从备份恢复
+              {t('从备份恢复', 'Restore from backup')}
             </button>
           </div>
           <input
@@ -43,7 +45,7 @@ export function BackupDialog({ prefs, close }: Props) {
             hidden
             type="file"
             accept=".zip,application/zip,application/x-zip-compressed"
-            aria-label="选择备份文件"
+            aria-label={t('选择备份文件', 'Choose backup file')}
             onChange={(event) => {
               const file = event.currentTarget.files?.[0]
               event.currentTarget.value = ''
@@ -64,11 +66,14 @@ export function BackupDialog({ prefs, close }: Props) {
       ) : screen.step === 'review' || screen.step === 'confirm' ? (
         <>
           <p className="text-muted-foreground">
-            备份时间{' '}
-            {new Date(screen.preview.info.createdAt).toLocaleString('zh-CN', {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            })}
+            {t('备份时间', 'Backed up')}{' '}
+            {new Date(screen.preview.info.createdAt).toLocaleString(
+              explanationLanguage() === 'en' ? 'en-US' : 'zh-CN',
+              {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              },
+            )}
           </p>
           <dl className="backup-summary">
             {languages.options.map((id) => {
@@ -77,24 +82,36 @@ export function BackupDialog({ prefs, close }: Props) {
                 <div key={id}>
                   <dt>{courses[id].label}</dt>
                   <dd>
-                    {books.length} 本书 · {words.length} 个词条 · {familiar.length} 个熟词
+                    {t(
+                      `${books.length} 本书 · ${words.length} 个词条 · ${familiar.length} 个熟词`,
+                      `${books.length} ${books.length === 1 ? 'book' : 'books'} · ${words.length} ${words.length === 1 ? 'word' : 'words'} · ${familiar.length} familiar`,
+                    )}
                   </dd>
                 </div>
               )
             })}
             <div>
-              <dt>查询缓存</dt>
-              <dd>{screen.preview.info.cache.length} 条</dd>
+              <dt>{t('查询缓存', 'Lookup cache')}</dt>
+              <dd>
+                {t(
+                  `${screen.preview.info.cache.length} 条`,
+                  `${screen.preview.info.cache.length} ${screen.preview.info.cache.length === 1 ? 'entry' : 'entries'}`,
+                )}
+              </dd>
             </div>
           </dl>
-          <p>{screen.step === 'review' ? '恢复会替换本机所有语言档案。' : '替换后无法撤销。'}</p>
+          <p>
+            {screen.step === 'review'
+              ? t('恢复会替换本机所有语言档案。', 'Restoring replaces all language profiles on this device.')
+              : t('替换后无法撤销。', 'This cannot be undone.')}
+          </p>
           <div className="actions">
             <button type="button" className="secondary" onClick={cancel}>
-              取消
+              {t('取消', 'Cancel')}
             </button>
             {screen.step === 'review' ? (
               <button type="button" className="secondary" onClick={() => confirm(screen.preview)}>
-                继续恢复
+                {t('继续恢复', 'Continue')}
               </button>
             ) : (
               <button
@@ -102,7 +119,7 @@ export function BackupDialog({ prefs, close }: Props) {
                 className="danger"
                 onClick={() => start({ kind: 'restore', preview: screen.preview })}
               >
-                确认替换
+                {t('确认替换', 'Replace')}
               </button>
             )}
           </div>
@@ -112,19 +129,19 @@ export function BackupDialog({ prefs, close }: Props) {
           <p role="status" className="flex items-center gap-3">
             <LoaderCircle className="motion-safe:animate-spin" size={20} />
             {screen.step === 'reading'
-              ? '正在检查书籍和学习记录…'
+              ? t('正在检查书籍和学习记录…', 'Checking books and study data…')
               : screen.step === 'restoring'
-                ? '正在恢复，请保持应用打开…'
+                ? t('正在恢复，请保持应用打开…', 'Restoring. Keep the app open…')
                 : screen.step === 'finalizing'
-                  ? '正在完成保存…'
+                  ? t('正在完成保存…', 'Finishing save…')
                   : screen.progress === undefined
-                    ? '正在整理书籍和学习记录…'
-                    : `正在写入备份 ${screen.progress}%`}
+                    ? t('正在整理书籍和学习记录…', 'Preparing books and study data…')
+                    : t(`正在写入备份 ${screen.progress}%`, `Writing backup ${screen.progress}%`)}
           </p>
           {!committing && (
             <div className="actions">
               <button type="button" className="secondary" onClick={cancel}>
-                取消
+                {t('取消', 'Cancel')}
               </button>
             </div>
           )}

@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { z } from 'zod'
 import type { Language } from '../../language/courses'
+import { t } from '../../language/pairs'
 import {
   type Book,
   type FileChange,
@@ -29,7 +30,8 @@ async function snapshot(profile: Language): Promise<Snapshot | null> {
   const library = librarySchema.parse(raw)
   validateProfile(profile, library)
   const handles = new Map(Object.entries(assets))
-  if (library.books.some((book) => !book.sample && !handles.has(book.id))) throw new Error('书架缺少书籍文件')
+  if (library.books.some((book) => !book.sample && !handles.has(book.id)))
+    throw new Error(t('书架缺少书籍文件', 'A file is missing from the library.'))
   return { library, revision, assets: handles }
 }
 
@@ -90,7 +92,7 @@ async function createProfile(profile: Language): Promise<Snapshot> {
       const current = await snapshot(profile)
       if (current) return current
     }
-    throw new Error('新建书架失败', { cause })
+    throw new Error(t('新建书架失败', 'Could not create the library.'), { cause })
   }
 }
 
@@ -126,7 +128,7 @@ class NativeLibrary {
 
   async file(book: Book, signal?: AbortSignal) {
     const item = await this.serialize(async () => (await this.load(book.profile)).assets.get(book.id))
-    if (!item) throw new Error('本地书籍缺失')
+    if (!item) throw new Error(t('本地书籍缺失', 'The local book file is missing.'))
     return readAsset(book, item, signal)
   }
 
@@ -165,7 +167,15 @@ class NativeLibrary {
         )
       } catch (cause) {
         this.cache.delete(profile)
-        throw new Error(cause === 'conflict' ? '书架已在其他窗口更新，请重新打开' : '保存书架失败', { cause })
+        throw new Error(
+          cause === 'conflict'
+            ? t(
+                '书架已在其他窗口更新，请重新打开',
+                'The library changed in another window. Reopen it and try again.',
+              )
+            : t('保存书架失败', 'Could not save the library.'),
+          { cause },
+        )
       }
     })
   }
@@ -184,7 +194,10 @@ class NativeLibrary {
           })
         })
       } catch (cause) {
-        throw new Error('恢复失败，请检查备份或设备剩余空间', { cause })
+        throw new Error(
+          t('恢复失败，请检查备份或设备剩余空间', 'Restore failed. Check the backup and available storage.'),
+          { cause },
+        )
       } finally {
         this.cache.clear()
       }

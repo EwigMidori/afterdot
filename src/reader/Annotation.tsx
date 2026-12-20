@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Volume2, X } from 'lucide-react'
 import { m, useIsPresent, useReducedMotion } from 'motion/react'
 import { dictionaryQuery } from '../language/lib/resources'
+import { t } from '../language/pairs'
 import type { Preferences } from '../library/data'
 import type { Lookup } from '../selection'
 import { Bilingual } from './components/Bilingual'
@@ -32,21 +33,14 @@ export function Annotation({ lookup, bookTitle, close, prefs, dock }: Props) {
   const local = useQuery({ ...dictionaryQuery(client, prefs.profile, lookup.text), enabled: !line })
   const sentence = sample.entry?.en ?? lookup.sentence
   const translation = sample.entry?.zh || ''
-  const pairs =
-    sample.entry?.pairs.map(([source, target, lemma = source, gloss = target]) => ({
-      source,
-      target,
-      gloss,
-      lemma,
-      reading: '',
-    })) ?? []
+  const pairs = sample.pairs
   const expression = {
     term: lookup.text,
     bookTitle,
     sentence,
     translation,
     lemma: sample.lemma || local.data?.lemma || lookup.text,
-    reading: local.data?.pronunciation,
+    reading: sample.reading || local.data?.pronunciation,
     meaning: localMeaning || local.data?.senses[0] || '',
   }
   const pending = async () => {
@@ -57,7 +51,7 @@ export function Annotation({ lookup, bookTitle, close, prefs, dock }: Props) {
     <m.aside
       className="annotation"
       data-kind={lookup.kind}
-      aria-label="查询结果"
+      aria-label={t('查询结果', 'Lookup results')}
       inert={!visible}
       aria-hidden={!visible}
       initial={edge}
@@ -66,25 +60,36 @@ export function Annotation({ lookup, bookTitle, close, prefs, dock }: Props) {
       transition={{ duration: quiet ? 0 : 0.225, ease: [0.2, 0.84, 0.22, 1] }}
     >
       <header>
-        <span>{line ? (translation ? '句译' : '摘录') : '释义'}</span>
+        <span>
+          {line ? (translation ? t('句译', 'Translation') : t('摘录', 'Excerpt')) : t('释义', 'Definition')}
+        </span>
         {available && (
-          <button type="button" className="icon" aria-label="朗读" onClick={speak}>
+          <button type="button" className="icon" aria-label={t('朗读', 'Read aloud')} onClick={speak}>
             <Volume2 />
           </button>
         )}
-        <button type="button" className="icon" aria-label="关闭查询" onClick={close}>
+        <button type="button" className="icon" aria-label={t('关闭查询', 'Close lookup')} onClick={close}>
           <X />
         </button>
       </header>
-      {failed && <small role="alert">当前设备缺少可用的语音。</small>}
+      {failed && (
+        <small role="alert">{t('当前设备缺少可用的语音。', 'No voice is available on this device.')}</small>
+      )}
       {line ? (
         <>
-          <Bilingual source={sentence} translation={translation} pairs={pairs} bookTitle={bookTitle} />
+          <Bilingual
+            language={prefs.profile}
+            source={sentence}
+            translation={translation}
+            pairs={pairs}
+            bookTitle={bookTitle}
+          />
           {!translation && <Capture expression={{ ...expression, meaning: '' }} />}
           {sample.entry && <Grammar source={sample.entry.en} language={prefs.profile} />}
         </>
       ) : (
         <Definition
+          language={prefs.profile}
           expression={expression}
           dictionary={local.data}
           loading={local.isFetching}
@@ -93,9 +98,9 @@ export function Annotation({ lookup, bookTitle, close, prefs, dock }: Props) {
       )}
       {!line && local.error && (
         <div role="alert" className="lookup-status">
-          词典未能打开
+          {t('词典未能打开', 'Couldn’t open the dictionary.')}
           <button type="button" className="ml-2 text-primary" onClick={() => void local.refetch()}>
-            重试
+            {t('重试', 'Retry')}
           </button>
         </div>
       )}

@@ -13,7 +13,7 @@ export async function createArchive(prefs: Preferences, signal: AbortSignal) {
     const last = localStorage.getItem('last')
     const info = readManifest({
       format: 'Afterdot',
-      version: 1,
+      version: 2,
       createdAt: new Date().toISOString(),
       preferences: prefs,
       libraries,

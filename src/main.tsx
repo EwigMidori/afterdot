@@ -5,6 +5,8 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
 
+import { t } from './language/pairs'
+
 const client = new QueryClient({
   defaultOptions: {
     queries: { refetchOnWindowFocus: false, retry: false, networkMode: 'always' },
@@ -12,7 +14,7 @@ const client = new QueryClient({
   },
 })
 const root = document.getElementById('root')
-if (!root) throw new Error('找不到应用容器')
+if (!root) throw new Error(t('找不到应用容器', 'The app container is missing.'))
 createRoot(root).render(
   <ErrorBoundary
     recover={() => {

@@ -6,6 +6,26 @@ use tokio::{
     time::{sleep, timeout},
 };
 
+const LOOPBACK: Network = Network {
+    ip: std::net::Ipv4Addr::LOCALHOST,
+    mask: u32::MAX,
+};
+
+#[test]
+fn startup_errors_preserve_the_stage_and_system_code_for_the_ui() {
+    assert_eq!(
+        serde_json::to_value(Failure::NoPrivateIpv4).unwrap(),
+        serde_json::json!({"kind": "no_private_ipv4"})
+    );
+    assert_eq!(
+        serde_json::to_value(Failure::Bind {
+            source: io::Error::from_raw_os_error(49),
+        })
+        .unwrap(),
+        serde_json::json!({"kind": "bind", "osCode": 49})
+    );
+}
+
 fn host(ticket: &Ticket) -> &str {
     ticket.address.strip_prefix("http://").unwrap()
 }
@@ -94,7 +114,7 @@ async fn save_book(transfer: &Transfer, ticket: &Ticket, name: &str, bytes: &[u8
 #[tokio::test]
 async fn session_accepts_multiple_books_and_reports_actual_commit_failure() {
     let transfer = Transfer::default();
-    let ticket = transfer.start(Ipv4Addr::LOCALHOST).await.unwrap();
+    let ticket = transfer.start(LOOPBACK).await.unwrap();
     let page = request(&ticket, "GET /", &format!("Host: {}", host(&ticket)), &[]).await;
     assert!(page.contains("Wi-Fi 传书"));
     assert!(page.contains("content-security-policy:"));
@@ -135,7 +155,7 @@ async fn session_accepts_multiple_books_and_reports_actual_commit_failure() {
 #[tokio::test]
 async fn management_requires_pairing_and_round_trips_only_catalog_fields() {
     let transfer = Transfer::default();
-    let ticket = transfer.start(Ipv4Addr::LOCALHOST).await.unwrap();
+    let ticket = transfer.start(LOOPBACK).await.unwrap();
     let inbox = transfer.inbox(&ticket.session_id).await.unwrap();
     let base = upload_headers(&ticket, "", 0);
     let title = format!("{base}\r\nX-Afterdot-Id: abc\r\nX-Afterdot-Title: %E5%A4%9C");
@@ -190,7 +210,7 @@ async fn management_requires_pairing_and_round_trips_only_catalog_fields() {
 #[tokio::test]
 async fn rejects_foreign_origins_oversize_and_path_names_before_accepting_a_book() {
     let transfer = Transfer::default();
-    let ticket = transfer.start(Ipv4Addr::LOCALHOST).await.unwrap();
+    let ticket = transfer.start(LOOPBACK).await.unwrap();
     let forged = request(&ticket, "GET /", "Host: other.invalid", &[]).await;
     assert!(forged.starts_with("HTTP/1.1 403"));
     let mut headers = upload_headers(&ticket, "abc.txt", 1);
@@ -243,7 +263,7 @@ async fn accepts_unencrypted_mobipocket_headers_and_preserves_bytes() {
         ("Alice.azw3", 8),
         ("Alice-kf8.mobi", 8),
     ] {
-        let ticket = transfer.start(Ipv4Addr::LOCALHOST).await.unwrap();
+        let ticket = transfer.start(LOOPBACK).await.unwrap();
         let mut data = vec![0; 400];
         data[60..68].copy_from_slice(b"BOOKMOBI");
         data[76..78].copy_from_slice(&2u16.to_be_bytes());
@@ -268,7 +288,7 @@ async fn accepts_unencrypted_mobipocket_headers_and_preserves_bytes() {
 #[tokio::test]
 async fn fifth_failed_code_closes_session_and_old_cleanup_cannot_stop_new_session() {
     let transfer = Transfer::default();
-    let mut ticket = transfer.start(Ipv4Addr::LOCALHOST).await.unwrap();
+    let mut ticket = transfer.start(LOOPBACK).await.unwrap();
     ticket.code = "invalid".to_owned();
     let check = request(&ticket, "POST /check", &upload_headers(&ticket, "", 0), &[]).await;
     assert!(check.starts_with("HTTP/1.1 401"));
@@ -289,7 +309,7 @@ async fn fifth_failed_code_closes_session_and_old_cleanup_cannot_stop_new_sessio
         transfer.inbox(&ticket.session_id).await.unwrap().status(),
         Err(Failure::Locked)
     ));
-    let next = transfer.start(Ipv4Addr::LOCALHOST).await.unwrap();
+    let next = transfer.start(LOOPBACK).await.unwrap();
     transfer.stop(&ticket.session_id).await;
     assert!(transfer.inbox(&ticket.session_id).await.is_err());
     save_book(&transfer, &next, "other.epub", b"PK\x03\x04").await;
@@ -299,7 +319,7 @@ async fn fifth_failed_code_closes_session_and_old_cleanup_cannot_stop_new_sessio
 #[tokio::test]
 async fn closing_during_partial_upload_cancels_all_io() {
     let transfer = Transfer::default();
-    let ticket = transfer.start(Ipv4Addr::LOCALHOST).await.unwrap();
+    let ticket = transfer.start(LOOPBACK).await.unwrap();
     let mut stream = TcpStream::connect(host(&ticket)).await.unwrap();
     let headers = upload_headers(&ticket, "incomplete.txt", 100);
     stream
@@ -333,7 +353,7 @@ async fn closing_during_partial_upload_cancels_all_io() {
 
 #[tokio::test]
 async fn session_expires_without_frontend_cleanup() {
-    let (session, ticket) = Session::launch(Ipv4Addr::LOCALHOST, Duration::from_millis(120))
+    let (session, ticket) = Session::launch(LOOPBACK, Duration::from_millis(120))
         .await
         .unwrap();
     closed(host(&ticket)).await;

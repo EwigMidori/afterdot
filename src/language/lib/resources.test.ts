@@ -7,6 +7,36 @@ import { type AssetReader, dictionaryQuery, languageLevels } from './resources'
 
 const assets: AssetReader = async (lang, part) =>
   JSON.parse(gunzipSync(await readFile(`public/dicts/${lang}/${part}.dat`)).toString('utf8'))
+
+it('日英与日汉分片独立缓存，日语活用词复用读音、词元和分级', async () => {
+  const client = new QueryClient()
+  try {
+    for (const [term, gloss] of [
+      ['猫', 'cat'],
+      ['本', 'book'],
+      ['今日', 'today'],
+      ['走った', 'run'],
+      ['読んだ', 'read'],
+      ['食べました', 'eat'],
+      ['青かった', 'blue'],
+      ['見た', 'see'],
+    ]) {
+      const chinese = dictionaryQuery(client, 'ja', term, assets, 'zh-Hans')
+      const en = await client.fetchQuery(dictionaryQuery(client, 'ja', term, assets, 'en'))
+      const zh = await client.fetchQuery(chinese)
+      expect(en?.senses[0], term).toContain(gloss)
+      expect(zh?.senses).not.toEqual(en?.senses)
+      expect(zh).toMatchObject({ lemma: en?.lemma, pronunciation: en?.pronunciation, level: en?.level })
+      expect(await client.fetchQuery(chinese)).toBe(zh)
+    }
+    const study = await client.fetchQuery(dictionaryQuery(client, 'ja', '勉強する', assets, 'en'))
+    expect(study?.pronunciation).toBe('べんきょうする')
+    expect(study?.senses[0]).toContain('study')
+    expect(await client.fetchQuery(dictionaryQuery(client, 'en', 'cat', assets, 'en'))).toBeNull()
+  } finally {
+    client.clear()
+  }
+})
 it('从实际语言包中还原英语不规则词形，保留短语与专业名词', async () => {
   const client = new QueryClient()
   const get = (text: string) => client.fetchQuery(dictionaryQuery(client, 'en', text, assets))

@@ -1,0 +1,25 @@
+.language-choices {
+  display: grid;
+  gap: 16px;
+}
+.language-choices legend {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.explanation-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--muted);
+  border-radius: var(--radius-full);
+  padding: 3px;
+}
+.explanation-options button {
+  min-height: 44px;
+  border-radius: var(--radius-full);
+}
+.explanation-options button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--primary-ink);
+  box-shadow: var(--shadow);
+  font-weight: 600;
+}

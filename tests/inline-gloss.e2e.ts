@@ -33,6 +33,7 @@ test('行间释义手动开启后仅查询可见难词，关闭后停止并恢�
     }
     const asset = { token: crypto.randomUUID(), bytes: bytes.length }
     const invoke = async (name: string) => {
+      if (name === 'shared_list') return []
       if (name === 'library_load') return { books: [book], words: [], revision: 1, assets: { gloss: asset } }
       if (name === 'library_file') return bytes.buffer
       if (name === 'library_write') return null

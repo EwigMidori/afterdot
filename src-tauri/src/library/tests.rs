@@ -52,6 +52,85 @@ fn new_book() -> Value {
 }
 
 #[test]
+fn migrates_both_v1_profiles_without_changing_reading_files_or_reviews() {
+    let (dir, mut db) = setup();
+    files::stage(&mut db, part(0, 7)).unwrap();
+    save(&mut db, new_book()).unwrap();
+    turn(
+        &mut db,
+        json!({"progress":0.6,"cfi":"c","bookmarks":[{"cfi":"c","chapter":"1","progress":0.6}]}),
+    )
+    .unwrap();
+    let mut ja = patch("ja", 0);
+    ja["words"]["put"] = json!([{"position":0,"record":{
+        "id":"cat","term":"猫","meaning":"猫","translation":"猫在睡觉。",
+        "memory":{"due":"2026-12-20T10:00:00.000Z","repetitions":1},
+        "history":[{"reviewed":"2026-12-19T10:00:00.000Z","grade":"good"}]
+    }}]);
+    save(&mut db, ja).unwrap();
+    let expected = [Profile::En, Profile::Ja].map(|profile| state(&mut db, profile));
+    db.execute_batch(
+        "UPDATE study_units SET record=json_remove(record,'$.explanationLanguage');
+                      PRAGMA user_version=1;",
+    )
+    .unwrap();
+    drop(db);
+    let path = dir.path().join("test.sqlite3");
+    let mut db = connect(&path).unwrap();
+    assert_eq!(
+        db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
+            .unwrap(),
+        2
+    );
+    assert_eq!(
+        [Profile::En, Profile::Ja].map(|profile| state(&mut db, profile)),
+        expected
+    );
+    assert_eq!(
+        files::read(&db, Profile::En, "m", TOKEN, 0).unwrap(),
+        vec![0; 7]
+    );
+    let mut extra = patch("ja", 1);
+    extra["words"]["put"] = json!([{"position":1,"record":{
+        "id":"cat-en","term":"猫","meaning":"cat","explanationLanguage":"en"
+    }}]);
+    save(&mut db, extra).unwrap();
+    drop(db);
+    let mut db = connect(&path).unwrap();
+    let saved = state(&mut db, Profile::Ja);
+    assert_eq!(saved["words"][0], expected[1]["words"][0]);
+    assert_eq!(saved["words"][0]["explanationLanguage"], "zh-Hans");
+    assert_eq!(saved["words"][1]["explanationLanguage"], "en");
+}
+
+#[test]
+fn failed_v1_upgrade_keeps_original_version_and_records() {
+    let (dir, mut db) = setup();
+    save(&mut db, patch("en", 0)).unwrap();
+    db.execute_batch(
+        "INSERT INTO study_units VALUES('en','a',0,'{}'),('en','b',1,'broken');
+                      PRAGMA user_version=1;",
+    )
+    .unwrap();
+    drop(db);
+    let path = dir.path().join("test.sqlite3");
+    assert!(connect(&path).is_err());
+    let db = Connection::open(path).unwrap();
+    assert_eq!(
+        db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        db.query_row("SELECT record FROM study_units WHERE id='a'", [], |r| {
+            r.get::<_, String>(0)
+        })
+        .unwrap(),
+        "{}"
+    );
+}
+
+#[test]
 fn incomplete_out_of_order_and_replayed_parts_never_publish() {
     let (_dir, mut db) = setup();
     let size = BLOCK * 2 + 5;

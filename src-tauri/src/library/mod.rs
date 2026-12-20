@@ -7,7 +7,7 @@ mod tests;
 
 use files::Part;
 use records::Write;
-use rusqlite::Connection;
+use rusqlite::{Connection, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use snapshot::Snapshot;
 use std::{path::Path, time::Duration};
@@ -62,31 +62,29 @@ impl From<Profile> for &'static str {
 }
 
 fn connect(file: &Path) -> Result<Connection, Failure> {
-    let db = Connection::open(file)?;
+    let mut db = Connection::open(file)?;
     db.busy_timeout(Duration::from_secs(8))?;
     db.pragma_update(None, "foreign_keys", true)?;
     let version: i64 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    match version {
-        0 => {
-            // Concurrent first launches must serialize before changing schema.
-            // Switching journal modes here can fail immediately with SQLITE_BUSY.
-            db.execute_batch("BEGIN IMMEDIATE")?;
-            let current: i64 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
-            if current == 0 {
-                db.execute_batch(include_str!("schema.sql"))?;
-                db.execute_batch("PRAGMA user_version=1")?;
-            } else if current != 1 {
-                return Err(Failure::Invalid);
-            }
-            db.execute_batch("COMMIT")?;
+    if version != 2 {
+        // Another window may have finished migrating while we waited for the lock.
+        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let current: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
+        match current {
+            0 => tx.execute_batch(include_str!("schema.sql"))?,
+            1 => tx.execute_batch(
+                "UPDATE study_units SET record=json_insert(record,'$.explanationLanguage','zh-Hans')",
+            )?,
+            2 => {}
+            _ => return Err(Failure::Invalid),
         }
-        1 => {}
-        _ => return Err(Failure::Invalid),
+        tx.pragma_update(None, "user_version", 2)?;
+        tx.commit()?;
     }
     Ok(db)
 }
 
-async fn execute<T: Send + 'static>(
+pub(crate) async fn execute<T: Send + 'static>(
     app: AppHandle,
     op: impl FnOnce(&mut Connection) -> Result<T, Failure> + Send + 'static,
 ) -> Result<T, Failure> {

@@ -68,6 +68,22 @@ it('显示临时地址和接收码，关闭弹窗会停止接收', async () => {
   expect(add).not.toHaveBeenCalled()
 })
 
+it.each([
+  [{ kind: 'offline' }, '未找到可用的 IPv4 连接'],
+  [{ kind: 'no_private_ipv4' }, '没有可用的私有 IPv4 地址'],
+  [{ kind: 'route', osCode: 50 }, 'route 50'],
+  [{ kind: 'bind', osCode: 49 }, 'bind 49'],
+])('显示启动故障 %j 并可重试', async (failure, message) => {
+  ipc.mockRejectedValueOnce(failure).mockResolvedValueOnce(ticket).mockResolvedValueOnce({
+    stage: 'waiting',
+    seconds: 900,
+  })
+  const { user } = fixture()
+  expect((await screen.findByRole('alert')).textContent).toContain(message)
+  await user.click(screen.getByRole('button', { name: '重新接收' }))
+  await screen.findByText(ticket.address)
+})
+
 it('关闭后才返回的启动结果也会释放网络监听', async () => {
   let complete: (value: unknown) => void = () => {
     throw new Error('startup missing')

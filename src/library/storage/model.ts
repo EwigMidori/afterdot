@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { bookFormats } from '../../engine/formats'
 import { maxFileSize } from '../../engine/limits'
 import { type Language, languages } from '../../language/courses'
+import { supportsPair, t } from '../../language/pairs'
 import { wordSchema } from '../../learning/schema'
 import { samples } from '../../samples'
 import { classics } from '../../samples/classics'
@@ -9,7 +10,7 @@ import { classics } from '../../samples/classics'
 const id = z
   .string()
   .regex(/^[a-zA-Z0-9_-]{1,128}$/)
-  .refine((value) => value !== '__proto__', '无效的书籍 ID')
+  .refine((value) => value !== '__proto__', t('无效的书籍 ID', 'Invalid book ID.'))
 const progress = z.number().min(0).max(1)
 const location = z.object({ cfi: z.string(), progress, chapter: z.string(), href: z.string().optional() })
 const cover = z
@@ -53,7 +54,7 @@ const bookSchema = z
           (book.edition === 'complete'
             ? classics[book.profile].id === book.id && classics[book.profile].chapters === book.chapters
             : catalog.some((sample) => sample.id === book.sample && sample.language === book.profile)),
-    '未知的内置书籍',
+    t('未知的内置书籍', 'Unknown built-in book.'),
   )
 export type Book = z.infer<typeof bookSchema>
 export const positionSchema = z.object({ cfi: z.string(), progress })
@@ -66,7 +67,7 @@ export const readingPatch = z
   })
   .refine(
     (data) => data.cfi !== undefined || data.progress !== undefined || data.bookmarks !== undefined,
-    '阅读数据为空',
+    t('阅读数据为空', 'Reading data is empty.'),
   )
 export type ReadingPatch = Partial<Pick<Book, 'cfi' | 'progress' | 'bookmarks'>>
 const familiar = z.array(z.string().min(1).max(72)).max(30_000)
@@ -76,7 +77,10 @@ export const librarySchema = z
     words: z.array(wordSchema),
     familiar: familiar.default([]),
   })
-  .refine((value) => unique(value.books) && unique(value.words), '书籍或词条 ID 重复')
+  .refine(
+    (value) => unique(value.books) && unique(value.words),
+    t('书籍或词条 ID 重复', 'Duplicate book or vocabulary ID.'),
+  )
 export type Library = z.infer<typeof librarySchema>
 
 function unique(items: ReadonlyArray<{ id: string }>) {
@@ -105,7 +109,12 @@ export function guideBook(profile: Language): Book {
 }
 
 export function validateProfile(profile: Language, library: Library) {
-  if (library.books.some((book) => book.profile !== profile)) throw new Error('书籍与语言档案不匹配')
+  if (library.books.some((book) => book.profile !== profile))
+    throw new Error(t('书籍与语言档案不匹配', 'The book belongs to another language profile.'))
+  if (library.words.some((word) => !supportsPair(word.explanationLanguage, profile)))
+    throw new Error(
+      t('词条与语言档案不匹配', 'This language profile does not support the explanation language.'),
+    )
 }
 
 export function newLibrary(profile: Language): Library {
@@ -129,8 +138,9 @@ export function newLibrary(profile: Language): Library {
 
 export { maxFileSize }
 export function checkFile(file: Blob) {
-  if (!(file instanceof Blob) || !file.size) throw new Error('书籍文件缺失或为空')
-  if (file.size > maxFileSize) throw new Error('单本书请控制在 128 MB 以内')
+  if (!(file instanceof Blob) || !file.size)
+    throw new Error(t('书籍文件缺失或为空', 'The book file is missing or empty.'))
+  if (file.size > maxFileSize) throw new Error(t('单本书请控制在 128 MB 以内', 'Choose a book up to 128 MB.'))
 }
 
 export function validateRestore(libraries: Record<Language, Library>, files: Map<string, File>) {
@@ -141,28 +151,37 @@ export function validateRestore(libraries: Record<Language, Library>, files: Map
     const library = parsed[profile]
     validateProfile(profile, library)
     for (const book of library.books) {
-      if (all.has(book.id)) throw new Error('书籍 ID 跨档案重复')
+      if (all.has(book.id))
+        throw new Error(t('书籍 ID 跨档案重复', 'Two language profiles contain the same book ID.'))
       all.add(book.id)
       if (book.sample) continue
       expected++
       const file = files.get(book.id)
-      if (!file) throw new Error('备份缺少原书')
+      if (!file) throw new Error(t('备份缺少原书', 'An original book is missing from the backup.'))
       checkFile(file)
     }
   }
-  if (expected !== files.size) throw new Error('备份包含无法匹配的书籍')
+  if (expected !== files.size)
+    throw new Error(t('备份包含无法匹配的书籍', 'The backup contains an unmatched book.'))
   return parsed
 }
 
 export function validateMutation(profile: Language, previous: Library, next: Library, change?: FileChange) {
   if (previous.familiar !== next.familiar) familiar.parse(next.familiar)
   if (previous.words !== next.words) {
-    if (!unique(next.words)) throw new Error('词条 ID 重复')
+    if (!unique(next.words)) throw new Error(t('词条 ID 重复', 'Duplicate vocabulary ID.'))
     const old = new Set(previous.words)
-    for (const word of next.words) if (!old.has(word)) wordSchema.parse(word)
+    for (const word of next.words) {
+      if (old.has(word)) continue
+      wordSchema.parse(word)
+      if (!supportsPair(word.explanationLanguage, profile))
+        throw new Error(
+          t('词条与语言档案不匹配', 'This language profile does not support the explanation language.'),
+        )
+    }
   }
   if (previous.books === next.books && !change) return
-  if (!unique(next.books)) throw new Error('书籍 ID 重复')
+  if (!unique(next.books)) throw new Error(t('书籍 ID 重复', 'Duplicate book ID.'))
   validateProfile(profile, next)
   const before = new Map(previous.books.map((book) => [book.id, book]))
   let applied = false
@@ -172,17 +191,20 @@ export function validateMutation(profile: Language, previous: Library, next: Lib
     if (old === book) continue
     bookSchema.parse(book)
     if (old && (book.sample !== old.sample || book.format !== old.format || book.edition !== old.edition))
-      throw new Error('书籍来源已改变')
+      throw new Error(t('书籍来源已改变', 'The book source changed.'))
     if (!old && !book.sample) {
-      if (change?.kind !== 'insert' || change.id !== book.id) throw new Error('缺少原书')
+      if (change?.kind !== 'insert' || change.id !== book.id)
+        throw new Error(t('缺少原书', 'The original book is missing.'))
       checkFile(change.file)
       applied = true
     }
   }
   for (const removed of before.values()) {
     if (removed.sample) continue
-    if (change?.kind !== 'remove' || change.id !== removed.id) throw new Error('缺少书籍删除操作')
+    if (change?.kind !== 'remove' || change.id !== removed.id)
+      throw new Error(t('缺少书籍删除操作', 'Missing book removal request.'))
     applied = true
   }
-  if (change && !applied) throw new Error('书籍操作与档案不匹配')
+  if (change && !applied)
+    throw new Error(t('书籍操作与档案不匹配', 'The book operation does not match the profile.'))
 }

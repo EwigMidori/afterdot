@@ -1,3 +1,4 @@
+import { explanationLanguage, t } from '../../language/pairs'
 import type { Book } from '../data'
 import { formatSize } from './length'
 import { useBookStats } from './useBookStats'
@@ -6,7 +7,8 @@ import './book-details.css'
 export function BookDetails({ book }: { book: Book }) {
   const { data, bytes, pending, retry } = useBookStats(book)
   const cover = book.cover ?? (book.sample ? `./covers/${book.sample}.svg` : null)
-  const source = book.edition === 'complete' ? '内置全本' : book.sample ? '内置试读' : ''
+  const source =
+    book.edition === 'complete' ? t('内置全本', 'Full edition') : book.sample ? t('内置试读', 'Sample') : ''
   const empty = pending ? '…' : '—'
   return (
     <>
@@ -20,25 +22,25 @@ export function BookDetails({ book }: { book: Book }) {
       </div>
       <dl className="book-stats" aria-busy={pending}>
         <div>
-          <dt>{book.profile === 'en' ? '估算词数' : '估算字数'}</dt>
-          <dd>{data?.length.toLocaleString('zh-CN') ?? empty}</dd>
+          <dt>{book.profile === 'en' ? t('估算词数', 'Est. words') : t('估算字数', 'Est. chars')}</dt>
+          <dd>{data?.length.toLocaleString(explanationLanguage() === 'en' ? 'en-US' : 'zh-CN') ?? empty}</dd>
         </div>
         <div>
-          <dt>章节</dt>
+          <dt>{t('章节', 'Chapters')}</dt>
           <dd>{data?.chapters ?? book.chapters ?? empty}</dd>
         </div>
         <div>
-          <dt>书签</dt>
+          <dt>{t('书签', 'Bookmarks')}</dt>
           <dd>{book.bookmarks.length}</dd>
         </div>
         <div>
-          <dt>已读</dt>
+          <dt>{t('已读', 'Read')}</dt>
           <dd>{Math.round(book.progress * 100)}%</dd>
         </div>
       </dl>
       {retry && (
         <button type="button" className="secondary" onClick={retry}>
-          重新统计
+          {t('重新统计', 'Recount')}
         </button>
       )}
     </>

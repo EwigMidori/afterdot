@@ -1,4 +1,5 @@
 import type { Language } from '../language/courses'
+import { explanationLanguage } from '../language/pairs'
 import { aliceTranslations, aliceWords } from './alice'
 import alice from './alice.txt?raw'
 import { gatsbyTranslations, gatsbyWords } from './gatsby'
@@ -40,16 +41,21 @@ export const samples: Sample[] = [
   japaneseEdition.book,
 ]
 
-export const translations: SampleTranslation[] = [
-  ...gatsbyTranslations,
-  ...aliceTranslations,
-  ...prideTranslations,
-  ...englishEdition.translations,
-  ...japaneseEdition.translations,
-]
+const toEnglish = explanationLanguage() === 'en'
+export const translations: SampleTranslation[] = toEnglish
+  ? japaneseEdition.translations
+  : [
+      ...gatsbyTranslations,
+      ...aliceTranslations,
+      ...prideTranslations,
+      ...englishEdition.translations,
+      ...japaneseEdition.translations,
+    ]
 
-export const dictionary: Record<string, string> = {
-  ...gatsbyWords,
-  ...aliceWords,
-  ...prideWords,
-}
+export const dictionary: Record<string, string> = toEnglish
+  ? {}
+  : {
+      ...gatsbyWords,
+      ...aliceWords,
+      ...prideWords,
+    }

@@ -1,4 +1,5 @@
 import { normalizeTerm } from '../../language/courses'
+import type { ExplanationLanguage } from '../../language/pairs'
 import type { Word } from '../schema'
 
 type Expression = Pick<Word, 'term' | 'lemma'>
@@ -18,8 +19,11 @@ export function expressionKey(word: Expression) {
 }
 
 const partOfSpeech = /^(v|vt|vi|n|a|adj|adv|prep|pron|conj|int|num|pl|det|aux|art)\.\s*/u
-const primary = /^([\p{Script=Han}]{2,8})(?=$|[、,;]|\()/u
-export function describeSense(meaning: string): Sense {
+const primary = {
+  'zh-Hans': /^([\p{Script=Han}]{2,8})(?=$|[、,;]|\()/u,
+  en: /^([a-z]+(?:[' -][a-z]+){0,5})(?=$|[,;]|\()/u,
+}
+export function describeSense(meaning: string, language: ExplanationLanguage): Sense {
   const clean = normalizeTerm(meaning)
   const text =
     clean
@@ -28,7 +32,7 @@ export function describeSense(meaning: string): Sense {
       .trimEnd() || clean
   const prefix = text.match(partOfSpeech)
   const gloss = prefix ? text.slice(prefix[0].length) : text
-  const label = gloss.match(primary)?.[1]
+  const label = gloss.match(primary[language])?.[1]
   const qualifier = label ? gloss.slice(label.length).match(/^\(([^()]+)\)/u)?.[1] : undefined
   return { text, label, part: prefix?.[1], qualifier }
 }

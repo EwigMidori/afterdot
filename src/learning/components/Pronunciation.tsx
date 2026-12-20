@@ -1,3 +1,4 @@
+import { t } from '../../language/pairs'
 import type { Example } from '../schema'
 
 export function Pronunciation({ example }: { example: Example }) {
@@ -8,7 +9,7 @@ export function Pronunciation({ example }: { example: Example }) {
     <span className="learn-source">
       {example.reading}
       {base && example.reading && ' · '}
-      {base && `原形 ${base}`}
+      {base && t(`原形 ${base}`, `Base form ${base}`)}
     </span>
   )
 }

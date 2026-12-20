@@ -20,7 +20,13 @@ fn allowed_navigation(url: &Url) -> bool {
 }
 
 pub(super) fn builder() -> tauri::Builder<tauri::Wry> {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(any(windows, target_os = "linux"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(
+        crate::shared_books::second_instance,
+    ));
+    builder
+        .plugin(crate::shared_books::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(crate::backup::BackupWriter::default())

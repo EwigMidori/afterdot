@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { explanationLanguage, t } from '../../language/pairs'
 import { ratings, type Word } from '../word'
 import { ListPages } from './ListPages'
 
@@ -8,7 +9,7 @@ export function ReviewHistory({ word }: { word: Word }) {
   const [requested, setRequested] = useState(0)
   const [open, setOpen] = useState(false)
   const date = useMemo(
-    () => new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }),
+    () => new Intl.DateTimeFormat(explanationLanguage(), { dateStyle: 'medium', timeStyle: 'short' }),
     [],
   )
   const reviews = word.history
@@ -18,10 +19,16 @@ export function ReviewHistory({ word }: { word: Word }) {
   const end = reviews.length - page * pageSize
   return (
     <details className="learn-records" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>复习记录 · {reviews.length}</summary>
+      <summary>
+        {t('复习记录', 'Review history')} · {reviews.length}
+      </summary>
       {open && (
         <>
-          {word.status === 'learning' && word.memory && <p>下次复习　{date.format(word.memory.due)}</p>}
+          {word.status === 'learning' && word.memory && (
+            <p>
+              {t('下次复习', 'Next review')}　{date.format(word.memory.due)}
+            </p>
+          )}
           <ol key={page}>
             {reviews
               .slice(Math.max(0, end - pageSize), end)
@@ -33,7 +40,12 @@ export function ReviewHistory({ word }: { word: Word }) {
                 </li>
               ))}
           </ol>
-          <ListPages label="复习记录分页" page={page} count={count} move={setRequested} />
+          <ListPages
+            label={t('复习记录分页', 'Review history pages')}
+            page={page}
+            count={count}
+            move={setRequested}
+          />
         </>
       )}
     </details>

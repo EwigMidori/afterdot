@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../../language/pairs'
 import type { Preferences } from '../../library/data'
 import { exportBackup, restoreBackup, reviewBackup } from '../lib/device'
 import { BackupError, messages, type Preview } from '../lib/manifest'
@@ -30,7 +31,7 @@ export function useBackup(prefs: Preferences, close: () => void) {
         return { step: 'review', preview: await reviewBackup(action.source, signal) }
       if (action.kind === 'restore') {
         await restoreBackup(action.preview, prefs)
-        return { step: 'done', message: '恢复成功' }
+        return { step: 'done', message: t('恢复成功', 'Restore complete') }
       }
       const result = await exportBackup(
         prefs,
@@ -41,7 +42,13 @@ export function useBackup(prefs: Preferences, close: () => void) {
         signal,
       )
       if (result === 'cancelled') return { step: 'idle' }
-      return { step: 'done', message: result === 'saved' ? '完整备份已保存' : '备份已交给浏览器下载' }
+      return {
+        step: 'done',
+        message:
+          result === 'saved'
+            ? t('完整备份已保存', 'Backup saved')
+            : t('备份已交给浏览器下载', 'Backup download started'),
+      }
     },
     onSuccess: (result, { action, signal }) => {
       if (signal.aborted) return

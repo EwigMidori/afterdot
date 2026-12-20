@@ -9,18 +9,7 @@ export interface GlossTarget {
   write: (meaning: string) => void
 }
 
-// Keep first-sense explanations legible. The original tap target still opens
-// the full definition, including any omitted qualifiers.
-export function shortMeaning(value: string) {
-  const first = value
-    .trim()
-    .replace(/^[a-z.]+\s+/i, '')
-    .split(/[，,、；;。\n]/u)[0]
-    .trim()
-  if (!/\p{Script=Han}/u.test(first)) return ''
-  const chars = Array.from(first)
-  return chars.length > 7 ? `${chars.slice(0, 6).join('')}…` : first
-}
+export { shortMeaning } from './shortMeaning'
 
 export function createGlossReader(client: QueryClient) {
   return async (targets: GlossTarget[], prefs: Preferences, current: () => boolean) => {

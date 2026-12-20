@@ -1,4 +1,4 @@
-use super::inbox::Inbox;
+use super::{Network, inbox::Inbox};
 use axum::{
     Router,
     extract::{Request, State},
@@ -14,7 +14,11 @@ const MAX_CLIENTS: usize = 6;
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(90);
 const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
-pub(super) async fn serve(listener: TcpListener, inbox: &Arc<Inbox>) -> io::Result<()> {
+pub(super) async fn serve(
+    listener: TcpListener,
+    inbox: &Arc<Inbox>,
+    network: Network,
+) -> io::Result<()> {
     let routes = Router::new().fallback(handle).with_state(Arc::clone(inbox));
     let mut clients = JoinSet::new();
     loop {
@@ -24,11 +28,7 @@ pub(super) async fn serve(listener: TcpListener, inbox: &Arc<Inbox>) -> io::Resu
             }
             socket=listener.accept(), if clients.len()<MAX_CLIENTS=>{
                 let (socket,peer)=socket?;
-                let allowed=match peer.ip(){
-                    std::net::IpAddr::V4(addr)=>addr.is_private()||addr.is_loopback(),
-                    _=>false
-                };
-                if !allowed {continue}
+                if !network.allows(peer.ip()) {continue}
                 let app=TowerToHyperService::new(routes.clone());
                 clients.spawn(async move{
                     let connection=http1::Builder::new().keep_alive(false)

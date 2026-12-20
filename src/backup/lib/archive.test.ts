@@ -2,11 +2,13 @@
 import 'fake-indexeddb/auto'
 import { readFile } from 'node:fs/promises'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
+import { deleteDB } from 'idb'
 import { expect, it, vi } from 'vitest'
 import { newWord, rate } from '../../learning/word'
-import { settings } from '../../library/data'
+import { commitLibrary, readFile as readBook, readLibrary, settings } from '../../library/data'
 import { packArchive, unpackArchive } from './archive'
 import { exportStudyCache, restoreStudyCache } from './cache'
+import { createArchive, restoreBackup } from './device'
 import { limits, readManifest } from './manifest'
 
 const time = Date.UTC(2026, 10, 29)
@@ -87,9 +89,92 @@ it('旧版 ZIP 恢复后本机保留查询记录，空备份清除旧记录', as
     async () => undefined,
   )
   await restoreStudyCache(preview.info.cache)
-  expect(await exportStudyCache()).toEqual(cache)
+  expect(await exportStudyCache()).toEqual([
+    {
+      ...cache[0],
+      context: { ...cache[0].context, explanationLanguage: 'zh-Hans' },
+    },
+  ])
   await restoreStudyCache([])
   expect(await exportStudyCache()).toEqual([])
+})
+
+it('v1 ZIP 在空书库恢复后添加英文释义，再以 v2 恢复两份复习计划、文件和查询', async ({ onTestFinished }) => {
+  const data = new Map<string, string>()
+  const storage = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+    removeItem: (key: string) => data.delete(key),
+  }
+  const target = Object.assign(new EventTarget(), { localStorage: storage })
+  vi.stubGlobal('window', target)
+  vi.stubGlobal('localStorage', storage)
+  onTestFinished(async () => {
+    vi.unstubAllGlobals()
+    await deleteDB('afterdot-library')
+    await restoreStudyCache([])
+  })
+  const epub = new Uint8Array(
+    await readFile(new URL('../../../tests/fixtures/reading.epub', import.meta.url)),
+  )
+  const legacy = {
+    ...record,
+    preferences: { ...record.preferences, online: true, explanationLanguage: undefined },
+    libraries: {
+      ...record.libraries,
+      ja: {
+        ...record.libraries.ja,
+        words: [{ ...record.libraries.ja.words[0], explanationLanguage: undefined }],
+      },
+    },
+    cache: ['word', 'sentence', 'grammar'].map((task) => ({
+      context: { ...cache[0].context, task, text: task === 'word' ? '猫' : '猫は眠る。' },
+      result: { ...cache[0].result, explanation: 'は提示话题。' },
+    })),
+  }
+  const validate = async () => undefined
+  const old = await unpackArchive(archive(legacy, { 'books/novel.epub': epub }), validate)
+  await restoreBackup(old, settings.parse({ online: false }))
+  expect(JSON.parse(data.get('prefs') ?? 'null')).toMatchObject({
+    online: false,
+    explanationLanguage: 'zh-Hans',
+  })
+  expect(data.get('last')).toBe('winter')
+  expect((await readLibrary('ja')).words).toEqual(record.libraries.ja.words)
+  const second = rate(
+    newWord(
+      {
+        ...capture,
+        id: 'cat-2',
+        explanationLanguage: 'en',
+        meaning: 'cat',
+        translation: 'The cat sleeps.',
+      },
+      time + 1,
+    ),
+    'easy',
+    time + 1,
+  )
+  await commitLibrary('ja', (library) => ({ ...library, words: [...library.words, second] }))
+  const answers = await exportStudyCache()
+  expect(answers.map((entry) => entry.context.explanationLanguage)).toEqual(['zh-Hans', 'zh-Hans', 'zh-Hans'])
+  const prefs = settings.parse({ ...old.info.preferences, online: false, explanationLanguage: 'en' })
+  const zip = await createArchive(prefs, new AbortController().signal)
+  await deleteDB('afterdot-library')
+  await restoreStudyCache([])
+  data.clear()
+  const preview = await unpackArchive(zip, validate)
+  expect(preview.info.version).toBe(2)
+  await restoreBackup(preview, prefs)
+  expect(data.get('last')).toBe('winter')
+  expect(JSON.parse(data.get('prefs') ?? 'null')).toEqual(prefs)
+  expect(await exportStudyCache()).toEqual(answers)
+  const ja = await readLibrary('ja')
+  const en = await readLibrary('en')
+  expect(ja).toEqual({ ...record.libraries.ja, words: [...record.libraries.ja.words, second] })
+  expect(en).toEqual(record.libraries.en)
+  expect(await (await readBook(ja.books[0])).text()).toBe('猫は眠る。')
+  expect(new Uint8Array(await (await readBook(en.books[0])).arrayBuffer())).toEqual(epub)
 })
 
 it('输出可独立读取的 ZIP，跨语言保留书籍、进度、调度日期和查询结果，并排除凭证', async () => {
@@ -111,7 +196,7 @@ it('输出可独立读取的 ZIP，跨语言保留书籍、进度、调度日期
   const validate = vi.fn(async () => undefined)
   const restored = await unpackArchive(zip, validate)
   expect(validate).toHaveBeenCalledTimes(2)
-  expect(restored.info).toEqual(info)
+  expect(restored.info).toEqual({ ...info, version: 2 })
   const [saved] = restored.info.libraries.ja.words
   expect(saved.memory?.due).toBeInstanceOf(Date)
   expect(saved.history?.[0].reviewed).toEqual(new Date(time))
@@ -125,6 +210,7 @@ it('输出可独立读取的 ZIP，跨语言保留书籍、进度、调度日期
 it('拒绝损坏或跨档案的备份，并在读取原书前检查版本与替换范围', async () => {
   const validate = vi.fn(async () => undefined)
   const rejected = [
+    archive({ ...record, version: 2 }),
     archive(record, { '../books/extra.txt': strToU8('extra') }),
     archive({ ...record, last: 'novel' }),
     archive({ ...record, preferences: { ...record.preferences, fontSize: 1000 } }),
@@ -155,7 +241,7 @@ it('拒绝损坏或跨档案的备份，并在读取原书前检查版本与替�
   ]
   for (const file of rejected)
     await expect(unpackArchive(file, validate)).rejects.toMatchObject({ kind: 'archive' })
-  await expect(unpackArchive(archive({ ...record, version: 2 }), validate)).rejects.toMatchObject({
+  await expect(unpackArchive(archive({ ...record, version: 3 }), validate)).rejects.toMatchObject({
     kind: 'version',
   })
   expect(validate).not.toHaveBeenCalled()

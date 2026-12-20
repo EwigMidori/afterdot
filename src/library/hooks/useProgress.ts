@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import type { Language } from '../../language/courses'
+import { t } from '../../language/pairs'
 import { type ReadingPatch, updateReading } from '../data'
 import { positionWriter } from '../lib/positionWriter'
 
@@ -16,7 +17,13 @@ export function useProgress(
           await updateReading(profile, opened, patch)
           if (patch.bookmarks) publish(opened, { bookmarks: patch.bookmarks })
         },
-        () => report('保存阅读位置失败，请检查设备存储空间'),
+        () =>
+          report(
+            t(
+              '保存阅读位置失败，请检查设备存储空间',
+              'Could not save reading position. Check available storage.',
+            ),
+          ),
       ),
     [profile, opened, report, publish],
   )

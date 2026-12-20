@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { t } from '../language/pairs'
 import { upsertWord, type Word } from '../learning/word'
 import {
   type Book,
@@ -37,7 +38,7 @@ export function useLibrary(profile: Preferences['profile'], opened: string) {
   function commit(mutate: (prev: Library) => Library, removeId?: string) {
     void commitLibrary(profile, mutate, removeId ? { kind: 'remove', id: removeId } : undefined)
       .then((library) => setState({ status: 'ready', library }))
-      .catch(() => setError('保存失败，请检查设备存储空间'))
+      .catch(() => setError(t('保存失败，请检查设备存储空间', 'Could not save. Check available storage.')))
   }
   const publish = useCallback((id: string, patch: ReadingPatch) => {
     setState((previous) => {
@@ -97,7 +98,7 @@ export function useLibrary(profile: Preferences['profile'], opened: string) {
     commit((prev) => (prev.books.length ? prev : { ...prev, books: [guideBook(profile)] }))
   }
   const editShelf: ShelfAccess['apply'] = async (change, signal) => {
-    if (state.status !== 'ready') throw new Error('书架尚未就绪')
+    if (state.status !== 'ready') throw new Error(t('书架尚未就绪', 'Library is not ready.'))
     const library = await applyShelfChange(profile, state.library.books, change, signal)
     setState({ status: 'ready', library })
   }

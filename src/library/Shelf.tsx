@@ -2,6 +2,7 @@ import { ChevronDown, Ellipsis, LayoutGrid, Plus, Search, X } from 'lucide-react
 import { useState } from 'react'
 import type { SettingsProps } from '../appearance/Appearance'
 import { courses } from '../language/courses'
+import { t } from '../language/pairs'
 import { classics } from '../samples/classics'
 import { BookActions } from './BookActions'
 import type { Book } from './data'
@@ -42,20 +43,35 @@ export function Shelf({
       <div className="shelf-title">
         {search === null ? (
           <>
-            <h1>书架</h1>
-            <button type="button" className="language" aria-label="切换语言" onClick={switchLanguage}>
+            <h1>{t('书架', 'Library')}</h1>
+            <button
+              type="button"
+              className="language"
+              aria-label={t('切换语言', 'Switch language')}
+              onClick={switchLanguage}
+            >
               {courses[prefs.profile].label}
               <ChevronDown size={15} />
             </button>
-            <button type="button" aria-label="搜索书架" className="icon" onClick={() => setSearch('')}>
+            <button
+              type="button"
+              aria-label={t('搜索书架', 'Search library')}
+              className="icon"
+              onClick={() => setSearch('')}
+            >
               <Search />
             </button>
-            <button type="button" aria-label="书架布局" className="icon" onClick={() => setLayout(true)}>
+            <button
+              type="button"
+              aria-label={t('书架布局', 'Library layout')}
+              className="icon"
+              onClick={() => setLayout(true)}
+            >
               <LayoutGrid />
             </button>
             <button type="button" onClick={() => setImporting(true)} className="primary">
               <Plus size={18} />
-              导入
+              {t('导入', 'Import')}
             </button>
           </>
         ) : (
@@ -63,11 +79,11 @@ export function Shelf({
             <Search size={21} />
             <input
               className="search-books"
-              aria-label="搜索书名或作者"
+              aria-label={t('搜索书名或作者', 'Search title or author')}
               ref={(field) => {
                 field?.focus()
               }}
-              placeholder="搜索书名或作者"
+              placeholder={t('搜索书名或作者', 'Search title or author')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => {
@@ -77,7 +93,7 @@ export function Shelf({
             <button
               type="button"
               data-dismiss-search
-              aria-label="退出搜索"
+              aria-label={t('退出搜索', 'Close search')}
               className="icon"
               onClick={() => setSearch(null)}
             >
@@ -89,12 +105,12 @@ export function Shelf({
       {visible.length === 0 && (
         <div className="empty">
           {books.length || search !== null ? (
-            '没有匹配的书籍'
+            t('没有匹配的书籍', 'No matching books')
           ) : (
             <>
-              <p>导入第一本书，开始阅读</p>
+              <p>{t('导入第一本书，开始阅读', 'Import your first book to start reading')}</p>
               <button type="button" className="mt-2 min-h-11 text-primary" onClick={restoreClassic}>
-                恢复《{classics[prefs.profile].title}》
+                {t(`恢复《${classics[prefs.profile].title}》`, `Restore ${classics[prefs.profile].title}`)}
               </button>
             </>
           )}
@@ -124,7 +140,7 @@ export function Shelf({
             </button>
             <button
               type="button"
-              aria-label={`管理 ${book.title}`}
+              aria-label={t(`管理 ${book.title}`, `Manage ${book.title}`)}
               className="icon volume-more"
               onClick={() => setSelected(book)}
             >

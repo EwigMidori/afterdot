@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Dialog } from '../../components/ui/Dialog'
 import type { BookReference } from '../../engine/references'
+import { t } from '../../language/pairs'
 
 type Preview = { kind: 'text'; text: string } | { kind: 'image'; src: string }
 
 export function ReferenceDialog({ reference, close }: { reference: BookReference; close: () => void }) {
-  const [preview, setPreview] = useState<Preview>({ kind: 'text', text: '正在读取…' })
+  const [preview, setPreview] = useState<Preview>({ kind: 'text', text: t('正在读取…', 'Loading…') })
   const { kind, label } = reference
-  const title = kind === 'plate' ? '插图' : label && label.length < 12 ? `脚注 ${label}` : '脚注'
+  const title =
+    kind === 'plate'
+      ? t('插图', 'Illustration')
+      : label && label.length < 12
+        ? `${t('脚注', 'Footnote')} ${label}`
+        : t('脚注', 'Footnote')
   useEffect(() => {
     let active = true
     let url: string | undefined
@@ -22,7 +28,14 @@ export function ReferenceDialog({ reference, close }: { reference: BookReference
         }
       })
       .catch(() => {
-        if (active) setPreview({ kind: 'text', text: '无法读取这条引用，请检查原书中的链接或文件。' })
+        if (active)
+          setPreview({
+            kind: 'text',
+            text: t(
+              '无法读取这条引用，请检查原书中的链接或文件。',
+              'Couldn’t open this reference. Check the link or file in the book.',
+            ),
+          })
       })
     return () => {
       active = false
@@ -42,8 +55,13 @@ export function ReferenceDialog({ reference, close }: { reference: BookReference
             <img
               className="mx-auto max-w-full"
               src={preview.src}
-              alt={label || '插图'}
-              onError={() => setPreview({ kind: 'text', text: '这张插图无法显示。' })}
+              alt={label || t('插图', 'Illustration')}
+              onError={() =>
+                setPreview({
+                  kind: 'text',
+                  text: t('这张插图无法显示。', 'Couldn’t display this illustration.'),
+                })
+              }
             />
             {label && <figcaption className="mt-3 text-[15px]">{label}</figcaption>}
           </figure>

@@ -1,16 +1,19 @@
 import { useState } from 'react'
+import type { Language } from '../../language/courses'
 import type { Entry } from '../../language/lib/resources'
+import { t } from '../../language/pairs'
 import type { Expression, PendingMeaning } from '../../study/collection'
 import { Capture } from './Capture'
 
 interface Props {
+  language: Language
   expression: Expression
   dictionary: Entry | null | undefined
   loading: boolean
   follow?: PendingMeaning
 }
 
-export function Definition({ expression, dictionary, loading, follow }: Props) {
+export function Definition({ language, expression, dictionary, loading, follow }: Props) {
   const [chosen, choose] = useState('')
   const { term, meaning, lemma, reading } = expression
   const main = chosen || meaning
@@ -18,18 +21,22 @@ export function Definition({ expression, dictionary, loading, follow }: Props) {
   const alternate = lemma && lemma.toLowerCase() !== term.toLowerCase()
   return (
     <>
-      <h2>{term}</h2>
+      <h2 lang={language}>{term}</h2>
       {(alternate || reading) && (
-        <div className="pronunciation">
+        <div lang={language} className="pronunciation">
           {alternate && lemma}
           {alternate && reading ? ' · ' : ''}
           {reading}
         </div>
       )}
-      {main ? <p>{main}</p> : !loading && <p className="no-definition">本地暂无释义</p>}
+      {main ? (
+        <p>{main}</p>
+      ) : (
+        !loading && <p className="no-definition">{t('本地暂无释义', 'No offline definition.')}</p>
+      )}
       {options.length > 0 && (
         <details className="senses">
-          <summary>其他释义</summary>
+          <summary>{t('其他释义', 'Other definitions')}</summary>
           {(chosen && meaning ? [meaning, ...options.filter((s) => s !== meaning)] : options).map((sense) => (
             <button
               type="button"

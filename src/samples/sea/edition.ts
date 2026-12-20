@@ -1,6 +1,8 @@
 import type { Language } from '../../language/courses'
+import { explanationLanguage } from '../../language/pairs'
 import type { SamplePair } from '../translation'
 import { late } from './late'
+import { readings } from './readings'
 import { table } from './table'
 import { wrongSea } from './wrong-sea'
 
@@ -15,6 +17,7 @@ const edition = {
 function publish(language: Language) {
   const { id, title, separator } = edition[language]
   const index = language === 'en' ? 0 : 1
+  const toEnglish = language === 'ja' && explanationLanguage() === 'en'
   const text = paragraphs
     .map((paragraph) => paragraph.map((sentence) => sentence[index]).join(separator))
     .join('\n\n')
@@ -22,9 +25,13 @@ function publish(language: Language) {
     const [english, japanese, zh, ...phrases] = sentence
     return {
       en: language === 'en' ? english : japanese,
-      zh,
+      zh: toEnglish ? english : zh,
       pairs: phrases.map<SamplePair>((phrase) => {
         const [, , target, enLemma, jaLemma, gloss] = phrase
+        if (toEnglish) {
+          const lemma = jaLemma ?? phrase[1]
+          return [phrase[1], phrase[0], lemma, enLemma ?? phrase[0], readings[lemma] ?? lemma]
+        }
         return [phrase[index], target, language === 'en' ? enLemma : jaLemma, gloss]
       }),
     }

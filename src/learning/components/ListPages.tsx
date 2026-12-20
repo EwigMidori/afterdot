@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { t } from '../../language/pairs'
 
 interface Props {
   page: number
@@ -14,7 +15,7 @@ export function ListPages({ page, count, label, move }: Props) {
         <button
           type="button"
           className="icon"
-          aria-label="第一页"
+          aria-label={t('第一页', 'First page')}
           onClick={() => move(0)}
           disabled={page === 0}
         >
@@ -24,7 +25,7 @@ export function ListPages({ page, count, label, move }: Props) {
       <button
         type="button"
         className="icon"
-        aria-label="上一页"
+        aria-label={t('上一页', 'Previous page')}
         disabled={page === 0}
         onClick={() => move(page - 1)}
       >
@@ -36,7 +37,7 @@ export function ListPages({ page, count, label, move }: Props) {
       <button
         type="button"
         className="icon"
-        aria-label="下一页"
+        aria-label={t('下一页', 'Next page')}
         disabled={page >= count - 1}
         onClick={() => move(page + 1)}
       >
@@ -46,7 +47,7 @@ export function ListPages({ page, count, label, move }: Props) {
         <button
           type="button"
           className="icon"
-          aria-label="最后一页"
+          aria-label={t('最后一页', 'Last page')}
           disabled={page >= count - 1}
           onClick={() => move(count - 1)}
         >

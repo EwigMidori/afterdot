@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { themes } from '../appearance/themes'
+import { explanationLanguage, t } from '../language/pairs'
 import { type Preferences, settings } from '../library/data'
 
 export function usePreferences(storage: Storage, doc: Document) {
@@ -24,6 +25,8 @@ export function usePreferences(storage: Storage, doc: Document) {
   }, [scheme, firstRun])
   const theme = prefs?.theme ?? (dark ? 'dark' : 'light')
   useEffect(() => {
+    doc.documentElement.lang = explanationLanguage()
+    doc.title = t('Afterdot · 句末', 'Afterdot')
     doc.documentElement.dataset.theme = theme
     doc.querySelector('meta[name=theme-color]')?.setAttribute('content', themes[theme].background)
   }, [doc, theme])
@@ -31,6 +34,10 @@ export function usePreferences(storage: Storage, doc: Document) {
     const next = settings.parse({ theme, ...prefs, ...patch })
     if (next.profile !== prefs?.profile) storage.removeItem('last')
     storage.setItem('prefs', JSON.stringify(next))
+    if (next.explanationLanguage !== explanationLanguage()) {
+      doc.defaultView?.location.reload()
+      return
+    }
     setPrefs(next)
   }
   return { prefs, change, theme }

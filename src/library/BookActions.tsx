@@ -1,6 +1,7 @@
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Dialog } from '../components/ui/Dialog'
+import { t } from '../language/pairs'
 import type { Book } from './data'
 import { BookDetails } from './details/BookDetails'
 
@@ -14,17 +15,22 @@ export function BookActions({ book, remove, close }: Props) {
   const [confirming, setConfirming] = useState(false)
   return (
     <Dialog
-      title={confirming ? '确认移除书籍？' : '书籍详情'}
+      title={confirming ? t('确认移除书籍？', 'Remove book?') : t('书籍详情', 'Book details')}
       close={close}
       back={confirming ? () => setConfirming(false) : close}
     >
       {confirming ? (
         <>
           <h3 className="book-name">{book.title}</h3>
-          <p>进度和书签将一并移除，词库和复习记录保留。</p>
+          <p>
+            {t(
+              '进度和书签将一并移除，词库和复习记录保留。',
+              'Progress and bookmarks will be removed. Your vocabulary and review history will stay.',
+            )}
+          </p>
           <div className="actions">
             <button type="button" className="secondary" onClick={() => setConfirming(false)}>
-              取消
+              {t('取消', 'Cancel')}
             </button>
             <button
               type="button"
@@ -34,7 +40,7 @@ export function BookActions({ book, remove, close }: Props) {
                 close()
               }}
             >
-              确认移除
+              {t('确认移除', 'Remove')}
             </button>
           </div>
         </>
@@ -44,7 +50,7 @@ export function BookActions({ book, remove, close }: Props) {
           <div className="actions">
             <button type="button" className="danger" onClick={() => setConfirming(true)}>
               <Trash2 size={17} />
-              移除书籍
+              {t('移除书籍', 'Remove book')}
             </button>
           </div>
         </>

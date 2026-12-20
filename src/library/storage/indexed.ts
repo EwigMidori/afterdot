@@ -1,5 +1,6 @@
 import { type DBSchema, type IDBPTransaction, openDB } from 'idb'
 import { type Language, languages } from '../../language/courses'
+import { t } from '../../language/pairs'
 import {
   type Book,
   bookmarksSchema,
@@ -28,9 +29,29 @@ const stores: Store[] = ['shelves', 'study', 'files', 'positions', 'bookmarks']
 type Transaction = IDBPTransaction<BrowserDatabase, Store[], 'readwrite'>
 
 function connect() {
-  return openDB<BrowserDatabase>('afterdot-library', 1, {
-    upgrade(store) {
-      for (const name of stores) store.createObjectStore(name)
+  return openDB<BrowserDatabase>('afterdot-library', 2, {
+    upgrade(store, previous, _version, tx) {
+      if (previous === 0) {
+        for (const name of stores) store.createObjectStore(name)
+        return
+      }
+      // Keep files and reading data in place. Upgrade both profiles atomically.
+      const study = tx.objectStore('study')
+      const updates = languages.options.map(async (language) => {
+        const saved = await study.get(language)
+        if (!saved) return
+        try {
+          for (const word of saved.words) word.explanationLanguage ??= 'zh-Hans'
+          return study.put(saved, language)
+        } catch (error) {
+          // Request failures already abort the transaction. A synchronous
+          // failure while preparing the next record needs an explicit abort.
+          tx.abort()
+          throw error
+        }
+      })
+      // openDB reports the abort. Settle the other pending requests as well.
+      void Promise.allSettled([tx.done, ...updates])
     },
   })
 }
@@ -48,7 +69,10 @@ async function transaction<T>(action: (tx: Transaction) => Promise<T>, scope = s
         tx.abort()
       } catch (abort) {
         if (!(abort instanceof DOMException && abort.name === 'InvalidStateError'))
-          throw new AggregateError([error, abort], '无法回滚书架更改')
+          throw new AggregateError(
+            [error, abort],
+            t('无法回滚书架更改', 'Could not undo the library changes.'),
+          )
       } finally {
         await Promise.allSettled([tx.done])
       }
@@ -124,7 +148,7 @@ export function updateBrowserReading(profile: Language, id: string, patch: Readi
       }
       if (patch.bookmarks !== undefined) {
         const store = tx.objectStore('bookmarks')
-        if (!(await store.getKey(key))) throw new Error('书籍不存在')
+        if (!(await store.getKey(key))) throw new Error(t('书籍不存在', 'The book was not found.'))
         await store.put(bookmarksSchema.parse(patch.bookmarks), key)
       }
     },
@@ -153,7 +177,7 @@ export function replaceBrowserLibraries(libraries: Record<Language, Library>, fi
       for (const book of library.books) {
         if (book.sample) continue
         const data = files.get(book.id)
-        if (!data) throw new Error('无法找到原书')
+        if (!data) throw new Error(t('无法找到原书', 'Could not find the original book.'))
         await tx.objectStore('files').add(data, [profile, book.id])
       }
       await persist(tx, profile, library)
@@ -165,7 +189,8 @@ export async function browserFile(book: Book) {
   const db = await connect()
   try {
     const file = await db.get('files', [book.profile, book.id])
-    if (!(file instanceof Blob)) throw new Error('书籍文件缺失，请重新导入')
+    if (!(file instanceof Blob))
+      throw new Error(t('书籍文件缺失，请重新导入', 'The book file is missing. Import it again.'))
     return file
   } finally {
     db.close()

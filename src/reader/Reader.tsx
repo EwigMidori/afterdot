@@ -3,6 +3,7 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 import { Appearance, type SettingsProps } from '../appearance/Appearance'
 import { type Typography, typographyFor, typographyPatch } from '../appearance/typography'
 import { currentBookmark } from '../engine/bookmark'
+import { t } from '../language/pairs'
 import type { Book, ReadingPatch } from '../library/data'
 import { Annotation } from './Annotation'
 import { Controls, type ReaderPanel } from './components/Controls'
@@ -74,18 +75,28 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
         </Suspense>
       )}
       <div className="reading-area" style={reader.edgeStyle} data-dock={dock} data-flow={prefs.flow}>
-        <button type="button" className="reveal-tools" aria-label="显示阅读菜单" onClick={blank} />
+        <button
+          type="button"
+          className="reveal-tools"
+          aria-label={t('显示阅读菜单', 'Show reading menu')}
+          onClick={blank}
+        />
         <div className="book-surface" ref={container} />
-        <button type="button" className="reveal-tools bottom-edge" aria-label="阅读选项" onClick={blank} />
+        <button
+          type="button"
+          className="reveal-tools bottom-edge"
+          aria-label={t('阅读选项', 'Reading options')}
+          onClick={blank}
+        />
         {error && (
           <div className="reader-error" role="alert">
             {error}
             <button type="button" className="secondary" onClick={() => (session ? setError('') : leave())}>
-              {session ? '关闭' : '返回书架'}
+              {session ? t('关闭', 'Close') : t('返回书架', 'Back to library')}
             </button>
           </div>
         )}
-        {!error && !session && <div className="reader-error">正在打开…</div>}
+        {!error && !session && <div className="reader-error">{t('正在打开…', 'Opening…')}</div>}
         <LazyMotion features={domAnimation}>
           <AnimatePresence>
             {lookup?.kind === 'selection' || extension ? (

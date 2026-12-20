@@ -28,6 +28,10 @@ xcrun simctl launch booted app.slreader.reader
 
 在 Xcode 的 Accounts 中登录 Apple 账号，确认开发团队和设备授权。默认 Bundle ID 为 `app.slreader.reader`。如果团队需要使用自己的标识，先设置 `AFTERDOT_IOS_IDENTIFIER`，后续升级沿用同一个值。Tauri 会查找签名团队，有多个团队时可通过 [APPLE_DEVELOPMENT_TEAM](https://v2.tauri.app/reference/config/#developmentteam) 指定 10 位 Team ID。
 
+签名前，在同一开发团队中为主应用和分享扩展注册两个 App ID，并按 [Apple 的 App Groups 配置说明](https://developer.apple.com/documentation/xcode/configuring-app-groups) 将两者关联到同一个组。以默认标识为例，主应用为 `app.slreader.reader`，扩展为 `app.slreader.reader.share`，组为 `group.app.slreader.reader.share`。使用自定义标识时，将这三处的 `app.slreader.reader` 都换成自己的值。手动签名还要为这两个目标分别更新描述文件。
+
+`node tools/ios/build.mjs` 在 Tauri 初始化后用 XcodeGen 将 `ShareBooks.appex` 嵌入主应用，并写入两份 App Group 权限。仅执行 `tauri ios init` 会生成基础宿主工程。应用从系统“打开方式”接收文件副本，分享扩展则将文件写入组内的 `shared-books` 目录，由主应用下次打开或回到前台时读取。
+
 ```bash
 # 仅在需要时设置为团队实际使用的值
 # export APPLE_DEVELOPMENT_TEAM=ABCDEFGHIJ
@@ -40,7 +44,10 @@ node tools/ios/build.mjs device
 
 ## 验收
 
+- 在“文件”里同时分享两本书到句末，点“完成”，再打开句末。确认文件名和目标档案，导入后核对书架。再次分享同一本书时，已有进度应保留。再试一次从“打开方式”打开单本书。支持 TXT、EPUB、MOBI 和 AZW3，最多待收 10 本，每本最多 32 MiB。
+- 在 Mac 上执行 `npm test -- tools/ios/share.test.mjs` 检查工程配置。运行 `swiftc src-tauri/ios-share/Sources/BookInbox.swift tools/ios/BookInboxTests.swift -o /tmp/afterdot-inbox-tests && /tmp/afterdot-inbox-tests` 检查重名文件、符号链接、容量限制和临时文件清理。
+
 - 任意装好 Node 与 Rust 的电脑上，`node tools/ios/build.mjs check` 校验三个 iOS target 的锁文件依赖解析、图标和权限说明，安装 npm 依赖后 `npm test -- tools/ios/project.test.mjs` 检查构建参数和图标复制。完整编译、签名和运行在 Mac 上完成。
 - 首次启动分别用英、日档案打开内置原著。试读含插图和脚注的 EPUB，切换字体、调整字号、点词、翻页后重启，核对当前位置和书签。
-- 真机首次使用局域网功能时按系统提示允许访问，配置见 [Apple 本地网络说明](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)。让手机保持前台，同时从同一 Wi-Fi 的电脑打开传书地址。
+- 真机上选择“导入”→“Wi-Fi 传书”，检查面板是否显示私网地址和六位接收码。根据 [Apple 本地网络说明](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)，监听和接收 TCP 连接可以直接工作，系统可能跳过权限弹窗。让手机保持前台，在同一 Wi-Fi 的电脑上打开完整地址，用接收码上传一本测试书并核对书架。分别测试开启 VPN、使用无外网 Wi-Fi、只开蜂窝数据三种状态，最后一种应提示连接 Wi-Fi。打包脚本会检查最终应用中的局域网说明、文件关联和分享扩展，导出 IPA 时还会核对两个目标签名中的 App Group。
 - 在「文件」里导入图书和字体，退出后复查。将备份保存到「我的 iPhone」和 iCloud Drive，核对 ZIP 大小与内容，在空白测试档案中验证还原。

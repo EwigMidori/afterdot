@@ -1,14 +1,17 @@
 import { Check, Plus } from 'lucide-react'
 import { useState } from 'react'
+import type { Language } from '../../language/courses'
+import { t } from '../../language/pairs'
 import type { Expression, PendingMeaning } from '../../study/collection'
 import { useReadingStudy } from '../../study/ReadingStudy'
 
 interface Props {
   expression: Expression
+  language?: Language
   slot?: number
   follow?: PendingMeaning
 }
-export function Capture({ expression, slot, follow }: Props) {
+export function Capture({ expression, slot, follow, language }: Props) {
   const { collection } = useReadingStudy()
   const [progress, setProgress] = useState<'idle' | 'saving' | 'failed'>('idle')
   const state = collection.status(expression)
@@ -26,29 +29,34 @@ export function Capture({ expression, slot, follow }: Props) {
     }
   }
   const label = saved
-    ? '已收藏'
+    ? t('已收藏', 'Saved')
     : state === 'another'
-      ? '追加例句'
+      ? t('追加例句', 'Add example')
       : expression.meaning || follow
-        ? '加入生词'
-        : '存入待补全'
+        ? t('加入生词', 'Save word')
+        : t('存入待补全', 'Save for later')
   return (
     <>
       <button
         type="button"
         className={slot === undefined ? 'collect' : `expression-chip match-${slot}`}
-        aria-label={(saved ? '已收藏 ' : '收藏 ') + title}
+        aria-label={(saved ? t('已收藏 ', 'Saved ') : t('收藏 ', 'Save ')) + title}
         title={label}
         data-saved={saved}
         disabled={saved || progress === 'saving'}
         onClick={() => void collect()}
       >
-        <span>{slot === undefined ? label : title}</span>
+        <span lang={language}>
+          {slot === undefined ? label : title}
+          {language === 'ja' && expression.reading && expression.reading !== title && (
+            <small>{expression.reading}</small>
+          )}
+        </span>
         <Icon size={slot === undefined ? 18 : 15} strokeWidth={2} />
       </button>
       {progress === 'failed' && (
         <small role="alert" className="text-destructive">
-          保存失败，请重试
+          {t('保存失败，请重试', 'Couldn’t save. Try again.')}
         </small>
       )}
     </>

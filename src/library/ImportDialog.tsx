@@ -3,6 +3,7 @@ import { FileUp, Wifi } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Dialog } from '../components/ui/Dialog'
 import { bookFileAccept, formatLabels } from '../engine/formats'
+import { t } from '../language/pairs'
 import { WifiTransfer } from '../wifi/WifiTransfer'
 import type { ShelfAccess } from './shelfEdit'
 
@@ -30,14 +31,17 @@ export function ImportDialog({ add, close, shelf }: ImportProps) {
     } catch (error) {
       setState({
         status: 'failed',
-        message: error instanceof Error ? error.message : '导入失败，请检查设备空间',
+        message:
+          error instanceof Error
+            ? error.message
+            : t('导入失败，请检查设备空间', 'Import failed. Check available storage.'),
       })
     }
   }
   if (wireless) return <WifiTransfer close={() => setWireless(false)} shelf={shelf} />
   return (
     <Dialog
-      title="导入书籍"
+      title={t('导入书籍', 'Import book')}
       close={() => {
         if (!busy) close()
       }}
@@ -45,7 +49,7 @@ export function ImportDialog({ add, close, shelf }: ImportProps) {
       <input
         hidden
         ref={input}
-        aria-label="选择文件"
+        aria-label={t('选择文件', 'Choose file')}
         type="file"
         accept={native ? `${bookFileAccept},application/octet-stream` : bookFileAccept}
         onChange={(e) => {
@@ -57,18 +61,18 @@ export function ImportDialog({ add, close, shelf }: ImportProps) {
       <button type="button" className="file-action" disabled={busy} onClick={() => input.current?.click()}>
         <FileUp size={21} />
         <span>
-          从设备选择 <small>{formatLabels.join(' / ')}</small>
+          {t('从设备选择', 'Choose from device')} <small>{formatLabels.join(' / ')}</small>
         </span>
       </button>
       {native && (
         <button type="button" className="file-action mt-2" disabled={busy} onClick={() => setWireless(true)}>
           <Wifi size={21} />
-          Wi-Fi 传书
+          {t('Wi-Fi 传书', 'Wi-Fi transfer')}
         </button>
       )}
       {busy && (
         <p role="status" className="mt-3">
-          正在读取书籍…
+          {t('正在读取书籍…', 'Reading book…')}
         </p>
       )}
       {state.status === 'failed' && (
@@ -88,21 +92,21 @@ export function ImportDialog({ add, close, shelf }: ImportProps) {
             )
         }}
       >
-        <label htmlFor="text-content">粘贴文本</label>
+        <label htmlFor="text-content">{t('粘贴文本', 'Paste text')}</label>
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          aria-label="标题"
-          placeholder="标题（可选）"
+          aria-label={t('标题', 'Title')}
+          placeholder={t('标题（可选）', 'Title (optional)')}
         />
         <textarea
           id="text-content"
-          placeholder="在此粘贴正文"
+          placeholder={t('在此粘贴正文', 'Paste text here')}
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
         <button type="submit" className="primary" disabled={!body.trim() || busy}>
-          导入并阅读
+          {t('导入并阅读', 'Import and read')}
         </button>
       </form>
     </Dialog>

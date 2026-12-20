@@ -1,13 +1,29 @@
 import type { ReactNode } from 'react'
+import type { Language } from '../../language/courses'
+import { explanationLanguage, t } from '../../language/pairs'
 import type { StudyPair } from '../../study/records'
 import { Capture } from './Capture'
 import './bilingual.css'
 
 interface Props {
+  language: Language
   source: string
   translation: string
   pairs: StudyPair[]
   bookTitle: string
+}
+
+// In English, "sea" in "seaside" is not a second occurrence of the word "sea".
+function uniqueStart(text: string, fragment: string, wholeWords: boolean) {
+  if (!fragment) return -1
+  let start = -1
+  for (let i = text.indexOf(fragment); i >= 0; i = text.indexOf(fragment, i + 1)) {
+    if (wholeWords && (/\w/u.test(text.charAt(i - 1)) || /\w/u.test(text.charAt(i + fragment.length))))
+      continue
+    if (start >= 0) return -1
+    start = i
+  }
+  return start
 }
 
 function AlignedText({
@@ -22,8 +38,8 @@ function AlignedText({
   const ranges = pairs
     .flatMap((pair, slot) => {
       const fragment = pair[field]
-      const start = text.indexOf(fragment)
-      if (!fragment || start < 0 || start !== text.lastIndexOf(fragment)) return []
+      const start = uniqueStart(text, fragment, field === 'target' && explanationLanguage() === 'en')
+      if (start < 0) return []
       return [{ start, slot, fragment }]
     })
     .sort((a, b) => a.start - b.start || b.fragment.length - a.fragment.length)
@@ -47,9 +63,9 @@ function AlignedText({
   )
 }
 
-export function Bilingual({ source, translation, pairs, bookTitle }: Props) {
+export function Bilingual({ language, source, translation, pairs, bookTitle }: Props) {
   const original = (
-    <blockquote>
+    <blockquote lang={language}>
       <AlignedText text={source} field="source" pairs={pairs} />
     </blockquote>
   )
@@ -57,7 +73,7 @@ export function Bilingual({ source, translation, pairs, bookTitle }: Props) {
     <div className="bilingual">
       {source.length > 360 ? (
         <details>
-          <summary>查看原文</summary>
+          <summary>{t('查看原文', 'Show original')}</summary>
           {original}
         </details>
       ) : (
@@ -74,6 +90,7 @@ export function Bilingual({ source, translation, pairs, bookTitle }: Props) {
             <Capture
               key={pair.source + pair.target}
               slot={slot}
+              language={language}
               expression={{
                 term: pair.source,
                 meaning: pair.gloss,

@@ -1,12 +1,14 @@
 # Afterdot · 句末
 
-Afterdot 是面向英语、日语原著的自由开源离线阅读器。0.3.0 提供本地阅读、词典和语境复习，无需注册或登录。
+Afterdot 是面向英语、日语原著的自由开源离线阅读器。0.4.0 处于开发验收阶段，提供本地阅读、词典、语境复习、统一语言选择与系统分享导书，无需注册或登录。
 
+- 统一选择界面及解释语言 X（`zh-Hans`、`en`）和目标语言 Y（`en`、`ja`），当前开放 `zh-Hans → en`、`zh-Hans → ja`、`en → ja`。
 - 导入 EPUB、TXT、无 DRM 的可重排 MOBI 和 AZW3，支持分页、滚动、目录、书签、书内链接和脚注。
+- 原生端支持从系统分享接收书籍（单次最多 10 本，每本上限 32 MiB，确认后导入当前语言书架）。
 - 点击查阅离线词典，长按选文，把词语和原句加入词库，按间隔重复计划复习。
 - 按语言或书籍设置排版，切换字体、字号、行距和纸色。
-- 使用本地 ZIP 备份和恢复。在可信局域网通过 Wi-Fi 传书。
-- 内置英日学习样书和词典，可以断网使用。
+- 使用本地 ZIP 备份和恢复（v2 格式，兼容导入 v1 ZIP 并自动为旧数据补齐 `zh-Hans` 解释语言）。在可信局域网通过 Wi-Fi 传书。
+- 内置英日学习样书和英汉、日汉、日英离线词典，可以断网使用；详情见 [语言支持、备份升级与系统分享](docs/language-support.md)。
 
 ## 构建与开发
 
@@ -43,7 +45,7 @@ npm run e2e -- --workers=2
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 ```
 
-内置词典数据随仓库分发，可直接构建。词典重建工具见 [贡献指南](CONTRIBUTING.md)。阅读器架构见 [本地阅读与存储](docs/slreader-mvp.md)。
+仓库已随附英汉、日汉、日英离线词典分片（`public/dicts/en`、`public/dicts/ja`、`public/dicts/ja-en`），可直接构建。日英词典由 `node tools/lexicon/build-ja-en.mjs` 生成，来源、许可与重建步骤见 [语言支持、备份升级与系统分享](docs/language-support.md) 与 [日英词典许可](public/dicts/ja-en/LICENSE.txt)。其他词典重建工具见 [贡献指南](CONTRIBUTING.md)。阅读器架构见 [本地阅读与存储](docs/slreader-mvp.md)。
 
 ## 许可
 

@@ -4,6 +4,8 @@ import { Dialog } from '../components/ui/Dialog'
 import { FamiliarList, type FamiliarProps } from './components/FamiliarList'
 import { LevelChoices } from './components/LevelChoices'
 
+import { t } from './pairs'
+
 export function LearningSettings({
   prefs,
   change,
@@ -16,11 +18,14 @@ export function LearningSettings({
   const update = (patch: Partial<typeof selected>) =>
     change({ study: { ...study, [profile]: { ...selected, ...patch } } })
   return (
-    <Dialog title="学习水平" close={close}>
+    <Dialog title={t('学习水平', 'Study level')} close={close}>
       <LevelChoices profile={profile} value={selected.level} choose={(level) => update({ level })} />
       <ChoiceSwitch
-        label="自动转为熟词"
-        detail="成功复习至少 5 次，且记忆稳定性达到 90 天时转为熟词"
+        label={t('自动转为熟词', 'Mark words as known automatically')}
+        detail={t(
+          '成功复习至少 5 次，且记忆稳定性达到 90 天时转为熟词',
+          'After at least 5 successful reviews and a memory stability of 90 days.',
+        )}
         checked={selected.automatic}
         toggle={(automatic) => update({ automatic })}
       />

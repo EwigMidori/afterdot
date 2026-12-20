@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronDown } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Language } from '../../language/courses'
+import { explanationLanguage, t } from '../../language/pairs'
 import { GrammarGuide } from './GrammarGuide'
 import './grammar.css'
 
@@ -12,7 +13,7 @@ interface Props {
 export function Grammar({ source, language }: Props) {
   const [show, toggle] = useState(false)
   const local = useQuery({
-    queryKey: ['grammar', 'sample', source],
+    queryKey: ['grammar', 'sample', explanationLanguage(), source],
     queryFn: async () => (await import('../lib/localGrammar')).localGrammar(source),
     staleTime: Infinity,
     networkMode: 'always',
@@ -21,14 +22,14 @@ export function Grammar({ source, language }: Props) {
   if (local.error)
     return (
       <button type="button" className="text-primary" onClick={() => void local.refetch()}>
-        重新加载本地语法
+        {t('重新加载本地语法', 'Reload offline grammar notes')}
       </button>
     )
   if (!local.data) return null
   return (
     <section className="grammar">
       <button type="button" aria-expanded={show} onClick={() => toggle(!show)}>
-        语法解析
+        {t('语法解析', 'Grammar')}
         <ChevronDown size={16} />
       </button>
       {show && <GrammarAnswer source={source} language={language} explanation={local.data} />}

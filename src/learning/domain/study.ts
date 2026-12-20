@@ -1,10 +1,12 @@
+import { t } from '../../language/pairs'
 import type { Word } from '../schema'
 import { type Grade, grades, type MemoryState, type Scheduler } from './scheduler'
 
 type Capture = Pick<
   Word,
   'id' | 'term' | 'sentence' | 'bookTitle' | 'meaning' | 'translation' | 'lemma' | 'reading'
->
+> &
+  Partial<Pick<Word, 'explanationLanguage'>>
 const mastery = { minimumSuccesses: 5, stabilityDays: 90 } as const
 
 export function reviewTime(word: Word) {
@@ -33,7 +35,8 @@ export function reviewQueue(words: readonly Word[], now: number, preferred?: str
 }
 
 function dueMemory(word: Word, now: number) {
-  if (!word.memory || reviewTime(word) > now || word.status !== 'learning') throw new Error('词条尚未到期')
+  if (!word.memory || reviewTime(word) > now || word.status !== 'learning')
+    throw new Error(t('词条尚未到期', 'This word is not due yet.'))
   return word.memory
 }
 
@@ -45,12 +48,17 @@ function meetsMastery(grade: Grade, memory: MemoryState) {
   )
 }
 
-export function createStudy(scheduler: Scheduler, clock: () => number) {
+export function createStudy(
+  scheduler: Scheduler,
+  clock: () => number,
+  language: Word['explanationLanguage'] = 'zh-Hans',
+) {
   function newWord(data: Capture, now = clock()): Word {
     const meaning = data.meaning.trim()
     const { id, term, lemma, reading, bookTitle, sentence, translation } = data
     const word = {
       id,
+      explanationLanguage: data.explanationLanguage ?? language,
       term: term.trim(),
       lemma,
       reading,
@@ -67,13 +75,18 @@ export function createStudy(scheduler: Scheduler, clock: () => number) {
 
   function defineWord(word: Word, definition: string, now = clock()): Word {
     const meaning = definition.trim()
-    if (!meaning) throw new Error('请输入释义')
+    if (!meaning) throw new Error(t('请输入释义', 'Enter a definition.'))
     if (word.status === 'known') return { ...word, meaning }
     return { ...word, meaning, status: 'learning', memory: word.memory ?? scheduler.create(new Date(now)) }
   }
 
   function completePending(source: Word, answer: Word, now = clock()): Word & { requirePending: true } {
-    if (source.status !== 'pending' || !answer.meaning.trim()) throw new Error('该词条缺少可用的语境释义')
+    if (
+      source.status !== 'pending' ||
+      source.explanationLanguage !== answer.explanationLanguage ||
+      !answer.meaning.trim()
+    )
+      throw new Error(t('该词条缺少可用的语境释义', 'No matching definition in context is available.'))
     const next = defineWord(
       {
         ...source,

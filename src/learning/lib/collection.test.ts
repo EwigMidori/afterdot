@@ -22,6 +22,30 @@ const second = {
   translation: '他经营一家商店。',
 }
 
+it('旧词条默认中文，同一语境和 ID 的英文卡独立评分、删除并保留旧进度', () => {
+  const source = { ...first, term: '読む', sentence: '本を読む。', meaning: 'read' }
+  const old = rate(newWord(source, now), 'good', now)
+  const legacy = wordSchema.parse({ ...old, explanationLanguage: undefined })
+  expect(legacy).toEqual(old)
+  expect(legacy.explanationLanguage).toBe('zh-Hans')
+  const english = newWord({ ...source, explanationLanguage: 'en' }, now)
+  expect(findCollection([legacy], english)).toBeUndefined()
+  const saved = upsertWord([legacy], english)
+  expect(saved).toHaveLength(2)
+  expect(saved[0].id).not.toBe(legacy.id)
+  const reviewed = upsertWord(saved, rate(saved[0], 'hard', now))
+  expect(reviewed[0].history?.map((entry) => entry.grade)).toEqual(['hard'])
+  expect(reviewed.filter((word) => word.id !== saved[0].id)).toEqual([legacy])
+})
+
+it('跨语言的在途补全无法写入相同 ID 的新卡', () => {
+  const pending = newWord({ ...first, meaning: '' }, now)
+  const next = newWord({ ...first, explanationLanguage: 'en', meaning: '' }, now)
+  const response = completePending(pending, newWord(first), now)
+  expect(upsertWord([next], response)).toEqual([next])
+  expect(() => completePending(next, response, now)).toThrow()
+})
+
 it('跨书归并相同义项，重复收藏幂等，保留旧卡原书语境与进度', () => {
   const reviewed = rate(newWord(first, now), 'good', now)
   expect(findCollection([reviewed], second)).toEqual({ word: reviewed, sameContext: false })

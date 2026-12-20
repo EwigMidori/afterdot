@@ -15,6 +15,44 @@ const now = Date.UTC(2026, 11, 19)
 const expanded = { ...source, id: 'book-2', meaning: '经营、开办（店铺、企业）' }
 const saved = rate(newWord(source, now), 'good', now)
 
+it('日英词条只合并同一首义，分开保存不同词性、限定词和独立义项', () => {
+  const entry = newWord(
+    {
+      ...source,
+      term: '読む',
+      lemma: '読む',
+      sentence: '本を読む。',
+      translation: 'I read a book.',
+      explanationLanguage: 'en',
+      meaning: 'v. read (a book)',
+    },
+    now,
+  )
+  const lookup = collectionLookup([entry])
+  for (const meaning of ['READ.', 'read; peruse', 'read, study', 'v. read (a book)']) {
+    expect(lookup({ ...entry, meaning })?.sameContext).toBe(true)
+  }
+  for (const meaning of ['read aloud', 'n. read', 'read (the room)', 'peruse, read', 'predict']) {
+    expect(lookup({ ...entry, meaning })).toBeUndefined()
+  }
+  const second = newWord(
+    {
+      ...entry,
+      id: '2',
+      meaning: 'read; peruse',
+      sentence: '雑誌を読む。',
+      translation: 'I read a magazine.',
+    },
+    now,
+  )
+  const merged = upsertWord([entry], second)
+  expect(merged).toHaveLength(1)
+  expect(merged[0].contexts?.[0]?.translation).toBe(second.translation)
+  const other = newWord({ ...entry, id: '3', meaning: 'predict' }, now)
+  const reviewed = upsertWord(upsertWord(merged, other), rate(other, 'good', now))
+  expect(reviewed.map((word) => word.memory?.repetitions)).toEqual([1, 0])
+})
+
 it('单词与句译使用同一主释义时显示已收藏，保留手动选定的释义和复习进度', () => {
   for (const meaning of [
     '经营、开办（店铺、企业）',

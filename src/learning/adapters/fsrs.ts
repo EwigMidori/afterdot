@@ -1,5 +1,6 @@
 import { type Card, createEmptyCard, type Grade as FsrsGrade, fsrs, Rating, State } from 'ts-fsrs'
 import { z } from 'zod'
+import { t } from '../../language/pairs'
 import { type Grade, type MemoryState, type Scheduler, type Stage, stages } from '../domain/scheduler'
 import { timestamp } from '../lib/timestamp'
 
@@ -32,7 +33,7 @@ export const storedMemory = z
       (state.repetitions === 0
         ? state.status === 'new' && !state.engine.lastReview
         : Boolean(state.engine.lastReview)),
-    '复习次数或调度记录异常',
+    t('复习次数或调度记录异常', 'Invalid review count or schedule'),
   )
   .transform((state): MemoryState => state)
 

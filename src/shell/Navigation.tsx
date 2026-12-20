@@ -1,4 +1,5 @@
 import { domAnimation, LazyMotion, m, useReducedMotion } from 'motion/react'
+import { t } from '../language/pairs'
 import { type Destination, destinations } from './destinations'
 import './navigation.css'
 
@@ -11,14 +12,16 @@ export function Navigation({ active, due, select }: Props) {
   const quiet = useReducedMotion()
   return (
     <LazyMotion features={domAnimation}>
-      <nav aria-label="主导航" className="dock">
+      <nav aria-label={t('主导航', 'Main navigation')} className="dock">
         {destinations.map(([id, label, Icon]) => (
           <button
             key={id}
             type="button"
             aria-label={label}
             title={label}
-            aria-description={id === 'review' && due > 0 ? `${due} 项待复习` : undefined}
+            aria-description={
+              id === 'review' && due > 0 ? t(`${due} 项待复习`, `${due} due for review`) : undefined
+            }
             aria-current={id === active ? 'page' : undefined}
             onClick={() => select(id)}
           >

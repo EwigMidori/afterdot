@@ -1,3 +1,4 @@
+import { t } from '../language/pairs'
 import { type SliderActions, TypeSlider } from './TypeSlider'
 import type { Typography } from './typography'
 
@@ -14,7 +15,7 @@ export function Paragraph({ style, reset, ...actions }: Props) {
         <TypeSlider kind="vertical" value={style.vertical} {...actions} />
       </div>
       <div className="type-row">
-        <span>缩进</span>
+        <span>{t('缩进', 'Indent')}</span>
         {(['original', 0, 1, 2] as const).map((indent) => (
           <button
             type="button"
@@ -22,12 +23,16 @@ export function Paragraph({ style, reset, ...actions }: Props) {
             aria-pressed={style.indent === indent}
             onClick={() => actions.apply({ indent })}
           >
-            {indent === 'original' ? '原书' : indent ? `${indent} 字` : '无'}
+            {indent === 'original'
+              ? t('原书', 'Original')
+              : indent
+                ? t(`${indent} 字`, `${indent} em`)
+                : t('无', 'None')}
           </button>
         ))}
       </div>
       <div className="type-row">
-        <span>对齐</span>
+        <span>{t('对齐', 'Align')}</span>
         {(['original', 'start', 'justify'] as const).map((align, i) => (
           <button
             type="button"
@@ -35,12 +40,12 @@ export function Paragraph({ style, reset, ...actions }: Props) {
             aria-pressed={style.align === align}
             onClick={() => actions.apply({ align })}
           >
-            {['原书', '左对齐', '两端'][i]}
+            {[t('原书', 'Original'), t('左对齐', 'Left'), t('两端', 'Justify')][i]}
           </button>
         ))}
       </div>
       <button className="type-reset" type="button" onClick={reset}>
-        恢复默认排版
+        {t('恢复默认排版', 'Reset layout')}
       </button>
     </div>
   )

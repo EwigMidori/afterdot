@@ -1,5 +1,6 @@
 {
   "bundle": {
+    "fileAssociations": [],
     "iOS": {
       "minimumSystemVersion": "17.0"
     }

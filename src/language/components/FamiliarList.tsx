@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import type { Language } from '../courses'
 import { ListError, mergeFamiliar, readFamiliarFile } from '../lib/familiar'
 import { languageLevels } from '../lib/resources'
+import { t } from '../pairs'
 import './familiar-list.css'
 
 export interface FamiliarProps {
@@ -22,14 +23,22 @@ export function FamiliarList({ profile, familiar, saveFamiliar }: FamiliarProps 
     mutationFn: async (op: Action) => {
       if (op.kind === 'clear') {
         await saveFamiliar([])
-        return '已清空导入的熟词'
+        return t('已清空导入的熟词', 'Imported words cleared.')
       }
       const content = typeof op.source === 'string' ? op.source : await readFamiliarFile(op.source)
       const levels = await client.ensureQueryData(languageLevels(profile))
       const { entries, added, skipped } = await mergeFamiliar(content, profile, levels, familiar)
       if (added > 0) await saveFamiliar(entries)
-      const count = added > 0 ? `新增 ${added} 个熟词` : '这些词已在熟词表中'
-      return skipped > 0 ? `${count}，已跳过 ${skipped} 个无效词条` : count
+      const count =
+        added > 0
+          ? t(`新增 ${added} 个熟词`, `Added ${added} ${added === 1 ? 'word' : 'words'}`)
+          : t('这些词已在熟词表中', 'All words were already on your list')
+      return skipped > 0
+        ? t(
+            `${count}，已跳过 ${skipped} 个无效词条`,
+            `${count}. Skipped ${skipped} invalid ${skipped === 1 ? 'entry' : 'entries'}.`,
+          )
+        : count
     },
     onSuccess: () => {
       setStep('idle')
@@ -41,25 +50,32 @@ export function FamiliarList({ profile, familiar, saveFamiliar }: FamiliarProps 
     setStep(next)
   }
   return (
-    <section className="familiar-list" aria-label="熟词表">
+    <section className="familiar-list" aria-label={t('熟词表', 'Known words')}>
       <div className="flex items-center gap-3">
-        <span className="mr-auto">熟词表 · {familiar.length}</span>
+        <span className="mr-auto">
+          {t('熟词表', 'Known words')} · {familiar.length}
+        </span>
         {step === 'idle' && (
           <>
             {familiar.length > 0 && (
               <button type="button" className="text-destructive" onClick={() => choose('confirm')}>
-                清空
+                {t('清空', 'Clear')}
               </button>
             )}
             <button type="button" className="secondary" onClick={() => choose('paste')}>
-              导入熟词
+              {t('导入熟词', 'Import list')}
             </button>
           </>
         )}
       </div>
       {step === 'confirm' && (
         <>
-          <p>确认清空导入的 {familiar.length} 个熟词？收藏和复习记录会保留。</p>
+          <p>
+            {t(
+              `确认清空导入的 ${familiar.length} 个熟词？收藏和复习记录会保留。`,
+              `Clear the imported list (${familiar.length})? Your saved words and review history will stay.`,
+            )}
+          </p>
           <div className="actions">
             <button
               type="button"
@@ -68,7 +84,7 @@ export function FamiliarList({ profile, familiar, saveFamiliar }: FamiliarProps 
               disabled={action.isPending}
               onClick={() => choose('idle')}
             >
-              取消
+              {t('取消', 'Cancel')}
             </button>
             <button
               type="button"
@@ -76,7 +92,7 @@ export function FamiliarList({ profile, familiar, saveFamiliar }: FamiliarProps 
               disabled={action.isPending}
               onClick={() => action.mutate({ kind: 'clear' })}
             >
-              确认清空
+              {t('确认清空', 'Clear list')}
             </button>
           </div>
         </>
@@ -84,8 +100,8 @@ export function FamiliarList({ profile, familiar, saveFamiliar }: FamiliarProps 
       {step === 'paste' && (
         <>
           <textarea
-            aria-label="粘贴熟词"
-            placeholder="每行一个单词或短语"
+            aria-label={t('粘贴熟词', 'Paste known words')}
+            placeholder={t('每行一个单词或短语', 'One word or phrase per line')}
             value={text}
             rows={4}
             onChange={(e) => setText(e.currentTarget.value)}
@@ -96,7 +112,7 @@ export function FamiliarList({ profile, familiar, saveFamiliar }: FamiliarProps 
             ref={input}
             hidden
             accept=".txt,text/plain"
-            aria-label="选择熟词表文件"
+            aria-label={t('选择熟词表文件', 'Choose a known words file')}
             onChange={(event) => {
               const file = event.currentTarget.files?.[0]
               event.currentTarget.value = ''
@@ -111,10 +127,10 @@ export function FamiliarList({ profile, familiar, saveFamiliar }: FamiliarProps 
               onClick={() => input.current?.click()}
             >
               <FileUp size={17} />
-              选择 TXT
+              {t('选择 TXT', 'Choose TXT')}
             </button>
             <button type="button" data-back-layer disabled={action.isPending} onClick={() => choose('idle')}>
-              取消
+              {t('取消', 'Cancel')}
             </button>
             <button
               type="button"
@@ -122,16 +138,21 @@ export function FamiliarList({ profile, familiar, saveFamiliar }: FamiliarProps 
               disabled={!text.trim() || action.isPending}
               onClick={() => action.mutate({ kind: 'import', source: text })}
             >
-              确认导入
+              {t('确认导入', 'Import')}
             </button>
           </div>
         </>
       )}
-      {action.isPending && <p role="status">正在更新熟词表…</p>}
+      {action.isPending && <p role="status">{t('正在更新熟词表…', 'Updating known words…')}</p>}
       {action.data && <p role="status">{action.data}</p>}
       {action.isError && (
         <p role="alert" className="text-destructive">
-          {action.error instanceof ListError ? action.error.message : '更新失败，请检查本地存储后重试'}
+          {action.error instanceof ListError
+            ? action.error.message
+            : t(
+                '更新失败，请检查本地存储后重试',
+                'Could not update the list. Check your device storage and try again.',
+              )}
         </p>
       )}
     </section>

@@ -1,17 +1,18 @@
 //! Ephemeral shelf management. Only the foreground app can access the original files.
 mod inbox;
+mod network;
 mod protocol;
 mod server;
 mod validate;
 
 use std::{
     io,
-    net::{Ipv4Addr, UdpSocket},
     sync::{Arc, Weak},
     time::Duration,
 };
 
 use inbox::Inbox;
+use network::Network;
 pub use protocol::{Completion, Status};
 use rand::Rng;
 use serde::Serialize;
@@ -45,15 +46,18 @@ pub struct Ticket {
 pub enum Failure {
     #[error("Private Wi-Fi or Ethernet connection required")]
     Offline,
+    #[cfg(any(target_os = "ios", test))]
+    #[error("No private IPv4 address on the local network")]
+    NoPrivateIpv4,
     #[error("The system could not choose a local address")]
     Route {
-        #[serde(skip)]
+        #[serde(rename = "osCode", serialize_with = "os_code")]
         #[source]
         source: io::Error,
     },
     #[error("Unable to start the receiver")]
     Bind {
-        #[serde(skip)]
+        #[serde(rename = "osCode", serialize_with = "os_code")]
         #[source]
         source: io::Error,
     },
@@ -63,6 +67,10 @@ pub enum Failure {
     Locked,
     #[error("Book unavailable")]
     NoFile,
+}
+
+fn os_code<S: serde::Serializer>(error: &io::Error, serializer: S) -> Result<S::Ok, S::Error> {
+    error.raw_os_error().serialize(serializer)
 }
 
 struct Session {
@@ -75,8 +83,8 @@ struct Session {
 }
 
 impl Session {
-    async fn launch(ip: Ipv4Addr, window: Duration) -> Result<(Self, Ticket), Failure> {
-        let listener = TcpListener::bind((ip, 0))
+    async fn launch(network: Network, window: Duration) -> Result<(Self, Ticket), Failure> {
+        let listener = TcpListener::bind((network.ip, 0))
             .await
             .map_err(|source| Failure::Bind { source })?;
         let address = listener
@@ -98,7 +106,7 @@ impl Session {
             tokio::pin!(deadline);
             tokio::select! {
                 _ = &mut deadline => {}
-                terminal = server::serve(listener, &inbox) => {
+                terminal = server::serve(listener, &inbox, network) => {
                     // Preserve a locked session long enough for the app to display the failure.
                     if terminal.is_ok() { deadline.await; }
                 }
@@ -148,12 +156,12 @@ async fn deadline(mut rx: watch::Receiver<Instant>, expires: Instant) {
 }
 
 impl Transfer {
-    async fn start(&self, ip: Ipv4Addr) -> Result<Ticket, Failure> {
+    async fn start(&self, network: Network) -> Result<Ticket, Failure> {
         let mut current = self.current.lock().await;
         if let Some(old) = current.take() {
             old.stop().await;
         }
-        let (session, ticket) = Session::launch(ip, WINDOW).await?;
+        let (session, ticket) = Session::launch(network, WINDOW).await?;
         *current = Some(session);
         Ok(ticket)
     }
@@ -175,27 +183,9 @@ impl Transfer {
     }
 }
 
-// UDP connect asks the OS for a route; no packets or third-party requests are sent.
-// The TCP server binds to the resulting private IPv4, never the unspecified address.
-fn route() -> Result<Ipv4Addr, Failure> {
-    let socket =
-        UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).map_err(|source| Failure::Route { source })?;
-    socket
-        .connect((Ipv4Addr::new(192, 0, 2, 1), 9))
-        .map_err(|source| Failure::Route { source })?;
-    match socket
-        .local_addr()
-        .map_err(|source| Failure::Route { source })?
-        .ip()
-    {
-        std::net::IpAddr::V4(ip) if ip.is_private() => Ok(ip),
-        _ => Err(Failure::Offline),
-    }
-}
-
 #[tauri::command]
 pub async fn wifi_start(transfer: State<'_, Transfer>) -> Result<Ticket, Failure> {
-    transfer.start(route()?).await
+    transfer.start(network::route()?).await
 }
 
 #[tauri::command]

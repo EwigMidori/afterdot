@@ -12,9 +12,10 @@ Afterdot、句末名称、应用标志、图标及官方品牌视觉素材的权
 | --- | --- |
 | 英汉词典（public/dicts/en） | [ECDICT](https://github.com/skywind3000/ECDICT)，MIT，Copyright (c) 2025 Linwei。详见 [许可全文](../dicts/en/LICENSE.txt)。 |
 | 日汉词典（public/dicts/ja） | [中文维基词典](https://zh.wiktionary.org/) 贡献者，经 [Kaikki.org / Wiktextract](https://kaikki.org/zhwiktionary/) 提取。改编数据采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。 |
+| 日英词典（public/dicts/ja-en） | [英文维基词典](https://en.wiktionary.org/) 贡献者，经 [Kaikki.org / Wiktextract](https://kaikki.org/dictionary/Japanese/index.html) 提取（2026-10-01 dump，2026-10-30 提取，Wiktextract `19f9a30`）。改编数据采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)，详见 [许可与重建说明](../dicts/ja-en/LICENSE.txt)。 |
 | JLPT 分级 | Jonathan Waller 的 [JLPT 资料](https://www.tanos.co.uk/jlpt/) 和 [Bluskyo/JLPT_Vocabulary](https://github.com/Bluskyo/JLPT_Vocabulary)，详见 [日语词典署名与许可](../dicts/ja/LICENSE.txt)。 |
 
-英语数据经过筛选和释义缩减，按词根、变形、词频及等级整理。日语数据经过筛选、简体转换、释义缩减及变形、难度级别补充。分片数据保留对应来源的许可。
+英语数据经过筛选和释义缩减，按词根、变形、词频及等级整理。日语（日汉、日英）数据经过筛选、释义整理，并结合日语索引补充读音、变形与 JLPT 分级；日汉数据还包含简体转换，日英数据包含拼写变体归并与多读音常用词原创释义。分片数据保留对应来源的许可。
 
 ## 字体
 

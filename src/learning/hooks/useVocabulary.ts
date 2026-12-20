@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
+import { t } from '../../language/pairs'
 import type { Word } from '../word'
 
 export const filters = [
-  ['learning', '学习中'],
-  ['pending', '待补全'],
-  ['known', '已掌握'],
+  ['learning', t('学习中', 'Learning')],
+  ['pending', t('待补全', 'Pending')],
+  ['known', t('已掌握', 'Known')],
 ] as const
 
 const pageSize = 25

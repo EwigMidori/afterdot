@@ -1,6 +1,6 @@
 {
   "productName": "Afterdot",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "identifier": "app.slreader.reader",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -15,6 +15,12 @@
     }
   },
   "bundle": {
+    "fileAssociations": [
+      { "ext": ["epub"], "mimeType": "application/epub+zip", "role": "Viewer", "rank": "Alternate" },
+      { "ext": ["txt"], "mimeType": "text/plain", "role": "Viewer", "rank": "Alternate" },
+      { "ext": ["mobi"], "mimeType": "application/x-mobipocket-ebook", "role": "Viewer", "rank": "Alternate" },
+      { "ext": ["azw3"], "mimeType": "application/vnd.amazon.ebook", "role": "Viewer", "rank": "Alternate" }
+    ],
     "icon": ["icons/icon.ico", "icons/icon.png"]
   }
 }

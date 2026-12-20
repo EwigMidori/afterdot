@@ -1,6 +1,7 @@
 import { type QueryClient, queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import type { Language } from '../courses'
+import { explanationLanguage, supportsPair, t } from '../pairs'
 import { languageProfile } from '../profile'
 import { loadLevels, loadReadings } from './load-levels'
 
@@ -29,11 +30,13 @@ export interface LevelIndex {
   maxLength?: (code: number) => number
   beginsPhrase?: (term: string) => boolean
 }
-export type AssetReader = (language: Language, key: string) => Promise<unknown>
+type Package = Language | 'ja-en'
+export type AssetReader = (language: Package, key: string) => Promise<unknown>
 
-async function readPackage(language: Language, key: string): Promise<unknown> {
-  const response = await fetch(new URL(languageProfile(language).assetPath(key), document.baseURI))
-  if (!response.ok) throw new Error('本地词典读取失败')
+async function readPackage(language: Package, key: string): Promise<unknown> {
+  const path = language === 'ja-en' ? `dicts/ja-en/${key}.dat` : languageProfile(language).assetPath(key)
+  const response = await fetch(new URL(path, document.baseURI))
+  if (!response.ok) throw new Error(t('本地词典读取失败', 'Could not load the offline dictionary.'))
   const data = await response.arrayBuffer()
   if (typeof DecompressionStream !== 'undefined') {
     const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
@@ -69,24 +72,27 @@ export function dictionaryQuery(
   language: Language,
   raw: string,
   read: AssetReader = readPackage,
+  explanation = explanationLanguage(),
 ) {
   const term = languageProfile(language).normalizeTerm(raw)
+  const source = explanation === 'en' ? 'ja-en' : language
+  const prefix = ['language', language, explanation]
   return queryOptions({
     ...noNetwork,
-    queryKey: ['language', language, 'term', term],
+    queryKey: [...prefix, 'term', term],
     queryFn: async (): Promise<Entry | null> => {
-      if (!term || term.length > 64) return null
+      if (!term || term.length > 64 || !supportsPair(explanation, language)) return null
       const bounds = await client.ensureQueryData({
         ...noNetwork,
-        queryKey: ['language', language, 'bounds'],
-        queryFn: async () => limits.parse(await read(language, 'bounds')),
+        queryKey: [...prefix, 'bounds'],
+        queryFn: async () => limits.parse(await read(source, 'bounds')),
       })
       const slot = bounds.findIndex((end) => end >= term)
       if (slot < 0) return null
       const section = await client.ensureQueryData({
         ...noNetwork,
-        queryKey: ['language', language, 'section', slot],
-        queryFn: async () => dictionary.parse(await read(language, String(slot))),
+        queryKey: [...prefix, 'section', slot],
+        queryFn: async () => dictionary.parse(await read(source, String(slot))),
         gcTime: 5_000,
         structuralSharing: false,
       })

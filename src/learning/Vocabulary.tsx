@@ -1,5 +1,6 @@
 import { BookOpen, ChevronDown, ChevronLeft } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { t } from '../language/pairs'
 import type { VocabularyProps } from './actions'
 import { ListPages } from './components/ListPages'
 import { WordEditor } from './components/WordEditor'
@@ -29,13 +30,18 @@ export function Vocabulary({ words, onSave, onDelete, back }: VocabularyProps & 
       <header className="learn-heading">
         <div className="learn-title">
           {back && (
-            <button type="button" aria-label="返回复习" className="icon" onClick={back}>
+            <button
+              type="button"
+              aria-label={t('返回复习', 'Back to review')}
+              className="icon"
+              onClick={back}
+            >
               <ChevronLeft />
             </button>
           )}
-          <h1 ref={heading}>词库</h1>
+          <h1 ref={heading}>{t('词库', 'Vocabulary')}</h1>
         </div>
-        <fieldset className="learn-filters" aria-label="词汇状态">
+        <fieldset className="learn-filters" aria-label={t('词汇状态', 'Word status')}>
           {filters.map(([key, label]) => (
             <button
               type="button"
@@ -58,10 +64,10 @@ export function Vocabulary({ words, onSave, onDelete, back }: VocabularyProps & 
           <BookOpen size={32} strokeWidth={1.5} />
           <strong>
             {active === 'learning'
-              ? '还没有学习中的词条'
+              ? t('还没有学习中的词条', 'No words in progress yet')
               : active === 'pending'
-                ? '暂无待补全的词条'
-                : '暂无熟词'}
+                ? t('暂无待补全的词条', 'No pending words')
+                : t('暂无熟词', 'No known words')}
           </strong>
         </div>
       )}
@@ -93,7 +99,7 @@ export function Vocabulary({ words, onSave, onDelete, back }: VocabularyProps & 
         </article>
       ))}
       <ListPages
-        label="词条分页"
+        label={t('词条分页', 'Vocabulary pages')}
         page={page}
         count={count}
         move={(next) => {

@@ -1,5 +1,6 @@
 package app.slreader.reader
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.webkit.WebView
@@ -12,14 +13,35 @@ internal const val READER_ORIGIN = "https://tauri.localhost"
 
 class MainActivity : TauriActivity() {
     private val speech = ReaderSpeech()
+    private var reader: WebView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val incoming = intent.takeIf { it.isBookShare() }
+        // Do not forward a provider URI or untrusted extras to the WebView runtime.
+        if (incoming != null) setIntent(Intent(Intent.ACTION_MAIN))
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (incoming != null && savedInstanceState == null) receive(incoming)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        if (!intent.isBookShare()) return super.onNewIntent(intent)
+        super.onNewIntent(Intent(Intent.ACTION_MAIN))
+        receive(intent)
+    }
+
+    private fun receive(intent: Intent) {
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        SharedBooks.receive(applicationContext, intent) {
+            runOnUiThread {
+                reader?.evaluateJavascript("window.dispatchEvent(new Event('shared-books'))", null)
+            }
+        }
     }
 
     override fun onWebViewCreate(webView: WebView) {
         super.onWebViewCreate(webView)
+        reader = webView
         webView.settings.apply {
             allowFileAccess = false
             allowContentAccess = false
@@ -54,6 +76,7 @@ class MainActivity : TauriActivity() {
     }
 
     override fun onDestroy() {
+        reader = null
         speech.release()
         super.onDestroy()
     }

@@ -1,4 +1,5 @@
 <resources>
+    <string name="shared_book_error">导入失败。每次最多分享 10 本 EPUB、TXT、MOBI 或 AZW3，每本最大 32 MB。</string>
     <string name="app_name">句末</string>
     <string name="main_activity_title">句末</string>
 </resources>

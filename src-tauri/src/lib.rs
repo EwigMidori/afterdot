@@ -1,12 +1,18 @@
 mod backup;
 mod host;
+#[cfg(target_os = "ios")]
+mod ios_share;
 mod library;
+mod shared_books;
 mod wifi;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     host::builder()
         .invoke_handler(tauri::generate_handler![
+            shared_books::shared_list,
+            shared_books::shared_read,
+            shared_books::shared_remove,
             wifi::wifi_start,
             wifi::wifi_poll,
             wifi::wifi_read,

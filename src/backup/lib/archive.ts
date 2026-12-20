@@ -61,7 +61,7 @@ export async function packArchive(info: Manifest, read: BookReader): Promise<Blo
     }
   }
   try {
-    await write(manifestFile, new Blob([JSON.stringify(info, null, 2)]), limits.manifest)
+    await write(manifestFile, new Blob([JSON.stringify({ ...info, version: 2 }, null, 2)]), limits.manifest)
     await write(noticeFile, new Blob([description]), 16 * 1024)
     for (const book of allBooks(info)) await write(bookPath(book), await read(book), limits.book)
     zip.end()

@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { z } from 'zod'
 import { bookMime } from '../../engine/formats'
+import { t } from '../../language/pairs'
 import { encodeFilePart } from './encode'
 import { type Book, checkFile, maxFileSize } from './model'
 
@@ -38,7 +39,10 @@ export async function stageFiles<T>(
       try {
         await invoke('library_discard', { tokens: Array.from(staged.values(), (asset) => asset.token) })
       } catch (discard) {
-        throw new AggregateError([cause, discard], '导入中断，暂存文件将自动清理')
+        throw new AggregateError(
+          [cause, discard],
+          t('导入中断，暂存文件将自动清理', 'Import stopped. Temporary files will be removed automatically.'),
+        )
       }
     }
     throw cause
@@ -60,7 +64,8 @@ export async function readAsset(book: Book, asset: Asset, signal?: AbortSignal) 
       offset,
     })
     const bytes = binary.parse(raw)
-    if (bytes.byteLength !== Math.min(asset.bytes - offset, block)) throw new Error('书籍数据不完整')
+    if (bytes.byteLength !== Math.min(asset.bytes - offset, block))
+      throw new Error(t('书籍数据不完整', 'Book data is incomplete.'))
     // Release each JS ArrayBuffer after wrapping it. Large Android books would
     // otherwise keep the whole file on the JS heap while constructing its Blob.
     chunks.push(new Blob([bytes]))

@@ -2,7 +2,8 @@ import { normalizeTerm } from '../../language/courses'
 import { compareSenses, describeSense, expressionKey } from '../domain/senses'
 import type { Example, ReviewEntry, Word } from '../schema'
 
-type Candidate = Pick<Word, 'term' | 'lemma' | 'meaning' | 'sentence' | 'bookTitle'>
+type Candidate = Pick<Word, 'term' | 'lemma' | 'meaning' | 'sentence' | 'bookTitle'> &
+  Partial<Pick<Word, 'explanationLanguage'>>
 interface Save extends Word {
   // Only the write command carries this condition. It never enters the stored record.
   requirePending?: boolean
@@ -35,13 +36,14 @@ interface Found {
 
 export function findCollection(words: readonly Word[], candidate: Candidate): Found | undefined {
   const key = expressionKey(candidate)
-  const desired = describeSense(candidate.meaning)
+  const language = candidate.explanationLanguage ?? 'zh-Hans'
+  const desired = describeSense(candidate.meaning, language)
   let exact: Found | undefined
   let primary: Found | undefined
   let ambiguous = false
   for (const word of words) {
-    if (expressionKey(word) !== key) continue
-    const sense = describeSense(word.meaning)
+    if (word.explanationLanguage !== language || expressionKey(word) !== key) continue
+    const sense = describeSense(word.meaning, language)
     const match = compareSenses(sense, desired)
     if (match === 'different') continue
     const contextKey = exampleKey(candidate)
@@ -56,7 +58,7 @@ export function findCollection(words: readonly Word[], candidate: Candidate): Fo
       ambiguous = false
     } else if (
       primary.sameContext === sameContext &&
-      compareSenses(describeSense(primary.word.meaning), sense) === 'different'
+      compareSenses(describeSense(primary.word.meaning, language), sense) === 'different'
     ) {
       ambiguous = true
     }
@@ -133,6 +135,7 @@ export function stillPending(words: Word[], source: Word) {
   return words.some(
     (item) =>
       item.id === source.id &&
+      item.explanationLanguage === source.explanationLanguage &&
       item.created === source.created &&
       item.status === 'pending' &&
       sameExample(item, source),
@@ -143,7 +146,11 @@ export function upsertWord(words: Word[], command: Save): Word[] {
   const { requirePending, ...incoming } = command
   if (requirePending && !stillPending(words, incoming)) return words
   const original = words.find(
-    (word) => word.id === incoming.id && word.created === incoming.created && sameExample(word, incoming),
+    (word) =>
+      word.id === incoming.id &&
+      word.explanationLanguage === incoming.explanationLanguage &&
+      word.created === incoming.created &&
+      sameExample(word, incoming),
   )
   if (original && (original.memory?.repetitions ?? 0) > (incoming.memory?.repetitions ?? 0)) return words
   const others = original ? words.filter((w) => w !== original) : words

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useSta
 import { mountReader, type ReaderLocation, type ReaderSession } from '../../engine/reader'
 import type { BookReference } from '../../engine/references'
 import { japaneseReadings, languageLevels } from '../../language/lib/resources'
+import { t } from '../../language/pairs'
 import type { ReadingPatch } from '../../library/data'
 import { type Book, type Preferences, readFile } from '../../library/data'
 import {
@@ -263,7 +264,8 @@ export function useReader({ book, prefs, blocked, leave, update }: ReaderOptions
       setSession(loaded)
     }
     void start().catch((e) => {
-      if (!abort.signal.aborted) setError(e instanceof Error ? e.message : '无法打开这本书')
+      if (!abort.signal.aborted)
+        setError(e instanceof Error ? e.message : t('无法打开这本书', 'Couldn’t open this book.'))
     })
     return () => {
       window.removeEventListener('keydown', key)

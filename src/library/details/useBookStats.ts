@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { t } from '../../language/pairs'
 import { type Book, readFile } from '../data'
 
 class EstimateError extends Error {
@@ -6,7 +7,7 @@ class EstimateError extends Error {
     readonly bytes: number,
     cause: unknown,
   ) {
-    super('无法统计正文', { cause })
+    super(t('无法统计正文', 'Could not count text'), { cause })
   }
 }
 

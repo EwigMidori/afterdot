@@ -1,5 +1,6 @@
 import { Check, RotateCcw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { t } from '../../language/pairs'
 import type { WordRemover, WordWriter } from '../actions'
 import { useLearningSave } from '../hooks/useLearningSave'
 import { defineWord, toggleKnown, type Word } from '../word'
@@ -31,8 +32,8 @@ export function WordEditor({ word, definition, actions }: Props) {
     >
       <WordDetails word={word} />
       <textarea
-        aria-label="释义"
-        placeholder="填写语境释义"
+        aria-label={t('释义', 'Definition')}
+        placeholder={t('填写语境释义', 'Enter a definition in context')}
         value={definition}
         onChange={(event) => actions.edit(event.currentTarget.value)}
         disabled={commit.busy || deleting}
@@ -41,15 +42,17 @@ export function WordEditor({ word, definition, actions }: Props) {
       />
       {commit.error && (
         <p className="text-destructive" role="alert">
-          保存失败，请检查设备空间后重试。
+          {t('保存失败，请检查设备空间后重试。', 'Could not save. Check your storage and try again.')}
         </p>
       )}
       <div className="learn-actions" data-confirm={deleting || undefined}>
         {deleting ? (
           <>
-            <span>删除词条、原句和复习记录？</span>
+            <span>
+              {t('删除词条、原句和复习记录？', 'Delete this word, its examples and review history?')}
+            </span>
             <button type="button" data-back-layer disabled={commit.busy} onClick={() => setDeleting(false)}>
-              取消
+              {t('取消', 'Cancel')}
             </button>
             <button
               type="button"
@@ -57,19 +60,21 @@ export function WordEditor({ word, definition, actions }: Props) {
               disabled={commit.busy}
               onClick={() => void commit.save(() => actions.remove(word.id))}
             >
-              确认删除
+              {t('确认删除', 'Confirm deletion')}
             </button>
           </>
         ) : (
           <>
             {(dirty || word.status === 'pending') && (
               <button type="submit" className="learn-primary" disabled={commit.busy || !valid}>
-                {word.status === 'pending' ? '保存并加入复习' : '保存释义'}
+                {word.status === 'pending'
+                  ? t('保存并加入复习', 'Save and start reviewing')
+                  : t('保存释义', 'Save definition')}
               </button>
             )}
             {dirty ? (
               <button type="button" disabled={commit.busy} onClick={() => actions.edit(word.meaning)}>
-                放弃修改
+                {t('放弃修改', 'Discard changes')}
               </button>
             ) : (
               <button
@@ -78,13 +83,13 @@ export function WordEditor({ word, definition, actions }: Props) {
                 onClick={() => void commit.save(() => actions.save(toggleKnown(word)))}
               >
                 {known ? <RotateCcw size={16} /> : <Check size={16} />}
-                {known ? '取消熟词' : '标为熟词'}
+                {known ? t('取消熟词', 'Mark as unknown') : t('标为熟词', 'Mark as known')}
               </button>
             )}
             <button
               type="button"
               className="learn-remove"
-              aria-label="删除词条"
+              aria-label={t('删除词条', 'Delete word')}
               disabled={commit.busy}
               onClick={() => {
                 setDeleting(true)

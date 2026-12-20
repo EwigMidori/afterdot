@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { appIcons, installIcons, iosOptions, targets } from './project.mjs'
+import { generateShareProject } from './share.mjs'
+import { verifyBuild } from './verify.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const host = join(root, 'src-tauri')
@@ -53,8 +55,10 @@ function main(mode) {
   run('rustup', ['target', 'add', ...targets])
   const tauri = (args) => run('npm', ['run', 'tauri', '--', 'ios', ...args])
   if (!existsSync(join(project, 'slreader.xcodeproj', 'project.pbxproj'))) tauri(init)
+  const identifier = generateShareProject(host, project, run, mode)
   installIcons(icons, project)
   tauri(build)
+  verifyBuild(project, mode, identifier)
 }
 
 try {

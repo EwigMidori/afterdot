@@ -4,6 +4,7 @@ import { openBook } from '../../engine/formats'
 import { describeBook } from '../../engine/metadata'
 import type { Language } from '../../language/courses'
 import { chapterText } from '../../language/lib/chapter-text'
+import { t } from '../../language/pairs'
 import type { Book } from '../data'
 import { textLength } from './length'
 import { plainTextStats } from './plainText'
@@ -15,7 +16,7 @@ async function countInWorker(file: File, profile: Language, signal: AbortSignal)
   const listeners = new AbortController()
   try {
     return await new Promise<z.infer<typeof stats>>((resolve, reject) => {
-      const fail = () => reject(new Error('统计失败'))
+      const fail = () => reject(new Error(t('统计失败', 'Count failed')))
       signal.addEventListener('abort', () => reject(signal.reason), { signal: listeners.signal })
       worker.onerror = fail
       worker.onmessageerror = fail
@@ -55,10 +56,11 @@ export async function estimateSections(sections: Section[], profile: Language, s
     if (!full && previous === sample) continue
     if (performance.now() - start > 6) await yieldThread()
     signal.throwIfAborted()
-    if (!section.createDocument) throw new Error('无法读取正文')
+    if (!section.createDocument) throw new Error(t('无法读取正文', 'Could not read text'))
     const doc = await section.createDocument()
     signal.throwIfAborted()
-    if (!doc.body || doc.querySelector('parsererror')) throw new Error('章节解析失败')
+    if (!doc.body || doc.querySelector('parsererror'))
+      throw new Error(t('章节解析失败', 'Could not parse chapter'))
     for (const nav of doc.body.querySelectorAll('nav')) nav.remove()
     // Read a detached chapter using the same ruby, inline and hidden-text
     // boundaries as the reader. Never render images or create a second iframe.

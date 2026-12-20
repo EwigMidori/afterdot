@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useContext, useMemo } from 'react'
 import { attachHints, type HintPreferences } from '../language/hints'
 import type { LevelIndex } from '../language/lib/resources'
+import { t } from '../language/pairs'
 import type { Word } from '../learning/word'
 import { collection } from './collection'
 
@@ -36,6 +37,6 @@ export function ReadingStudyProvider({ words, familiar, save, report, children }
 
 export function useReadingStudy() {
   const session = useContext(StudyContext)
-  if (!session) throw new Error('阅读时需要已打开的学习档案')
+  if (!session) throw new Error(t('阅读时需要已打开的学习档案', 'Open a study profile to read.'))
   return session
 }

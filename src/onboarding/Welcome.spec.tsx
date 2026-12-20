@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { Welcome } from './Welcome'
+
+afterEach(cleanup)
 
 it('creates the chosen language profile only on confirmation', async () => {
   const start = vi.fn()
@@ -18,5 +20,21 @@ it('creates the chosen language profile only on confirmation', async () => {
   await user.click(screen.getByRole('button', { name: /日语/ }))
   expect(start).not.toHaveBeenCalled()
   await user.click(screen.getByRole('button', { name: '开始阅读' }))
-  expect(start).toHaveBeenCalledWith('ja', 5)
+  expect(start).toHaveBeenCalledWith({ explanationLanguage: 'zh-Hans', profile: 'ja' }, 5)
+})
+
+it('offers Japanese with English explanations and keeps the selected Japanese level', async () => {
+  const start = vi.fn()
+  const user = userEvent.setup()
+  render(<Welcome start={start} />)
+  await user.click(screen.getByRole('button', { name: 'English' }))
+  expect(screen.getByRole('button', { name: /Japanese/ }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.queryByRole('button', { name: /英语/ })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'N2' }))
+  await user.click(screen.getByRole('button', { name: '简体中文' }))
+  expect(screen.getByRole('button', { name: /日语/ }).getAttribute('aria-pressed')).toBe('true')
+  await user.click(screen.getByRole('button', { name: 'English' }))
+  expect(start).not.toHaveBeenCalled()
+  await user.click(screen.getByRole('button', { name: 'Skip guide' }))
+  expect(start).toHaveBeenCalledWith({ explanationLanguage: 'en', profile: 'ja' }, 4, true)
 })

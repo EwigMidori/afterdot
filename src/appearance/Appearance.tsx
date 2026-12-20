@@ -1,3 +1,4 @@
+import { t } from '../language/pairs'
 import './appearance.css'
 import { Check, ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
@@ -27,11 +28,16 @@ interface Props extends SettingsProps {
   bookId?: string
   preview?: (draft?: Partial<Typography>) => void
 }
-const pages = ['字体', '段落', '阅读方式'] as const
+const pages = ['fonts', 'paragraph', 'reading'] as const
+const pageTitles = {
+  fonts: t('字体', 'Fonts'),
+  paragraph: t('段落', 'Paragraph'),
+  reading: t('阅读方式', 'Reading'),
+}
 const furiganaChoices = [
-  ['off', '关闭'],
-  ['difficult', '难词'],
-  ['all', '全部'],
+  ['off', t('关闭', 'Off')],
+  ['difficult', t('难词', 'Difficult')],
+  ['all', t('全部', 'All')],
 ] as const
 
 export function Appearance({ prefs, change, close, bookId, preview }: Props) {
@@ -45,12 +51,12 @@ export function Appearance({ prefs, change, close, bookId, preview }: Props) {
   const heading = (
     <div className="type-header">
       {page && (
-        <button type="button" aria-label="返回排版" onClick={back}>
+        <button type="button" aria-label={t('返回排版', 'Back to layout')} onClick={back}>
           <ChevronLeft size={20} />
         </button>
       )}
-      <h2>{page ?? '排版'}</h2>
-      {bookId && page !== '阅读方式' && (
+      <h2>{page ? pageTitles[page] : t('排版', 'Layout')}</h2>
+      {bookId && page !== 'reading' && (
         <button
           type="button"
           className="type-scope"
@@ -58,14 +64,19 @@ export function Appearance({ prefs, change, close, bookId, preview }: Props) {
           aria-checked={local}
           onClick={() => change(scopePatch(prefs, bookId, !local))}
         >
-          仅本书
+          {t('仅本书', 'This book only')}
           <span className="switch-track" />
         </button>
       )}
     </div>
   )
   return (
-    <Dialog title={page ?? '阅读设置'} heading={heading} close={close} back={page ? back : close}>
+    <Dialog
+      title={page ? pageTitles[page] : t('阅读设置', 'Reading settings')}
+      heading={heading}
+      close={close}
+      back={page ? back : close}
+    >
       <div className="type-panel" ref={paperFade}>
         {!page && (
           <>
@@ -82,7 +93,7 @@ export function Appearance({ prefs, change, close, bookId, preview }: Props) {
             <div className="type-row">
               {pages.map((name) => (
                 <button type="button" key={name} onClick={() => open(name)}>
-                  {name}
+                  {pageTitles[name]}
                 </button>
               ))}
             </div>
@@ -102,17 +113,17 @@ export function Appearance({ prefs, change, close, bookId, preview }: Props) {
             </div>
           </>
         )}
-        {page === '字体' && (
+        {page === 'fonts' && (
           <FontChoices profile={prefs.profile} face={style.face} select={(face) => apply({ face })} />
         )}
-        {page === '段落' && (
+        {page === 'paragraph' && (
           <Paragraph
             style={style}
             {...sliders}
             reset={() => apply(local ? typographyFor(prefs) : defaultTypography(prefs.profile))}
           />
         )}
-        {page === '阅读方式' && (
+        {page === 'reading' && (
           <>
             <div className="type-row">
               <button
@@ -120,30 +131,34 @@ export function Appearance({ prefs, change, close, bookId, preview }: Props) {
                 aria-pressed={prefs.flow === 'paginated'}
                 onClick={() => change({ flow: 'paginated' })}
               >
-                水平分页
+                {t('水平分页', 'Pages')}
               </button>
               <button
                 type="button"
                 aria-pressed={prefs.flow === 'scrolled'}
                 onClick={() => change({ flow: 'scrolled' })}
               >
-                连续滚动
+                {t('连续滚动', 'Scrolling')}
               </button>
             </div>
             <ChoiceSwitch
-              label="纯净阅读"
-              detail={prefs.profile === 'ja' ? '隐藏难词提示和自动注音' : '隐藏正文中的难词提示'}
+              label={t('纯净阅读', 'Plain text')}
+              detail={
+                prefs.profile === 'ja'
+                  ? t('隐藏难词提示和自动注音', 'Hide difficult word hints and automatic furigana')
+                  : t('隐藏正文中的难词提示', 'Hide difficult word hints')
+              }
               checked={prefs.pure}
               toggle={(pure) => change(pure && prefs.inlineGloss ? { pure, inlineGloss: false } : { pure })}
             />
             {prefs.profile === 'ja' && (
-              <fieldset className="type-row" aria-label="汉字注音">
-                <span>汉字注音</span>
+              <fieldset className="type-row" aria-label={t('汉字注音', 'Furigana')}>
+                <span>{t('汉字注音', 'Furigana')}</span>
                 {furiganaChoices.map(([mode, label]) => (
                   <button
                     key={mode}
                     type="button"
-                    aria-label={mode === 'off' ? '关闭注音' : label}
+                    aria-label={mode === 'off' ? t('关闭注音', 'Turn off furigana') : label}
                     aria-pressed={prefs.furigana === mode}
                     onClick={() => change({ furigana: mode, pure: mode === 'off' && prefs.pure })}
                   >
@@ -153,8 +168,11 @@ export function Appearance({ prefs, change, close, bookId, preview }: Props) {
               </fieldset>
             )}
             <ChoiceSwitch
-              label="行间释义"
-              detail="显示本地词典和样章中的简短释义"
+              label={t('行间释义', 'Inline meanings')}
+              detail={t(
+                '显示本地词典和样章中的简短释义',
+                'Show short definitions from the offline dictionary and sample books',
+              )}
               checked={!prefs.pure && Boolean(prefs.inlineGloss)}
               toggle={(inlineGloss) => change({ inlineGloss, pure: false })}
             />

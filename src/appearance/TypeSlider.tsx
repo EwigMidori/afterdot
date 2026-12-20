@@ -1,13 +1,14 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react'
+import { t } from '../language/pairs'
 import './type-slider.css'
 
 const scales = {
-  fontSize: ['字号', 14, 32, 1],
-  side: ['边距', 8, 44, 2],
-  lineHeight: ['行距', 1.3, 2.4, 0.05],
-  paragraphGap: ['段距', 0, 1.6, 0.1],
-  vertical: ['上下', 8, 48, 2],
-  width: ['行宽', 480, 880, 20],
+  fontSize: [t('字号', 'Font size'), 14, 32, 1],
+  side: [t('边距', 'Side margins'), 8, 44, 2],
+  lineHeight: [t('行距', 'Line spacing'), 1.3, 2.4, 0.05],
+  paragraphGap: [t('段距', 'Paragraph gap'), 0, 1.6, 0.1],
+  vertical: [t('上下', 'Top and bottom'), 8, 48, 2],
+  width: [t('行宽', 'Line width'), 480, 880, 20],
 } as const
 
 export interface SliderActions {
@@ -41,7 +42,7 @@ export function TypeSlider({ kind, value, apply, preview }: Props) {
       {size && (
         <button
           type="button"
-          aria-label="减小字号"
+          aria-label={t('减小字号', 'Decrease font size')}
           disabled={value <= min}
           onClick={() => apply({ fontSize: value - 1 })}
         >
@@ -87,7 +88,7 @@ export function TypeSlider({ kind, value, apply, preview }: Props) {
       {size && (
         <button
           type="button"
-          aria-label="增大字号"
+          aria-label={t('增大字号', 'Increase font size')}
           disabled={value >= max}
           onClick={() => apply({ fontSize: value + 1 })}
         >

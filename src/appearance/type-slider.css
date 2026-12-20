@@ -60,6 +60,14 @@
 .type-track [data-edge="right"] {
   right: 13px;
 }
+/* Longer labels need their own row so the thumb never obscures them. */
+.type-slider:lang(en)[data-size="false"] {
+  margin-top: 22px;
+}
+.type-slider:lang(en) .type-track [data-edge] {
+  inset: auto 0 100%;
+  height: 22px;
+}
 .type-track .type-knob {
   width: 42px;
   height: 42px;

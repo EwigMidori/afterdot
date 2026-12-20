@@ -24,6 +24,9 @@
   overflow-wrap: anywhere;
   min-width: 0;
 }
+.expression-chip small {
+  display: block;
+}
 .annotation .bilingual blockquote {
   font: 400 18px / 1.64 var(--serif);
   white-space: pre-line;

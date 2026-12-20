@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../../language/pairs'
 import { Context } from '../Context'
 import { examplesOf } from '../lib/collection'
 import type { Word } from '../word'
@@ -16,10 +17,10 @@ export function WordDetails({ word }: { word: Word }) {
         {examples.length > 1 && (
           <button
             type="button"
-            aria-label="下一条例句"
+            aria-label={t('下一条例句', 'Next example')}
             onClick={() => setCursor((cursor + 1) % examples.length)}
           >
-            换一句 · {cursor + 1} / {examples.length}
+            {t('换一句', 'Next example')} · {cursor + 1} / {examples.length}
           </button>
         )}
       </div>

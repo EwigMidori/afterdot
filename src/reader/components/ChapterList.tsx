@@ -2,6 +2,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { BookOpen, ChevronDown, ChevronRight } from 'lucide-react'
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import type { ContentsEntry } from '../../engine/book'
+import { t } from '../../language/pairs'
 import type { ChapterRow } from '../lib/chapterRows'
 
 interface Props {
@@ -62,7 +63,11 @@ export function ChapterList({ rows, current, query, toggle, jump }: Props) {
           <button
             type="button"
             aria-expanded={row.expanded}
-            aria-label={row.href ? `${row.expanded ? '收起' : '展开'} ${row.label}` : undefined}
+            aria-label={
+              row.href
+                ? `${row.expanded ? t('收起', 'Collapse') : t('展开', 'Expand')} ${row.label}`
+                : undefined
+            }
             onClick={() => toggle(row.entry)}
           >
             {!row.href && row.label}
@@ -74,7 +79,7 @@ export function ChapterList({ rows, current, query, toggle, jump }: Props) {
   }
   return (
     <div className="chapters" ref={viewport}>
-      {!rows.length && <p role="status">没有匹配的章节</p>}
+      {!rows.length && <p role="status">{t('没有匹配的章节', 'No matching chapters')}</p>}
       {large ? (
         <div className="chapter-window" style={{ height: virtual.getTotalSize() }}>
           {virtual.getVirtualItems().map((item) => (
