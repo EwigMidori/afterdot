@@ -1,6 +1,9 @@
-"receiving" = "Receiving books…";
-"done" = "Done";
+"receiving" = "Saving to library…";
+"done" = "Close";
 "limit" = "Share 1 to 10 books at a time.";
-"unavailable" = "Couldn’t receive files. Open Afterdot to add books from your shelf.";
-"received" = "Received %d. Open Afterdot to finish importing.";
-"failed" = "Skipped %d. Finish pending imports in Afterdot, then share TXT, EPUB, MOBI or AZW3 files up to 32 MB each.";
+"unavailable" = "Couldn’t access the library. Try sharing again or add the files in Afterdot.";
+"added" = "Added %d to the library.";
+"unsupported" = "Skipped %d. Choose valid TXT, EPUB, MOBI or AZW3 files.";
+"tooLarge" = "%d exceed the 32 MB file limit.";
+"full" = "No room for %d more. Open Afterdot to finish indexing, then share them again.";
+"failed" = "Couldn’t save %d. Check storage and file access, then try again.";

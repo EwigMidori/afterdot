@@ -47,7 +47,7 @@ internal object SharedBooks {
         try {
             worker.execute {
                 try {
-                    val inbox = BookInbox(File(context.cacheDir, "shared-books"))
+                    val inbox = BookInbox.forShare(File(context.cacheDir, "shared-books"))
                     val uris = intent.bookUris()
                     if (uris.isEmpty()) throw IOException("Missing book")
                     for (uri in uris) {

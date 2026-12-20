@@ -28,10 +28,14 @@ final class ShareViewController: UIViewController {
             stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
             done.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
         ])
-        preferredContentSize = CGSize(width: 400, height: 230)
+        preferredContentSize = CGSize(width: 400, height: 300)
         Task {
-            status.text = await receive()
-            done.isHidden = false
+            if let message = await receive() {
+                status.text = message
+                done.isHidden = false
+            } else {
+                close()
+            }
         }
     }
 
@@ -39,10 +43,10 @@ final class ShareViewController: UIViewController {
         extensionContext?.completeRequest(returningItems: nil)
     }
 
-    private func receive() async -> String {
+    private func receive() async -> String? {
         let items = extensionContext?.inputItems as? [NSExtensionItem] ?? []
         let providers = items.flatMap { $0.attachments ?? [] }
-        guard (1...BookInbox.maxBooks).contains(providers.count) else {
+        guard (1...BookInbox.maxBatch).contains(providers.count) else {
             return NSLocalizedString("limit", comment: "")
         }
         guard let group = Bundle.main.object(forInfoDictionaryKey: "ShareGroup") as? String,
@@ -50,16 +54,29 @@ final class ShareViewController: UIViewController {
               let inbox = try? BookInbox(container: container)
         else { return NSLocalizedString("unavailable", comment: "") }
 
-        var accepted = 0
+        var added = 0
+        var failures: [BookInbox.Failure: Int] = [:]
         for provider in providers {
-            if await copyBook(provider, into: inbox) { accepted += 1 }
+            switch await copyBook(provider, into: inbox) {
+            case .success(.added): added += 1
+            case .success(.duplicate): continue
+            case .failure(let reason): failures[reason, default: 0] += 1
+            }
         }
-        let result = accepted > 0 ? String(format: NSLocalizedString("received", comment: ""), accepted) : ""
-        if providers.count == accepted { return result }
-        return result + "\n" + String(format: NSLocalizedString("failed", comment: ""), providers.count - accepted)
+        guard !failures.isEmpty else { return nil }
+        var messages: [String] = []
+        if added > 0 {
+            messages.append(String(format: NSLocalizedString("added", comment: ""), added))
+        }
+        for reason in failures.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
+            messages.append(String(format: NSLocalizedString(reason.rawValue, comment: ""), failures[reason, default: 0]))
+        }
+        return messages.joined(separator: "\n")
     }
 
-    private func copyBook(_ provider: NSItemProvider, into inbox: BookInbox) async -> Bool {
+    private typealias Receipt = Result<BookInbox.Outcome, BookInbox.Failure>
+
+    private func copyBook(_ provider: NSItemProvider, into inbox: BookInbox) async -> Receipt {
         let name = provider.suggestedName
         let supported = ["org.idpf.epub-container", "com.amazon.mobi", "com.amazon.azw3", "public.plain-text"]
         if let type = supported.first(where: { provider.hasItemConformingToTypeIdentifier($0) }) {
@@ -69,9 +86,18 @@ final class ShareViewController: UIViewController {
                     continuation.resume(returning: Self.store(url, name: name, inbox: inbox))
                 }
             }
-            if stored { return true }
+            // Some providers omit the filename on the temporary representation.
+            if case .failure(let reason) = stored, reason == .failed || reason == .unsupported,
+               provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+                return await copyFileURL(provider, into: inbox)
+            }
+            return stored
         }
-        guard provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) else { return false }
+        guard provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) else { return .failure(.unsupported) }
+        return await copyFileURL(provider, into: inbox)
+    }
+
+    private func copyFileURL(_ provider: NSItemProvider, into inbox: BookInbox) async -> Receipt {
         return await withCheckedContinuation { continuation in
             provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
                 let url = item as? URL ?? (item as? Data).flatMap { URL(dataRepresentation: $0, relativeTo: nil) }
@@ -80,13 +106,14 @@ final class ShareViewController: UIViewController {
         }
     }
 
-    nonisolated private static func store(_ url: URL?, name: String?, inbox: BookInbox) -> Bool {
-        guard let url else { return false }
+    nonisolated private static func store(_ url: URL?, name: String?, inbox: BookInbox) -> Receipt {
+        guard let url else { return .failure(.failed) }
         do {
-            try inbox.receive(url, suggestedName: name)
-            return true
+            return .success(try inbox.receive(url, suggestedName: name))
+        } catch let error as BookInbox.Failure {
+            return .failure(error)
         } catch {
-            return false
+            return .failure(.failed)
         }
     }
 }

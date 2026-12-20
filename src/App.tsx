@@ -116,7 +116,7 @@ function Workspace({
   const exit = () => (intro ? setIntro(false) : leave())
   const profile = prefs.profile
   const currentTab = page === 'vocab' ? 'review' : page
-  return (
+  const content = (
     <ErrorBoundary
       key={intro ? 'intro' : opened || 'home'}
       recover={() => (book ? exit() : setPage('shelf'))}
@@ -199,7 +199,6 @@ function Workspace({
             />
           </div>
         )}
-        {!intro && <SharedBooks shelf={{ profile: prefs.profile, books: library.books, apply: editShelf }} />}
         {profilesOpen && (
           <Dialog title={t('语言', 'Languages')} close={close}>
             <LanguageChoices
@@ -226,5 +225,11 @@ function Workspace({
         )}
       </Suspense>
     </ErrorBoundary>
+  )
+  return (
+    <>
+      <SharedBooks shelf={{ profile, books: library.books, apply: editShelf }} />
+      {content}
+    </>
   )
 }

@@ -44,7 +44,7 @@ node tools/ios/build.mjs device
 
 ## 验收
 
-- 在“文件”里同时分享两本书到句末，点“完成”，再打开句末。确认文件名和目标档案，导入后核对书架。再次分享同一本书时，已有进度应保留。再试一次从“打开方式”打开单本书。支持 TXT、EPUB、MOBI 和 AZW3，最多待收 10 本，每本最多 32 MiB。
+- 在“文件”里同时分享两本书到句末，确认分享扩展保存到最近使用的书架后自动收起；遇到格式不支持、超限或读取失败时，扩展会显示原因和“关闭”按钮。下次打开或回到句末时无需点击“导入”，主程序自动入库并在底部提示结果。首次安装未选择语言时，分享的书先进入 `unassigned` 目录，选定语言后再自动归入该书架。再次分享同一本书时自动跳过重复文件并保留已有阅读进度。再试一次从“打开方式”打开单本书。支持 TXT、EPUB、MOBI 和 AZW3，单次最多分享 10 本，每本最多 32 MiB，单个书架待处理上限为 100 本或 512 MiB。
 - 在 Mac 上执行 `npm test -- tools/ios/share.test.mjs` 检查工程配置。运行 `swiftc src-tauri/ios-share/Sources/BookInbox.swift tools/ios/BookInboxTests.swift -o /tmp/afterdot-inbox-tests && /tmp/afterdot-inbox-tests` 检查重名文件、符号链接、容量限制和临时文件清理。
 
 - 任意装好 Node 与 Rust 的电脑上，`node tools/ios/build.mjs check` 校验三个 iOS target 的锁文件依赖解析、图标和权限说明，安装 npm 依赖后 `npm test -- tools/ios/project.test.mjs` 检查构建参数和图标复制。完整编译、签名和运行在 Mac 上完成。

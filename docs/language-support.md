@@ -54,23 +54,26 @@ node tools/lexicon/build-ja-en.mjs ja-en.jsonl.gz
 
 ## 通过系统分享书籍
 
-原生端通过 `src-tauri/src/shared_books/` 及前端 `src/share/` 提供从系统分享面板导入书籍的流程。
+原生端通过 `src-tauri/src/shared_books/` 及前端 `src/share/` 提供从系统分享面板自动接收书籍的流程。
+
+> [!NOTE]
+> 以下流程基于工作区正在合入的 `0.4.1` 源码（`src-tauri/ios-share/`、`src-tauri/src/shared_books/` 与 `src/share/`）；相关测试文件（`SharedBooks.spec.tsx`、`shared_books/tests.rs`）及多端真机验收待实现定稿后复核。
 
 ### 用户流程
 
-1. 在系统文件管理器或其他支持分享的应用中选择书籍并分享至 Afterdot。
-2. 应用打开或回到前台时，触发 `shared_list` 扫描（监听 `focus`、`visibilitychange`、`shared-books` 事件）。
-3. 弹出「接收分享的书籍」对话框，提示目标书架为当前语言档案（`shelf.profile`）。
-4. 用户点击「导入」后，应用按块读取文件并校验格式与去重，结果按本展示（`已导入`、`书架已有相同文件`、`书籍损坏或格式有误` 或失败重试提示）；点击「忽略」会移除暂存副本。
-5. 操作完成后点击「完成」关闭对话框并清理已处理的暂存文件。
+1. 在系统文件管理器或其他支持分享的应用中选择书籍，点击分享并选择 Afterdot。
+2. 系统分享扩展（iOS `ShareViewController`）会将书籍写入最近一次使用的语言书架目录（`shared-books/.profile` 记录的 `en` 或 `ja`）。若首次使用且尚未选择语言，文件暂存在 `shared-books/unassigned/`，等待用户进入主程序选定语言后再归属入库。
+3. 全部文件保存成功（含重复文件自动跳过）时，分享面板自动收起；若出现格式不支持、超出大小或数量限制、待处理队列已满或读写失败，分享面板保留并显示具体原因和「关闭」按钮。
+4. 用户下次打开或回到主程序时，前端自动监听 `focus`、`pageshow`、`visibilitychange` 与 `shared-books` 事件，调用 `shared_list` 分批读取并直接导入对应书架，无需手动点击「导入」或「完成」。
+5. 完成后底部状态栏提示结果：按书架汇总已导入数量、已跳过的重复书籍数量、损坏或格式有误的文件数量；若发生临时存储错误，保留暂存副本并显示「重试」按钮。
 
 ### 现有约束
 
-- 单次最多接收 **10** 本文件。
-- 支持格式：**EPUB**、**TXT**、**MOBI**、**AZW3**。
+- 单次最多接收 **10** 本文件；每个书架待处理上限为 **100** 本或 **512 MiB**。
+- 支持格式：**EPUB**、**TXT**、**MOBI**、**AZW3**（校验文件扩展名与文件头魔数）。
 - 单本文件上限：**32 MiB**。
-- 暂存文件超过 **24 小时**（`86400` 秒）自动清理。
-- 安全边界：原生接收端以 `<id>--<name>` 原子重命名写入收件箱，WebView 仅获得不透明 ID，不接收原始文件路径；分块读取大小为 **512 KiB**。
+- 暂存的未完成临时文件（`.part-*`）超过 **24 小时**（`86400` 秒）自动清理；已完成的待入库书籍会保留至主程序消费完成。
+- 安全边界：原生接收端以 `<id>--<name>` 原子重命名写入收件箱并加目录锁串行化写入，WebView 仅获得不透明 ID，不接收原始文件路径；分块读取大小为 **512 KiB**。
 - 平台代码现状：仓库已包含 iOS Share Extension（`src-tauri/ios-share/`、`src-tauri/src/ios_share.rs`、`tools/ios/share.mjs`）、Android 收件箱（`BookInbox.kt`、`SharedBooks.kt`）及 Rust 插件实现。
 
 ## 仓库实现与测试覆盖

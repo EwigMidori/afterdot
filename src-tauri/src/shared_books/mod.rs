@@ -2,19 +2,19 @@
 //! Only the opaque ID goes back to the host. Never accept a webview path.
 #[cfg(not(target_os = "android"))]
 mod arrivals;
+mod inbox;
 #[cfg(test)]
 mod tests;
 
 use crate::library::{self, Failure, Profile};
+use inbox::{find, next_batch};
 use rusqlite::{Connection, params};
 use serde::Serialize;
 use std::{
     fs::{self, File},
     io::{Read, Seek, SeekFrom},
-    path::{Path, PathBuf},
-    time::Duration,
+    path::PathBuf,
 };
-#[cfg(not(target_os = "ios"))]
 use tauri::Manager;
 use tauri::{
     AppHandle,
@@ -25,17 +25,13 @@ use tauri::{
 const LIMIT: u64 = 32 * 1024 * 1024;
 const CHUNK: u64 = 512 * 1024;
 const BATCH: usize = 10;
-const EXPIRY: Duration = Duration::from_secs(86400);
 
-fn inbox(app: &AppHandle) -> Result<PathBuf, Failure> {
+fn inbox_dir(app: &AppHandle) -> Result<PathBuf, Failure> {
     #[cfg(target_os = "ios")]
     let dir = crate::ios_share::inbox(app).ok_or(Failure::Missing)?;
     #[cfg(not(target_os = "ios"))]
     let dir = app.path().app_cache_dir()?.join("shared-books");
-    fs::create_dir_all(&dir)?;
-    if !fs::symlink_metadata(&dir)?.is_dir() {
-        return Err(Failure::Invalid);
-    }
+    inbox::ensure_dir(&dir)?;
     Ok(dir)
 }
 
@@ -44,6 +40,7 @@ pub(crate) struct Pending {
     id: String,
     name: String,
     size: u64,
+    profile: Option<Profile>,
     #[serde(skip)]
     path: PathBuf,
 }
@@ -63,61 +60,14 @@ fn supported(name: &str, size: u64) -> bool {
         })
 }
 
-fn pending(dir: &Path) -> Result<Vec<Pending>, Failure> {
-    let mut entries = vec![];
-    for entry in fs::read_dir(dir)? {
-        let entry = entry?;
-        let Some(file) = entry.file_name().to_str().map(String::from) else {
-            continue;
-        };
-        let meta = match entry.metadata() {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
-            other => other?,
-        };
-        if !meta.is_file() {
-            continue;
-        }
-        if meta.modified()?.elapsed().is_ok_and(|age| age > EXPIRY) {
-            let _ = fs::remove_file(entry.path());
-            continue;
-        }
-        if file.starts_with(".part-") {
-            continue;
-        }
-        let Some((id, name)) = file.split_once("--") else {
-            continue;
-        };
-        if id.is_empty() || !id.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-') {
-            continue;
-        }
-        entries.push(Pending {
-            id: id.into(),
-            name: name.into(),
-            size: if supported(name, meta.len()) {
-                meta.len()
-            } else {
-                0
-            },
-            path: entry.path(),
-        });
-    }
-    entries.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
-    Ok(entries)
-}
-
-fn find(dir: &Path, id: &str) -> Result<Pending, Failure> {
-    pending(dir)?
-        .into_iter()
-        .find(|p| p.id == id)
-        .ok_or(Failure::Missing)
-}
-
 #[tauri::command]
-pub(crate) async fn shared_list(app: AppHandle) -> Result<Vec<Pending>, Failure> {
+pub(crate) async fn shared_list(
+    app: AppHandle,
+    profile: Profile,
+    skip: Option<Vec<String>>,
+) -> Result<Vec<Pending>, Failure> {
     tauri::async_runtime::spawn_blocking(move || {
-        let mut files = pending(&inbox(&app)?)?;
-        files.truncate(BATCH);
-        Ok(files)
+        next_batch(&inbox_dir(&app)?, profile, skip.unwrap_or_default())
     })
     .await?
 }
@@ -166,7 +116,10 @@ fn read_chunk(
     item: Pending,
     offset: u64,
 ) -> Result<Vec<u8>, Failure> {
-    if offset >= item.size || !offset.is_multiple_of(CHUNK) {
+    if item.profile.map(<&str>::from) != Some(<&str>::from(profile))
+        || offset >= item.size
+        || !offset.is_multiple_of(CHUNK)
+    {
         return Err(Failure::Invalid);
     }
     let mut file = File::open(item.path)?;
@@ -187,7 +140,7 @@ pub(crate) async fn shared_read(
     id: String,
     offset: u64,
 ) -> Result<Response, Failure> {
-    let dir = inbox(&app)?;
+    let dir = inbox_dir(&app)?;
     library::execute(app, move |db| {
         read_chunk(db, profile, find(&dir, &id)?, offset).map(Response::new)
     })
@@ -197,7 +150,7 @@ pub(crate) async fn shared_read(
 #[tauri::command]
 pub(crate) async fn shared_remove(app: AppHandle, id: String) -> Result<(), Failure> {
     tauri::async_runtime::spawn_blocking(move || {
-        fs::remove_file(find(&inbox(&app)?, &id)?.path)?;
+        fs::remove_file(find(&inbox_dir(&app)?, &id)?.path)?;
         Ok(())
     })
     .await?
@@ -220,6 +173,14 @@ pub(crate) fn init() -> TauriPlugin<tauri::Wry> {
     let plugin = plugin.on_event(|app, event| {
         if let tauri::RunEvent::Opened { urls, .. } = event {
             arrivals::receive(app, urls.iter().filter_map(|url| url.to_file_path().ok()));
+        }
+        // The share extension can finish while the suspended WebView has no
+        // focus listener running. Its files live in the App Group until indexed.
+        #[cfg(target_os = "ios")]
+        if let tauri::RunEvent::Resumed = event
+            && let Some(window) = app.get_webview_window("main")
+        {
+            let _ = window.eval("window.dispatchEvent(new Event('shared-books'))");
         }
     });
     plugin.build()

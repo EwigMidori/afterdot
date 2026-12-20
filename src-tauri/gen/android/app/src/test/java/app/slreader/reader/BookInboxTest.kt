@@ -31,6 +31,8 @@ class BookInboxTest {
         assertEquals("book.epub", file.name.substringAfter("--"))
         assertArrayEquals(content, file.readBytes())
         repeat(MAX_SHARED_FILES - 1) { inbox.reject() }
+        assertTrue(inbox.hasRoom())
+        repeat(90) { inbox.reject() }
         assertFalse(inbox.hasRoom())
     }
 
@@ -52,13 +54,28 @@ class BookInboxTest {
         assertEquals(0, temp.root.listFiles()!!.size)
     }
 
-    @Test fun coldStartRecoversCapacityBeforeTheFirstReaderScan() {
+    @Test fun coldStartKeepsBooksAndOnlyRemovesPartialCopies() {
         val inbox = BookInbox(temp.root)
         repeat(MAX_SHARED_FILES - 1) { inbox.reject() }
         val stale = temp.newFile("abc--stale.txt")
         assertTrue(stale.setLastModified(1L))
         temp.newFile(".part-def")
         assertTrue(inbox.hasRoom())
-        assertEquals(MAX_SHARED_FILES - 1, temp.root.listFiles()!!.size)
+        assertTrue(stale.exists())
+        assertEquals(MAX_SHARED_FILES, temp.root.listFiles()!!.size)
+    }
+
+    @Test fun capturesTheSelectedShelfOncePerShare() {
+        val choice = temp.newFile(".profile")
+        val first = BookInbox.forShare(temp.root)
+        choice.writeText("ja")
+        val japanese = BookInbox.forShare(temp.root)
+        choice.writeText("en")
+        for (inbox in listOf(first, japanese, BookInbox.forShare(temp.root))) {
+            inbox.publish("book.txt", byteArrayOf(1).inputStream(), 1)
+        }
+        for (shelf in listOf("unassigned", "ja", "en")) {
+            assertTrue(temp.root.resolve(shelf).listFiles()!!.single().name.endsWith("--book.txt"))
+        }
     }
 }
