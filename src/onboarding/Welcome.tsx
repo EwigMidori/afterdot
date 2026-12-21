@@ -8,7 +8,7 @@ import { LanguageChoices, type LanguagePair } from './LanguageChoices'
 
 export interface WelcomeFocusOptions {
   soothing?: boolean
-  readingTint?: 'pos-calm'
+  readingTint?: 'beeline' | 'pos-calm'
 }
 
 export function Brand({ dark = false }: { dark?: boolean }) {
@@ -32,12 +32,13 @@ export function Welcome({
   const english = explanationLanguage === 'en'
   const [levels, setLevels] = useState({ en: 3, ja: 3 })
   const [soothing, setSoothing] = useState(false)
-  const [softenWords, setSoftenWords] = useState(false)
-  const canSoften = supportsReadingTint(profile)
+  const [readingTint, setReadingTint] = useState<'off' | 'beeline' | 'pos-calm'>('off')
+  const canDimWords = supportsReadingTint(profile)
+  const effectiveTint = readingTint === 'pos-calm' && !canDimWords ? 'off' : readingTint
   const finish = (skip?: boolean) => {
     const focus: WelcomeFocusOptions = {}
     if (soothing) focus.soothing = true
-    if (canSoften && softenWords) focus.readingTint = 'pos-calm'
+    if (effectiveTint !== 'off') focus.readingTint = effectiveTint
     if (focus.soothing || focus.readingTint) start(pair, levels[profile], skip, focus)
     else if (skip) start(pair, levels[profile], true)
     else start(pair, levels[profile])
@@ -57,32 +58,52 @@ export function Welcome({
           choose={(level) => setLevels({ ...levels, [profile]: level })}
         />
         <details className="welcome-focus">
-          <summary>{english ? 'Focus reading aids (off by default)' : '专注阅读辅助（默认关闭）'}</summary>
+          <summary>{english ? 'Optional reading aids (off by default)' : '可选阅读辅助（默认关闭）'}</summary>
           <div className="welcome-focus-list">
+            <p className="welcome-focus-note">
+              {english
+                ? 'If long text feels tiring or hard to track, turn on what helps below. Everything stays off by default and can be changed anytime in reading settings.'
+                : '如果长文容易看串行或累眼，可以按需打开下面的辅助选项。默认全部关闭，随时可在阅读设置里调整。'}
+            </p>
             <label>
               <input type="checkbox" checked={soothing} onChange={(e) => setSoothing(e.target.checked)} />
               <span>
-                <strong>{english ? 'Calm focus layout' : '舒缓专注排版'}</strong>
+                <strong>{english ? 'Focus layout' : '专注排版'}</strong>
                 <small>
                   {english
-                    ? 'Shorter line width, wider spacing and left alignment'
-                    : '更短行宽、宽松行距与段距，左对齐'}
+                    ? 'Shorter lines and wider spacing for easier long reads'
+                    : '每行字更少、行间更宽松，长文读起来更轻松'}
                 </small>
               </span>
             </label>
-            {canSoften && (
+            <label>
+              <input
+                type="checkbox"
+                checked={effectiveTint === 'beeline'}
+                onChange={(e) => setReadingTint(e.target.checked ? 'beeline' : 'off')}
+              />
+              <span>
+                <strong>{english ? 'Line guide' : '换行防串行'}</strong>
+                <small>
+                  {english
+                    ? 'Matching colors guide your eye from one line to the next'
+                    : '每行末尾和下一行开头用相近颜色，换行不容易看串行'}
+                </small>
+              </span>
+            </label>
+            {canDimWords && (
               <label>
                 <input
                   type="checkbox"
-                  checked={softenWords}
-                  onChange={(e) => setSoftenWords(e.target.checked)}
+                  checked={effectiveTint === 'pos-calm'}
+                  onChange={(e) => setReadingTint(e.target.checked ? 'pos-calm' : 'off')}
                 />
                 <span>
-                  <strong>{english ? 'Soften function words' : '英文虚词退后'}</strong>
+                  <strong>{english ? 'Dim common words' : '淡化小词'}</strong>
                   <small>
                     {english
-                      ? 'Dim unambiguous articles, prepositions, conjunctions and pronouns'
-                      : '仅淡化无歧义冠词、介词、连词和代词'}
+                      ? 'Softens words like the, of, and so key words stand out'
+                      : '把 the、of、and 这类常见小词变淡，先看到核心意思'}
                   </small>
                 </span>
               </label>

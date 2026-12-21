@@ -160,11 +160,17 @@ export function Appearance({ prefs, change, close, bookId, preview }: Props) {
               </button>
             </div>
             <ChoiceSwitch
-              label={t('纯净阅读', 'Plain text')}
+              label={t('纯净阅读', 'Pure reading')}
               detail={
                 prefs.profile === 'ja'
-                  ? t('隐藏难词提示和自动注音', 'Hide difficult word hints and automatic furigana')
-                  : t('隐藏正文中的难词提示', 'Hide difficult word hints')
+                  ? t(
+                      '隐藏难词提示、自动注音和文字辅助，还原纯净书页',
+                      'Hide word hints, automatic furigana and reading guides for a clean page',
+                    )
+                  : t(
+                      '隐藏难词提示和文字辅助，还原纯净书页',
+                      'Hide word hints and reading guides for a clean page',
+                    )
               }
               checked={prefs.pure}
               toggle={(pure) => change(pure && prefs.inlineGloss ? { pure, inlineGloss: false } : { pure })}
@@ -195,34 +201,55 @@ export function Appearance({ prefs, change, close, bookId, preview }: Props) {
               toggle={(inlineGloss) => change({ inlineGloss, pure: false })}
             />
             <ChoiceSwitch
-              label={t('舒缓专注排版', 'Calm focus layout')}
+              label={t('专注排版', 'Focus layout')}
               detail={t(
-                '缩短行宽、放宽行距和段距并左对齐，调整行宽、行距或段距后自动解除',
-                'Shorter line length, wider spacing and left alignment; adjusting width, line height or paragraph gap exits automatically',
+                '每行字更少、行间更宽松，长文读起来更轻松',
+                'Shorter lines and wider spacing for easier long reads',
               )}
               checked={soothing}
               toggle={toggleSoothing}
             />
-            <ChoiceSwitch
-              label={t('行渐变追踪（BeeLine · 试点）', 'Line gradient (BeeLine · Pilot)')}
-              detail={t(
-                '为可见行首尾添加低饱和过渡字色，辅助换行追踪；与英文虚词退后互斥',
-                'Add subtle edge-to-edge color transitions on visible lines; mutually exclusive with softened function words',
-              )}
-              checked={!prefs.pure && prefs.readingTint === 'beeline'}
-              toggle={(enabled) => change({ readingTint: enabled ? 'beeline' : 'off', pure: false })}
-            />
-            {supportsReadingTint(prefs.profile) && (
-              <ChoiceSwitch
-                label={t('英文虚词退后', 'Soften function words')}
-                detail={t(
-                  '仅淡化无歧义冠词、介词、连词和代词，兼类词保持原色',
-                  'Subtly dim unambiguous articles, prepositions, conjunctions and pronouns',
-                )}
-                checked={!prefs.pure && prefs.readingTint === 'pos-calm'}
-                toggle={(enabled) => change({ readingTint: enabled ? 'pos-calm' : 'off', pure: false })}
-              />
-            )}
+            <fieldset className="tint-group" aria-label={t('阅读辅助着色', 'Reading guide')}>
+              <legend>{t('阅读辅助着色', 'Reading guide')}</legend>
+              <div className="tint-options">
+                {(
+                  [
+                    ['off', t('关闭', 'Off')],
+                    ['beeline', t('换行防串行', 'Line guide')],
+                    ...(supportsReadingTint(prefs.profile)
+                      ? ([['pos-calm', t('淡化小词', 'Dim common words')]] as const)
+                      : []),
+                  ] as const
+                ).map(([mode, label]) => {
+                  const selected = (prefs.pure ? 'off' : prefs.readingTint) === mode
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() =>
+                        change(mode === 'off' ? { readingTint: 'off' } : { readingTint: mode, pure: false })
+                      }
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="tint-detail">
+                {(prefs.pure ? 'off' : prefs.readingTint) === 'beeline'
+                  ? t(
+                      '每行末尾和下一行开头用相近颜色，换行不容易看串行',
+                      'Matching colors guide your eye from one line to the next',
+                    )
+                  : (prefs.pure ? 'off' : prefs.readingTint) === 'pos-calm'
+                    ? t(
+                        '把 the、of、and 这类常见小词变淡，先看到核心意思',
+                        'Softens words like the, of, and so key words stand out',
+                      )
+                    : t('保持原样文字颜色', 'Keep standard text color')}
+              </p>
+            </fieldset>
           </>
         )}
       </div>

@@ -115,3 +115,9 @@
   font-size: 12.5px;
   line-height: 1.45;
 }
+.welcome-focus-note {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-bottom: 2px;
+}

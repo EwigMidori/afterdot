@@ -33,8 +33,10 @@ test('BeeLine 默认关闭，开启后零 DOM 污染渲染 4 组行渐变，与�
   page,
 }, testInfo) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true })
-  const beelineSwitch = page.getByRole('switch', { name: '行渐变追踪（BeeLine · 试点）' })
-  const posSwitch = page.getByRole('switch', { name: '英文虚词退后' })
+  const guideGroup = page.getByRole('group', { name: '阅读辅助着色' })
+  const offBtn = guideGroup.getByRole('button', { name: '关闭', exact: true })
+  const lineBtn = guideGroup.getByRole('button', { name: '换行防串行', exact: true })
+  const dimBtn = guideGroup.getByRole('button', { name: '淡化小词', exact: true })
   const pureSwitch = page.getByRole('switch', { name: '纯净阅读' })
 
   await page.goto('/')
@@ -66,11 +68,12 @@ test('BeeLine 默认关闭，开启后零 DOM 污染渲染 4 组行渐变，与�
   await button('显示阅读菜单').click()
   await button('阅读设置').click()
   await button('阅读方式').click()
-  await expect(beelineSwitch).not.toBeChecked()
-  await expect(posSwitch).not.toBeChecked()
+  await expect(offBtn).toHaveAttribute('aria-pressed', 'true')
+  await expect(lineBtn).toHaveAttribute('aria-pressed', 'false')
+  await expect(dimBtn).toHaveAttribute('aria-pressed', 'false')
 
   const start = Date.now()
-  await beelineSwitch.click()
+  await lineBtn.click()
   await expect.poll(async () => (await snapshot())?.beelineCount ?? 0).toBeGreaterThan(0)
   const renderMs = Date.now() - start
   const active = await snapshot()
@@ -78,22 +81,25 @@ test('BeeLine 默认关闭，开启后零 DOM 污染渲染 4 组行渐变，与�
   expect(active?.posCount).toBe(0)
   console.info(`[beeline-en:${testInfo.project.name}] ranges=${active?.beelineCount} elapsed=${renderMs}ms`)
 
-  // Mutual exclusion with English function word dimming.
-  await posSwitch.click()
-  await expect(beelineSwitch).not.toBeChecked()
+  // Segmented selection switches cleanly from line guide to dim common words.
+  await dimBtn.click()
+  await expect(lineBtn).toHaveAttribute('aria-pressed', 'false')
+  await expect(dimBtn).toHaveAttribute('aria-pressed', 'true')
   await expect.poll(snapshot).toMatchObject({ beelineCount: 0, posCount: expect.any(Number) })
   await expect.poll(async () => (await snapshot())?.posCount ?? 0).toBeGreaterThan(0)
 
   // Pure mode mutes active tint and restores it when turned off.
   await pureSwitch.click()
+  await expect(offBtn).toHaveAttribute('aria-pressed', 'true')
   await expect.poll(snapshot).toMatchObject({ beelineCount: 0, posCount: 0 })
   await pureSwitch.click()
+  await expect(dimBtn).toHaveAttribute('aria-pressed', 'true')
   await expect.poll(async () => (await snapshot())?.posCount ?? 0).toBeGreaterThan(0)
 
-  // Switch back to BeeLine and disable cleanly.
-  await beelineSwitch.click()
+  // Switch back to line guide and disable cleanly.
+  await lineBtn.click()
   await expect.poll(async () => (await snapshot())?.beelineCount ?? 0).toBeGreaterThan(0)
-  await beelineSwitch.click()
+  await offBtn.click()
   await expect.poll(snapshot).toMatchObject({ beelineCount: 0, posCount: 0 })
   expect(await page.pageErrors()).toEqual([])
 })
@@ -114,10 +120,11 @@ test('日语含 ruby/rt 的章节开启 BeeLine 不染色注音且不报错', as
   await page.getByRole('button', { name: '显示阅读菜单', exact: true }).click()
   await page.getByRole('button', { name: '阅读设置', exact: true }).click()
   await page.getByRole('button', { name: '阅读方式', exact: true }).click()
-  await expect(page.getByRole('switch', { name: '英文虚词退后' })).toHaveCount(0)
+  const guideGroup = page.getByRole('group', { name: '阅读辅助着色' })
+  await expect(guideGroup.getByRole('button', { name: '淡化小词', exact: true })).toHaveCount(0)
 
   const start = Date.now()
-  await page.getByRole('switch', { name: '行渐变追踪（BeeLine · 试点）' }).click()
+  await guideGroup.getByRole('button', { name: '换行防串行', exact: true }).click()
   const inspect = async () => {
     const frame = page.frames().find((candidate) => candidate.url().startsWith('blob:'))
     if (!frame) return null
@@ -183,7 +190,10 @@ for (const flow of ['paginated', 'scrolled'] as const) {
     await page.getByRole('button', { name: '显示阅读菜单', exact: true }).click()
     await page.getByRole('button', { name: '阅读设置', exact: true }).click()
     await page.getByRole('button', { name: '阅读方式', exact: true }).click()
-    await page.getByRole('switch', { name: '行渐变追踪（BeeLine · 试点）' }).click()
+    await page
+      .getByRole('group', { name: '阅读辅助着色' })
+      .getByRole('button', { name: '换行防串行', exact: true })
+      .click()
 
     const measure = () =>
       frame.evaluate(() => {

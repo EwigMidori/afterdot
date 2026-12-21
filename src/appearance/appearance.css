@@ -100,6 +100,42 @@ dialog:has(.type-panel) {
   margin: 0;
   min-height: 56px;
 }
+.tint-group {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.tint-group legend {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+.tint-options {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius-full);
+  background: var(--soft);
+}
+.tint-options button {
+  flex: 1;
+  min-height: 44px;
+  padding-inline: 10px;
+  border-radius: var(--radius-full);
+  font-size: 14px;
+  color: var(--foreground);
+  white-space: nowrap;
+}
+.tint-options button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 600;
+}
+.tint-detail {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.5;
+}
 @media (max-width: 839px) {
   .type-width {
     display: none;
