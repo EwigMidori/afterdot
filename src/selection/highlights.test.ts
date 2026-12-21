@@ -89,6 +89,8 @@ it('injects orthogonal highlight styles for passive tint, study hints, projectio
   const css = document.head.querySelector('style')?.textContent ?? ''
 
   expect(css).toContain(`::highlight(${highlightLayers.posCalm.name}) { color:`)
+  expect(css).toContain(`::highlight(${highlightLayers.beeline0.name}) { color:`)
+  expect(css).toContain(`::highlight(${highlightLayers.beeline3.name}) { color:`)
   expect(css).toContain(`::highlight(${highlightLayers.study.name})`)
   expect(css).toContain(`::highlight(${highlightLayers.skeletonTrunk.name})`)
   expect(css).toContain(`::highlight(${highlightLayers.lookup.name})`)

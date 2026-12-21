@@ -40,6 +40,8 @@ export function useReader({ book, prefs, blocked, leave, update }: ReaderOptions
   const visible = useRef<Range>(undefined)
   const painter = useRef<ReturnType<typeof hints>>(undefined)
   const tintPainter = useRef<ReturnType<typeof attachReadingTint>>(undefined)
+  const blockedRef = useRef(blocked)
+  blockedRef.current = blocked
   const { data: levels } = useQuery(languageLevels(book.profile))
   const { pure, profile, readingTint } = prefs
   const level = prefs.study[profile].level
@@ -65,15 +67,35 @@ export function useReader({ book, prefs, blocked, leave, update }: ReaderOptions
     }
   }, [chapter, levels, hints, pure, profile, level, gloss, publish, mode, index])
   useEffect(() => {
-    if (!chapter || pure || readingTint !== 'pos-calm') return
+    if (!chapter || pure || readingTint === 'off') return
     const layer = attachReadingTint(chapter, { pure, profile, readingTint })
     tintPainter.current = layer
-    if (visible.current) layer?.show(visible.current)
+    if (visible.current) layer?.show(visible.current, { immediate: true })
+    const view = chapter.defaultView?.frameElement?.ownerDocument.defaultView
+    const onResize = () => {
+      if (blockedRef.current) {
+        layer?.pause?.()
+        return
+      }
+      if (visible.current) layer?.show(visible.current)
+    }
+    view?.addEventListener('resize', onResize)
     return () => {
+      view?.removeEventListener('resize', onResize)
       layer?.dispose()
       tintPainter.current = undefined
     }
   }, [chapter, pure, profile, readingTint])
+  const wasBlocked = useRef(blocked)
+  useEffect(() => {
+    const previous = wasBlocked.current
+    wasBlocked.current = blocked
+    if (previous === blocked) return
+    if (blocked) tintPainter.current?.pause?.()
+    else if (visible.current && !pure && readingTint === 'beeline') {
+      tintPainter.current?.show(visible.current)
+    }
+  }, [blocked, pure, readingTint])
   const [session, setSession] = useState<ReaderSession>()
   const [error, setError] = useState('')
   const [position, setPosition] = useState<ReaderLocation>({
@@ -211,7 +233,7 @@ export function useReader({ book, prefs, blocked, leave, update }: ReaderOptions
         onViewport(range) {
           visible.current = range
           painter.current?.show(range)
-          tintPainter.current?.show(range)
+          if (!blockedRef.current) tintPainter.current?.show(range)
         },
         onLink: close,
         onReference(item) {

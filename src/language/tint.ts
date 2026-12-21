@@ -1,16 +1,23 @@
 import { highlightLayers, highlightRegistry, publishHighlight } from '../selection/highlights'
+import { attachBeeLine } from './beeline'
 import type { Language } from './courses'
 import { chapterText, intersections } from './lib/chapter-text'
 import type { Span } from './lib/tokenize'
 import { latin } from './lib/word-pattern'
 import { languageProfile } from './profile'
 
-export type ReadingTint = 'off' | 'pos-calm'
+export type ReadingTint = 'off' | 'pos-calm' | 'beeline'
 
 export interface TintPreferences {
   pure: boolean
   profile: Language
   readingTint: ReadingTint
+}
+
+export interface TintController {
+  show: (visible: Range, options?: { immediate?: boolean }) => void
+  pause?: () => void
+  dispose: () => void
 }
 
 export function functionWordSpans(text: string, words: ReadonlySet<string>): Span[] {
@@ -23,13 +30,13 @@ export function functionWordSpans(text: string, words: ReadonlySet<string>): Spa
   return spans
 }
 
-// Reserve 'beeline' extension point for Phase 2 without coupling UI or storage yet.
 export function supportsReadingTint(profile: Language) {
   return Boolean(languageProfile(profile).functionWords?.size)
 }
 
-export function attachReadingTint(doc: Document, prefs: TintPreferences) {
-  if (prefs.pure || prefs.readingTint !== 'pos-calm' || !doc.body) return
+export function attachReadingTint(doc: Document, prefs: TintPreferences): TintController | undefined {
+  if (prefs.pure || prefs.readingTint === 'off' || !doc.body) return
+  if (prefs.readingTint === 'beeline') return attachBeeLine(doc)
   const words = languageProfile(prefs.profile).functionWords
   if (!words?.size) return
   const registry = highlightRegistry(doc)
@@ -64,6 +71,9 @@ export function attachReadingTint(doc: Document, prefs: TintPreferences) {
 
   return {
     show,
+    pause() {
+      view.clearTimeout(timer)
+    },
     dispose() {
       view.clearTimeout(timer)
       clearPublished?.()

@@ -33,6 +33,14 @@ const pairSchema = z.strictObject({
   gloss: nonempty(160),
   reading: bounded(120),
 })
+const skeletonSpanSchema = z
+  .strictObject({
+    role: z.enum(['trunk', 'clause', 'modifier']),
+    text: nonempty(600),
+    start: z.int().nonnegative(),
+    end: z.int().positive(),
+  })
+  .refine((span) => span.end > span.start)
 export const resultSchema = z.strictObject({
   lemma: bounded(160),
   pronunciation: bounded(120),
@@ -40,9 +48,11 @@ export const resultSchema = z.strictObject({
   translation: bounded(2300),
   explanation: bounded(1400),
   pairs: z.array(pairSchema).max(8),
+  skeleton: z.array(skeletonSpanSchema).max(12).optional(),
 })
 type StudyResult = z.infer<typeof resultSchema>
 export type StudyPair = z.infer<typeof pairSchema>
+export type SkeletonSpan = z.infer<typeof skeletonSpanSchema>
 
 export function hasAnswer(task: StudyTask, result: StudyResult) {
   return Boolean(

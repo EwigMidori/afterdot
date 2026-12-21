@@ -197,11 +197,20 @@ export function Appearance({ prefs, change, close, bookId, preview }: Props) {
             <ChoiceSwitch
               label={t('舒缓专注排版', 'Calm focus layout')}
               detail={t(
-                '缩短行宽、放宽行距和段距并左对齐，手动调整任意滑块后自动解除',
-                'Shorter line length, wider spacing and left alignment; adjusting any slider exits automatically',
+                '缩短行宽、放宽行距和段距并左对齐，调整行宽、行距或段距后自动解除',
+                'Shorter line length, wider spacing and left alignment; adjusting width, line height or paragraph gap exits automatically',
               )}
               checked={soothing}
               toggle={toggleSoothing}
+            />
+            <ChoiceSwitch
+              label={t('行渐变追踪（BeeLine · 试点）', 'Line gradient (BeeLine · Pilot)')}
+              detail={t(
+                '为可见行首尾添加低饱和过渡字色，辅助换行追踪；与英文虚词退后互斥',
+                'Add subtle edge-to-edge color transitions on visible lines; mutually exclusive with softened function words',
+              )}
+              checked={!prefs.pure && prefs.readingTint === 'beeline'}
+              toggle={(enabled) => change({ readingTint: enabled ? 'beeline' : 'off', pure: false })}
             />
             {supportsReadingTint(prefs.profile) && (
               <ChoiceSwitch

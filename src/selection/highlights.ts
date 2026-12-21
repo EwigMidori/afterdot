@@ -9,8 +9,18 @@ export const highlightLayers = {
   skeletonMod: { name: 'afterdot-skeleton-mod', priority: 1 },
   study: { name: 'afterdot-study', priority: -1 },
   posCalm: { name: 'afterdot-pos-calm', priority: -2 },
-  beeline: { name: 'afterdot-beeline', priority: -2 },
+  beeline0: { name: 'afterdot-beeline-0', priority: -2 },
+  beeline1: { name: 'afterdot-beeline-1', priority: -2 },
+  beeline2: { name: 'afterdot-beeline-2', priority: -2 },
+  beeline3: { name: 'afterdot-beeline-3', priority: -2 },
 } as const
+
+export const beelineLayers = [
+  highlightLayers.beeline0,
+  highlightLayers.beeline1,
+  highlightLayers.beeline2,
+  highlightLayers.beeline3,
+] as const
 
 export type HighlightLayer = (typeof highlightLayers)[keyof typeof highlightLayers]
 export type HighlightLayerName = HighlightLayer['name']
@@ -31,6 +41,9 @@ export function addStyles(doc: Document) {
       'body { touch-action: manipulation; -webkit-user-select: text; user-select: text; }',
       // Orthogonal CSS properties prevent passive tint, study hints, projections and focus from clobbering each other.
       `::highlight(${highlightLayers.posCalm.name}) { color: ${dim}; }`,
+      ...beelineLayers.map(
+        (layer, index) => `::highlight(${layer.name}) { color: ${value(`--beeline-${index}`, fg)}; }`,
+      ),
       `::highlight(${highlightLayers.study.name}) {
         text-decoration-line: underline;
         text-decoration-style: dotted;
