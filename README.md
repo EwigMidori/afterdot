@@ -1,6 +1,6 @@
 # Afterdot · 句末
 
-Afterdot 是面向英语、日语原著的自由开源离线阅读器。0.4.2 提供本地阅读、词典、语境复习、统一语言选择与系统分享导书，无需注册或登录。
+Afterdot 是面向英语、日语原著的自由开源离线阅读器。0.4.4 提供本地阅读、词典、语境复习、统一语言选择与系统分享导书，无需注册或登录。
 
 - 统一选择界面及解释语言 X（`zh-Hans`、`en`）和目标语言 Y（`en`、`ja`），当前开放 `zh-Hans → en`、`zh-Hans → ja`、`en → ja`。
 - 导入 EPUB、TXT、无 DRM 的可重排 MOBI 和 AZW3，支持分页、滚动、目录、书签、书内链接和脚注。
@@ -46,6 +46,15 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 ```
 
 仓库已随附英汉、日汉、日英离线词典分片（`public/dicts/en`、`public/dicts/ja`、`public/dicts/ja-en`），可直接构建。日英词典由 `node tools/lexicon/build-ja-en.mjs` 生成，来源、许可与重建步骤见 [语言支持、备份升级与系统分享](docs/language-support.md) 与 [日英词典许可](public/dicts/ja-en/LICENSE.txt)。其他词典重建工具见 [贡献指南](CONTRIBUTING.md)。阅读器架构见 [本地阅读与存储](docs/slreader-mvp.md)。
+
+## Code signing policy
+
+Free code signing provided by SignPath.io, certificate by SignPath Foundation
+
+- Committers & Reviewers: [EwigMidori](https://github.com/EwigMidori)
+- Approvers: [EwigMidori](https://github.com/EwigMidori)
+
+The open-source `EwigMidori/afterdot` build runs locally and offline, with no user accounts and no telemetry. See our [Privacy Policy](https://afterdot.near-ring.cn/privacy).
 
 ## 许可
 

@@ -1,0 +1,204 @@
+name: Release Windows
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows-release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Set up Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Read and verify version
+        id: version
+        run: |
+          $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+          $tauri = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $version = [string]$pkg.version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Expected semver X.Y.Z in package.json, got: $version"
+          }
+          if ($tauri.version -ne $version) {
+            throw "Version mismatch: package.json=$version, tauri.conf.json=$($tauri.version)"
+          }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -like 'v*') {
+            $tagVersion = $env:GITHUB_REF_NAME.Substring(1)
+            if ($tagVersion -ne $version) {
+              throw "Tag version mismatch: tag=$($env:GITHUB_REF_NAME), package.json=$version"
+            }
+          }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run frontend tests
+        run: npm test
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Run Rust tests
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+
+      - name: Build Windows NSIS installer
+        run: npx tauri build --bundles nsis --no-binary-patching --ci
+
+      - name: Stage and verify Windows artifacts
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = $env:APP_VERSION
+          $exe = 'src-tauri/target/release/slreader.exe'
+          if (!(Test-Path -LiteralPath $exe)) {
+            throw "Missing built executable: $exe"
+          }
+          $installers = @(Get-ChildItem 'src-tauri/target/release/bundle/nsis' -File -Filter "*$version*.exe")
+          if ($installers.Count -ne 1) {
+            throw "Expected exactly one NSIS installer matching *$version*.exe, found $($installers.Count)"
+          }
+          $installer = $installers[0].FullName
+
+          function Assert-PeMetadata([string]$Path, [string]$ExpectedVersion) {
+            $info = (Get-Item -LiteralPath $Path).VersionInfo
+            Write-Host "PE check: $Path | ProductName=$($info.ProductName) | ProductVersion=$($info.ProductVersion) | FileVersion=$($info.FileVersion)"
+            if ($info.ProductName -ne 'Afterdot') {
+              throw "Unexpected ProductName in ${Path}: '$($info.ProductName)'"
+            }
+            $matchesVersion = {
+              param([string]$Actual)
+              $Actual -eq $ExpectedVersion -or $Actual -like "$ExpectedVersion.*"
+            }
+            if (!(& $matchesVersion $info.ProductVersion)) {
+              throw "Unexpected ProductVersion in ${Path}: '$($info.ProductVersion)'"
+            }
+            if (!(& $matchesVersion $info.FileVersion)) {
+              throw "Unexpected FileVersion in ${Path}: '$($info.FileVersion)'"
+            }
+          }
+
+          $stream = [IO.File]::OpenRead((Resolve-Path -LiteralPath $exe))
+          try {
+            $reader = New-Object IO.BinaryReader($stream)
+            if ($reader.ReadUInt16() -ne 0x5a4d) { throw 'Invalid MZ header.' }
+            $stream.Position = 0x3c
+            $stream.Position = $reader.ReadUInt32()
+            if ($reader.ReadUInt32() -ne 0x4550 -or $reader.ReadUInt16() -ne 0x8664) {
+              throw 'Expected x64 PE executable.'
+            }
+          } finally {
+            $stream.Dispose()
+          }
+
+          Assert-PeMetadata -Path $exe -ExpectedVersion $version
+          Assert-PeMetadata -Path $installer -ExpectedVersion $version
+
+          $outDir = 'release-artifacts'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          $portableName = "Afterdot-$version-Windows-x64.exe"
+          $setupName = "Afterdot-$version-Windows-x64-setup.exe"
+          Copy-Item -LiteralPath $exe -Destination (Join-Path $outDir $portableName) -Force
+          Copy-Item -LiteralPath $installer -Destination (Join-Path $outDir $setupName) -Force
+
+          $lines = foreach ($name in @($portableName, $setupName)) {
+            $hash = (Get-FileHash -LiteralPath (Join-Path $outDir $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $name"
+          }
+          [IO.File]::WriteAllText((Join-Path (Resolve-Path -LiteralPath $outDir).Path 'SHA256SUMS.txt'), ($lines -join "`n") + "`n", (New-Object Text.UTF8Encoding($false)))
+          Get-ChildItem -LiteralPath $outDir | Format-Table Name, Length
+          Get-Content -LiteralPath (Join-Path $outDir 'SHA256SUMS.txt')
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: afterdot-windows-x64-${{ steps.version.outputs.version }}
+          path: release-artifacts/*
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = $env:APP_VERSION
+          $tag = $env:TAG_NAME
+          $notesPath = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          $notes = @"
+          # Afterdot $version (Windows Open-Source Edition)
+
+          Built directly from public source in ``EwigMidori/afterdot`` via GitHub Actions.
+
+          ## Assets
+
+          - ``Afterdot-$version-Windows-x64-setup.exe``: Windows x64 NSIS installer (registers Open with associations for ``.epub``, ``.txt``, ``.mobi``, and ``.azw3``)
+          - ``Afterdot-$version-Windows-x64.exe``: Windows x64 portable executable
+          - ``SHA256SUMS.txt``: SHA-256 checksums for the Windows binaries
+
+          ## Code signing policy
+
+          Free code signing provided by SignPath.io, certificate by SignPath Foundation
+
+          - Committers & Reviewers: [EwigMidori](https://github.com/EwigMidori)
+          - Approvers: [EwigMidori](https://github.com/EwigMidori)
+
+          ### Privacy and offline operation
+
+          The open-source ``EwigMidori/afterdot`` build runs locally and offline, with no user accounts and no telemetry. See the [Privacy Policy](https://afterdot.near-ring.cn/privacy).
+          "@
+          [IO.File]::WriteAllText($notesPath, $notes + "`n", (New-Object Text.UTF8Encoding($false)))
+
+          $assets = @(
+            "release-artifacts/Afterdot-$version-Windows-x64-setup.exe",
+            "release-artifacts/Afterdot-$version-Windows-x64.exe",
+            'release-artifacts/SHA256SUMS.txt'
+          )
+
+          $exists = $false
+          $ErrorActionPreference = 'Continue'
+          gh release view $tag 2>&1 | Out-Null
+          if ($LASTEXITCODE -eq 0) { $exists = $true }
+          $ErrorActionPreference = 'Stop'
+
+          if ($exists) {
+            gh release upload $tag @assets --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Failed to upload assets to release $tag" }
+            gh release edit $tag --notes-file $notesPath
+            if ($LASTEXITCODE -ne 0) { throw "Failed to update release notes for $tag" }
+          } else {
+            gh release create $tag @assets --title "Afterdot $tag" --notes-file $notesPath
+            if ($LASTEXITCODE -ne 0) { throw "Failed to create release $tag" }
+          }
