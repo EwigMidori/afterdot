@@ -1,6 +1,14 @@
 import { expect, it } from 'vitest'
 import { settings } from '../library/data'
-import { scopePatch, typographyFor, typographyPatch } from './typography'
+import {
+  defaultTypography,
+  matchesSoothingTypography,
+  pickSoothingFields,
+  scopePatch,
+  soothingTypography,
+  typographyFor,
+  typographyPatch,
+} from './typography'
 
 it('沿用已有字号，按档案保存排版，书籍可独立调整并恢复跟随档案', () => {
   const old = settings.parse({ fontSize: 18 })
@@ -27,4 +35,32 @@ it('拒绝越界的排版参数和未知字体，启动时沿用可读字号', (
     expect(settings.shape.typography.removeCatch().safeParse(config).success).toBe(false)
     expect(typographyFor(settings.parse({ ...prefs, typography: config }))).toEqual(typographyFor(prefs))
   }
+})
+
+it('舒缓专注排版作为派生快照应用、微调退出并可恢复原字段', () => {
+  const base = settings.parse({ profile: 'en', fontSize: 22 })
+  const original = typographyFor(base)
+  expect(matchesSoothingTypography(original, 'en')).toBe(false)
+  expect(matchesSoothingTypography(defaultTypography('ja'), 'ja')).toBe(false)
+
+  const snapshot = pickSoothingFields(original)
+  const applied = settings.parse({
+    ...base,
+    ...typographyPatch(base, undefined, soothingTypography('en')),
+  })
+  const soothing = typographyFor(applied)
+  expect(matchesSoothingTypography(soothing, 'en')).toBe(true)
+  expect(soothing.fontSize).toBe(22)
+
+  const tweaked = settings.parse({
+    ...applied,
+    ...typographyPatch(applied, undefined, { lineHeight: 1.75 }),
+  })
+  expect(matchesSoothingTypography(typographyFor(tweaked), 'en')).toBe(false)
+
+  const restored = settings.parse({
+    ...applied,
+    ...typographyPatch(applied, undefined, snapshot),
+  })
+  expect(typographyFor(restored)).toEqual(original)
 })

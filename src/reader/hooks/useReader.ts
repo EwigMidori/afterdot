@@ -4,6 +4,7 @@ import { mountReader, type ReaderLocation, type ReaderSession } from '../../engi
 import type { BookReference } from '../../engine/references'
 import { japaneseReadings, languageLevels } from '../../language/lib/resources'
 import { t } from '../../language/pairs'
+import { attachReadingTint } from '../../language/tint'
 import type { ReadingPatch } from '../../library/data'
 import { type Book, type Preferences, readFile } from '../../library/data'
 import {
@@ -38,8 +39,9 @@ export function useReader({ book, prefs, blocked, leave, update }: ReaderOptions
   const { hints } = useReadingStudy()
   const visible = useRef<Range>(undefined)
   const painter = useRef<ReturnType<typeof hints>>(undefined)
+  const tintPainter = useRef<ReturnType<typeof attachReadingTint>>(undefined)
   const { data: levels } = useQuery(languageLevels(book.profile))
-  const { pure, profile } = prefs
+  const { pure, profile, readingTint } = prefs
   const level = prefs.study[profile].level
   const [lookup, setLookup] = useState<Lookup | null>(null)
   const { style, edgeStyle, furigana: mode } = useReaderStyle(prefs, book.id)
@@ -62,6 +64,16 @@ export function useReader({ book, prefs, blocked, leave, update }: ReaderOptions
       painter.current = undefined
     }
   }, [chapter, levels, hints, pure, profile, level, gloss, publish, mode, index])
+  useEffect(() => {
+    if (!chapter || pure || readingTint !== 'pos-calm') return
+    const layer = attachReadingTint(chapter, { pure, profile, readingTint })
+    tintPainter.current = layer
+    if (visible.current) layer?.show(visible.current)
+    return () => {
+      layer?.dispose()
+      tintPainter.current = undefined
+    }
+  }, [chapter, pure, profile, readingTint])
   const [session, setSession] = useState<ReaderSession>()
   const [error, setError] = useState('')
   const [position, setPosition] = useState<ReaderLocation>({
@@ -199,6 +211,7 @@ export function useReader({ book, prefs, blocked, leave, update }: ReaderOptions
         onViewport(range) {
           visible.current = range
           painter.current?.show(range)
+          tintPainter.current?.show(range)
         },
         onLink: close,
         onReference(item) {

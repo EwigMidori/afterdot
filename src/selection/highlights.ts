@@ -1,24 +1,55 @@
 import type { Target } from './text'
 
 const active = new WeakMap<Document, Target>()
-const current = 'slr-lookup'
-export const hintHighlight = 'afterdot-study'
+
+export const highlightLayers = {
+  lookup: { name: 'slr-lookup', priority: 2 },
+  skeletonTrunk: { name: 'afterdot-skeleton-trunk', priority: 1 },
+  skeletonClause: { name: 'afterdot-skeleton-clause', priority: 1 },
+  skeletonMod: { name: 'afterdot-skeleton-mod', priority: 1 },
+  study: { name: 'afterdot-study', priority: -1 },
+  posCalm: { name: 'afterdot-pos-calm', priority: -2 },
+  beeline: { name: 'afterdot-beeline', priority: -2 },
+} as const
+
+export type HighlightLayer = (typeof highlightLayers)[keyof typeof highlightLayers]
+export type HighlightLayerName = HighlightLayer['name']
+
+const current = highlightLayers.lookup.name
+export const hintHighlight = highlightLayers.study.name
+export const posCalmHighlight = highlightLayers.posCalm.name
 
 export function addStyles(doc: Document) {
   const tokens = doc.defaultView?.frameElement
   const style = doc.createElementNS('http://www.w3.org/1999/xhtml', 'style')
   const refresh = () => {
     const theme = tokens ? getComputedStyle(tokens) : undefined
-    const value = (name: string) => theme?.getPropertyValue(name) || 'transparent'
+    const value = (name: string, fallback = 'transparent') => theme?.getPropertyValue(name).trim() || fallback
+    const fg = value('--foreground')
+    const dim = value('--tint-dim-ink', fg)
     style.textContent = [
       'body { touch-action: manipulation; -webkit-user-select: text; user-select: text; }',
-      `::highlight(slr-lookup) { background-color: ${value('--target')}; }`,
-      `::highlight(${hintHighlight}) {
+      // Orthogonal CSS properties prevent passive tint, study hints, projections and focus from clobbering each other.
+      `::highlight(${highlightLayers.posCalm.name}) { color: ${dim}; }`,
+      `::highlight(${highlightLayers.study.name}) {
         text-decoration-line: underline;
         text-decoration-style: dotted;
         text-decoration-thickness: .08em;
-        text-decoration-color: color-mix(in srgb, ${value('--foreground')} 40%, transparent);
+        text-decoration-color: color-mix(in srgb, ${fg} 40%, transparent);
       }`,
+      `::highlight(${highlightLayers.skeletonTrunk.name}) {
+        background-color: ${value('--proj-trunk')};
+        text-decoration-line: underline;
+        text-decoration-thickness: .09em;
+        text-decoration-color: color-mix(in srgb, ${fg} 55%, transparent);
+      }`,
+      `::highlight(${highlightLayers.skeletonClause.name}) {
+        background-color: ${value('--proj-clause')};
+      }`,
+      `::highlight(${highlightLayers.skeletonMod.name}) {
+        background-color: ${value('--proj-mod')};
+      }`,
+      `::highlight(${highlightLayers.lookup.name}) { background-color: ${value('--target')}; }`,
       `a[data-afterdot-note], a[data-afterdot-note] sup, a[data-afterdot-plate] {
         color: ${value('--primary-ink')} !important; font-weight: 600; cursor: pointer;
       }`,
@@ -45,17 +76,45 @@ export function addStyles(doc: Document) {
   }
 }
 
-function paint(doc: Document, ranges: Range[]) {
+export function highlightRegistry(doc: Document) {
   const view = doc.defaultView
-  if (!view?.Highlight || !view.CSS?.highlights || !ranges.length) return
-  const mark = new view.Highlight()
-  for (const range of ranges) mark.add(range)
-  view.CSS.highlights.set(current, mark)
+  if (!view?.Highlight || !view.CSS?.highlights) return undefined
+  return { view, highlights: view.CSS.highlights }
+}
+
+export function publishHighlight(doc: Document, layer: HighlightLayer, mark: Highlight) {
+  const registry = highlightRegistry(doc)
+  if (!registry) return () => {}
+  mark.priority = layer.priority
+  registry.highlights.set(layer.name, mark)
+  return () => {
+    if (registry.highlights.get(layer.name) === mark) registry.highlights.delete(layer.name)
+  }
+}
+
+export function setHighlightLayer(doc: Document, layer: HighlightLayer, ranges: Iterable<AbstractRange>) {
+  const registry = highlightRegistry(doc)
+  if (!registry) return () => {}
+  const mark = new registry.view.Highlight()
+  let count = 0
+  for (const range of ranges) {
+    mark.add(range)
+    count++
+  }
+  if (!count) {
+    registry.highlights.delete(layer.name)
+    return () => {}
+  }
+  return publishHighlight(doc, layer, mark)
+}
+
+export function clearHighlightLayer(doc: Document, name: HighlightLayerName) {
+  doc.defaultView?.CSS?.highlights?.delete(name)
 }
 
 export function removeHighlight(doc: Document) {
   active.delete(doc)
-  doc.defaultView?.CSS?.highlights?.delete(current)
+  clearHighlightLayer(doc, current)
 }
 
 export function getTarget(doc: Document) {
@@ -66,5 +125,5 @@ export function showTarget(doc: Document, target: Target) {
   removeHighlight(doc)
   // A quiet, single-color anchor preserves the reading position. Paired colors live in the translation.
   active.set(doc, target)
-  paint(doc, target.ranges)
+  setHighlightLayer(doc, highlightLayers.lookup, target.ranges)
 }

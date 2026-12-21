@@ -1,7 +1,8 @@
 import { t } from '../language/pairs'
+import { supportsReadingTint } from '../language/tint'
 import './appearance.css'
 import { Check, ChevronLeft } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Dialog } from '../components/ui/Dialog'
 import type { Preferences } from '../library/data'
 import { ChoiceSwitch } from './ChoiceSwitch'
@@ -12,7 +13,11 @@ import { themes } from './themes'
 import {
   defaultTypography,
   hasBookStyle,
+  matchesSoothingTypography,
+  pickSoothingFields,
+  type SoothingFields,
   scopePatch,
+  soothingTypography,
   type Typography,
   typographyFor,
   typographyPatch,
@@ -43,10 +48,23 @@ const furiganaChoices = [
 export function Appearance({ prefs, change, close, bookId, preview }: Props) {
   const paperFade = usePaperFade()
   const [page, open] = useState<(typeof pages)[number]>()
+  const previousLayout = useRef<Map<string, SoothingFields>>(new Map())
   const back = () => open(undefined)
   const style = typographyFor(prefs, bookId)
   const apply = (patch: Partial<Typography>) => change(typographyPatch(prefs, bookId, patch))
   const local = hasBookStyle(prefs, bookId)
+  const scopeKey = local && bookId ? `book:${bookId}` : `profile:${prefs.profile}`
+  const soothing = matchesSoothingTypography(style, prefs.profile)
+  const toggleSoothing = (enabled: boolean) => {
+    if (enabled) {
+      previousLayout.current.set(scopeKey, pickSoothingFields(style))
+      apply(soothingTypography(prefs.profile))
+      return
+    }
+    const saved = previousLayout.current.get(scopeKey)
+    previousLayout.current.delete(scopeKey)
+    apply(saved ?? pickSoothingFields(defaultTypography(prefs.profile)))
+  }
   const sliders = { apply, preview }
   const heading = (
     <div className="type-header">
@@ -176,6 +194,26 @@ export function Appearance({ prefs, change, close, bookId, preview }: Props) {
               checked={!prefs.pure && Boolean(prefs.inlineGloss)}
               toggle={(inlineGloss) => change({ inlineGloss, pure: false })}
             />
+            <ChoiceSwitch
+              label={t('舒缓专注排版', 'Calm focus layout')}
+              detail={t(
+                '缩短行宽、放宽行距和段距并左对齐，手动调整任意滑块后自动解除',
+                'Shorter line length, wider spacing and left alignment; adjusting any slider exits automatically',
+              )}
+              checked={soothing}
+              toggle={toggleSoothing}
+            />
+            {supportsReadingTint(prefs.profile) && (
+              <ChoiceSwitch
+                label={t('英文虚词退后', 'Soften function words')}
+                detail={t(
+                  '仅淡化无歧义冠词、介词、连词和代词，兼类词保持原色',
+                  'Subtly dim unambiguous articles, prepositions, conjunctions and pronouns',
+                )}
+                checked={!prefs.pure && prefs.readingTint === 'pos-calm'}
+                toggle={(enabled) => change({ readingTint: enabled ? 'pos-calm' : 'off', pure: false })}
+              />
+            )}
           </>
         )}
       </div>

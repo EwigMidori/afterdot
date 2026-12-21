@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { courses, type Language, languages, normalizeTerm } from './courses'
+import { englishFunctionWords } from './lib/function-words'
 import { japaneseSpan } from './lib/phrasing'
 import type { LevelIndex } from './lib/resources'
 import { englishTokens, type HintTokenizer, japaneseTokens, type Span } from './lib/tokenize'
@@ -8,6 +9,7 @@ interface Policy {
   speechLocale: string
   hintSpacing: number
   allowsHint: (lemma: string) => boolean
+  functionWords?: ReadonlySet<string>
   spelling: RegExp
   continuesSentence?: (part: string, text: string, end: number) => boolean
   extendWord?: (text: string, hit: number, word: Span, levels: LevelIndex) => Span
@@ -18,6 +20,7 @@ export interface LanguageProfile {
   readonly levelLabels: readonly string[]
   readonly speechLocale: string
   readonly hintSpacing: number
+  readonly functionWords?: ReadonlySet<string>
   allowsHint: (lemma: string) => boolean
   normalizeTerm: (term: string) => string
   accepts: (term: string) => boolean
@@ -48,6 +51,7 @@ function makeProfile(language: Language, policy: Policy): LanguageProfile {
     levelLabels: courses[language].levels,
     speechLocale: policy.speechLocale,
     hintSpacing: policy.hintSpacing,
+    functionWords: policy.functionWords,
     allowsHint: policy.allowsHint,
     normalizeTerm,
     accepts: (term) => familiar.safeParse(term).success,
@@ -107,6 +111,7 @@ const registry = {
     speechLocale: 'en-US',
     hintSpacing: 42,
     allowsHint: (lemma) => lemma.length >= 4,
+    functionWords: englishFunctionWords,
     spelling: /^\p{Script=Latin}[\p{Script=Latin}\p{Mark} .'-]*$/u,
     continuesSentence(part, text, end) {
       if (/\b(?:Dr|Mr|Mrs|Ms|Prof|Sr|Jr|St|Rev|Capt|Gen|Col)\.$/i.test(part.trimEnd())) return true

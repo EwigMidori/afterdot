@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { SettingsProps } from './appearance/Appearance'
+import { defaultTypography, soothingTypography } from './appearance/typography'
 import { Dialog } from './components/ui/Dialog'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
 import { studySettings } from './language/courses'
@@ -34,11 +35,26 @@ export function App() {
     return (
       <Welcome
         dark={theme === 'dark'}
-        start={(pair, level, skip) => {
+        start={(pair, level, skip, focus) => {
           if (!skip && pair.explanationLanguage !== explanationLanguage())
             window.sessionStorage.setItem('start-guide', 'yes')
           else setIntro(!skip)
-          change({ ...pair, study: studySettings.parse({ [pair.profile]: { level } }) })
+          change({
+            ...pair,
+            study: studySettings.parse({ [pair.profile]: { level } }),
+            ...(focus?.soothing
+              ? {
+                  typography: {
+                    [pair.profile]: {
+                      ...defaultTypography(pair.profile),
+                      ...soothingTypography(pair.profile),
+                    },
+                    books: {},
+                  },
+                }
+              : {}),
+            ...(focus?.readingTint ? { readingTint: focus.readingTint } : {}),
+          })
         }}
       />
     )

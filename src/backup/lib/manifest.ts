@@ -67,6 +67,7 @@ const preferences = z.object({
     }),
   ),
   pure: fields.pure.removeCatch(),
+  readingTint: fields.readingTint.removeCatch(),
   inlineGloss: fields.inlineGloss.removeCatch(),
   furigana: fields.furigana.removeCatch(),
   online: fields.online.removeCatch(),

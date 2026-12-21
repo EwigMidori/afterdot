@@ -38,3 +38,29 @@ it('offers Japanese with English explanations and keeps the selected Japanese le
   await user.click(screen.getByRole('button', { name: 'Skip guide' }))
   expect(start).toHaveBeenCalledWith({ explanationLanguage: 'en', profile: 'ja' }, 4, true)
 })
+
+it('keeps focus reading aids collapsed and off by default, and passes opt-ins only when selected', async () => {
+  const start = vi.fn()
+  const user = userEvent.setup()
+  render(<Welcome start={start} />)
+  const summary = screen.getByText('专注阅读辅助（默认关闭）')
+  const details = summary.closest('details')
+  expect(details?.hasAttribute('open')).toBe(false)
+
+  await user.click(summary)
+  const soothing = screen.getByRole('checkbox', { name: /舒缓专注排版/ })
+  const soften = screen.getByRole('checkbox', { name: /英文虚词退后/ })
+  expect((soothing as HTMLInputElement).checked).toBe(false)
+  expect((soften as HTMLInputElement).checked).toBe(false)
+
+  await user.click(soothing)
+  await user.click(soften)
+  await user.click(screen.getByRole('button', { name: /日语/ }))
+  expect(screen.queryByRole('checkbox', { name: /英文虚词退后/ })).toBeNull()
+  await user.click(screen.getByRole('button', { name: /英语/ }))
+  await user.click(screen.getByRole('button', { name: '开始阅读' }))
+  expect(start).toHaveBeenCalledWith({ explanationLanguage: 'zh-Hans', profile: 'en' }, 3, undefined, {
+    soothing: true,
+    readingTint: 'pos-calm',
+  })
+})

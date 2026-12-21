@@ -12,6 +12,7 @@ import { languageLevels } from './lib/resources'
 
 const initial: Preferences = {
   furigana: 'off',
+  readingTint: 'off',
   profile: 'en',
   explanationLanguage: 'zh-Hans',
   study: studySettings.parse({}),

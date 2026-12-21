@@ -126,8 +126,8 @@ export function ReadingGuide({ chapter, flow, close, showTools }: Props) {
           popover: {
             title: t('轻点空白，呼出菜单', 'Tap a margin for the menu'),
             description: t(
-              '从目录跳章，在「排版」调整字体和行距。「阅读方式」里还能开启行间释义。',
-              'Jump to a chapter, adjust fonts and spacing, or turn on inline definitions in reading settings.',
+              '从目录跳章，在「排版」调整字体和行距。「阅读方式」里可按需开启行间释义和专注阅读辅助（默认关闭）。',
+              'Jump to a chapter, adjust fonts and spacing, or optionally enable inline definitions and focus reading aids (off by default) in reading settings.',
             ),
             side: 'top',
             align: 'center',

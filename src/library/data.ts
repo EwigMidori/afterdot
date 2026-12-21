@@ -32,6 +32,7 @@ export const settings = z
     columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).catch(3),
     study: studySettings,
     pure: z.boolean().catch(false),
+    readingTint: z.enum(['off', 'pos-calm']).default('off').catch('off'),
     inlineGloss: z.boolean().optional().catch(undefined),
     furigana: z.enum(['off', 'difficult', 'all']).default('off').catch('off'),
     online: z.boolean().catch(onlineDefault),

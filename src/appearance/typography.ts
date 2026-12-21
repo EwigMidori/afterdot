@@ -34,6 +34,33 @@ export function defaultTypography(profile: Preferences['profile']): Typography {
   }
 }
 
+export type SoothingFields = Pick<Typography, 'lineHeight' | 'paragraphGap' | 'width' | 'align'>
+
+export function soothingTypography(profile: Preferences['profile']): SoothingFields {
+  return profile === 'ja'
+    ? { lineHeight: 2.05, paragraphGap: 0.75, width: 580, align: 'start' }
+    : { lineHeight: 1.85, paragraphGap: 0.9, width: 600, align: 'start' }
+}
+
+export function matchesSoothingTypography(style: Typography, profile: Preferences['profile']): boolean {
+  const preset = soothingTypography(profile)
+  return (
+    Math.abs(style.lineHeight - preset.lineHeight) < 0.001 &&
+    Math.abs(style.paragraphGap - preset.paragraphGap) < 0.001 &&
+    style.width === preset.width &&
+    style.align === preset.align
+  )
+}
+
+export function pickSoothingFields(style: Typography): SoothingFields {
+  return {
+    lineHeight: style.lineHeight,
+    paragraphGap: style.paragraphGap,
+    width: style.width,
+    align: style.align,
+  }
+}
+
 export function hasBookStyle(prefs: Preferences, bookId?: string) {
   return Boolean(bookId && prefs.typography && Object.hasOwn(prefs.typography.books, bookId))
 }

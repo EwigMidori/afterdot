@@ -1,5 +1,5 @@
 import type { Word } from '../learning/word'
-import { hintHighlight } from '../selection/highlights'
+import { highlightLayers, publishHighlight } from '../selection/highlights'
 import type { Language } from './courses'
 import { chapterText, intersections } from './lib/chapter-text'
 import { prepareHintRules } from './lib/hint-rules'
@@ -56,7 +56,7 @@ export function attachHints(doc: Document, { prefs, levels, familiar, words }: O
   })
   let choose: Choose | undefined
   let timer: number | undefined
-  let published: Highlight | undefined
+  let clearPublished: (() => void) | undefined
 
   const show = (visible: Range) => {
     if (visible.startContainer.ownerDocument !== doc) return
@@ -65,7 +65,6 @@ export function attachHints(doc: Document, { prefs, levels, familiar, words }: O
     // active highlight every few ms invalidates paint across the chapter.
     const marker = registry ? new view.Highlight() : undefined
     const labels: InlineMarks = { terms: [], readings: [], native: new Set() }
-    if (marker) marker.priority = -1
     let segments: ReturnType<typeof batches> | undefined
     const scan = () => {
       const start = view.performance.now()
@@ -78,8 +77,7 @@ export function attachHints(doc: Document, { prefs, levels, familiar, words }: O
         segments ??= batches(doc, visible, choose, prefs, labels)
         const block = segments.next()
         if (block.done) {
-          if (marker) registry?.set(hintHighlight, marker)
-          published = marker
+          if (marker) clearPublished = publishHighlight(doc, highlightLayers.study, marker)
           prefs.publish?.(labels)
           return
         }
@@ -93,7 +91,8 @@ export function attachHints(doc: Document, { prefs, levels, familiar, words }: O
     show,
     dispose() {
       view.clearTimeout(timer)
-      if (published && registry?.get(hintHighlight) === published) registry.delete(hintHighlight)
+      clearPublished?.()
+      clearPublished = undefined
     },
   }
 }

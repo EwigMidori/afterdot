@@ -68,6 +68,14 @@ it('旧备份默认关闭注音，拒绝无效注音模式', () => {
   expect(() => read('unknown')).toThrow()
 })
 
+it('旧备份默认关闭阅读辅助着色，保留合法设置并拒绝无效枚举', () => {
+  const read = (readingTint: unknown) =>
+    readManifest({ ...record, preferences: { ...record.preferences, readingTint } })
+  expect(read(undefined).preferences.readingTint).toBe('off')
+  expect(read('pos-calm').preferences.readingTint).toBe('pos-calm')
+  expect(() => read('unknown')).toThrow()
+})
+
 function archive(info: unknown = record, extra: Record<string, Uint8Array> = {}) {
   const data = zipSync(
     {
