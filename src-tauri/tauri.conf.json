@@ -1,6 +1,6 @@
 {
   "productName": "Afterdot",
-  "version": "0.4.4",
+  "version": "0.4.6",
   "identifier": "app.slreader.reader",
   "build": {
     "beforeDevCommand": "npm run dev",
