@@ -1,4 +1,5 @@
 import java.util.Properties
+import org.gradle.api.GradleException
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -14,6 +15,35 @@ val tauriProperties = Properties().apply {
     }
 }
 
+val releaseKeystorePath = System.getenv("AFTERDOT_ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+val releaseKeystorePassword = System.getenv("AFTERDOT_ANDROID_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+val releaseKeyAlias = System.getenv("AFTERDOT_ANDROID_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+val releaseKeyPassword = System.getenv("AFTERDOT_ANDROID_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+val releaseSigningVars = mapOf(
+    "AFTERDOT_ANDROID_KEYSTORE_PATH" to releaseKeystorePath,
+    "AFTERDOT_ANDROID_KEYSTORE_PASSWORD" to releaseKeystorePassword,
+    "AFTERDOT_ANDROID_KEY_ALIAS" to releaseKeyAlias,
+    "AFTERDOT_ANDROID_KEY_PASSWORD" to releaseKeyPassword,
+)
+val missingSigningVars = releaseSigningVars.filterValues { it == null }.keys
+val hasAnySigningVar = releaseSigningVars.values.any { it != null }
+val hasCompleteSigningConfig = missingSigningVars.isEmpty()
+val requireReleaseSigning =
+    (findProperty("afterdotRequireReleaseSigning")?.toString()?.equals("true", ignoreCase = true) == true) ||
+        System.getenv("AFTERDOT_REQUIRE_RELEASE_SIGNING") == "1"
+
+if (requireReleaseSigning || hasAnySigningVar) {
+    if (!hasCompleteSigningConfig) {
+        throw GradleException(
+            "Incomplete Android release signing configuration. Missing: ${missingSigningVars.joinToString(", ")}"
+        )
+    }
+    val keystoreFile = file(releaseKeystorePath!!)
+    if (!keystoreFile.isFile) {
+        throw GradleException("Android release keystore file not found: ${keystoreFile.path}")
+    }
+}
+
 android {
     compileSdk = 36
     ndkVersion = "27.0.12077973"
@@ -24,7 +54,17 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
-        versionName = tauriProperties.getProperty("tauri.android.versionName", "0.4.4")
+        versionName = tauriProperties.getProperty("tauri.android.versionName", "0.4.6")
+    }
+    signingConfigs {
+        if (hasCompleteSigningConfig) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
     buildTypes {
         getByName("debug") {
@@ -33,7 +73,9 @@ android {
             isMinifyEnabled = false
         }
         getByName("release") {
-            if (System.getenv("AFTERDOT_TRIAL") == "1") {
+            if (hasCompleteSigningConfig) {
+                signingConfig = signingConfigs.getByName("release")
+            } else if (System.getenv("AFTERDOT_TRIAL") == "1") {
                 signingConfig = signingConfigs.getByName("debug")
             }
             isMinifyEnabled = System.getenv("AFTERDOT_TRIAL") != "1"
