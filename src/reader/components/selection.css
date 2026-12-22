@@ -20,8 +20,8 @@
 .selection-tools button {
   display: grid;
   place-items: center;
-  min-width: 40px;
-  height: 40px;
+  min-width: 44px;
+  height: 44px;
   padding: 0 9px;
   border-radius: var(--radius-full);
 }

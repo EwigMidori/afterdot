@@ -17,10 +17,10 @@ val tauriProperties = Properties().apply {
 android {
     compileSdk = 36
     ndkVersion = "27.0.12077973"
-    namespace = "app.slreader.reader"
+    namespace = "work.r1.afterdot"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
-        applicationId = "app.slreader.reader"
+        applicationId = "work.r1.afterdot"
         minSdk = 24
         targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()

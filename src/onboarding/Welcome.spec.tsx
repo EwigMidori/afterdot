@@ -49,9 +49,11 @@ it('keeps focus reading aids collapsed and off by default, and passes opt-ins on
 
   await user.click(summary)
   const soothing = screen.getByRole('checkbox', { name: /专注排版/ })
-  const lineGuide = screen.getByRole('checkbox', { name: /换行防串行/ })
-  const soften = screen.getByRole('checkbox', { name: /淡化小词/ })
+  const off = screen.getByRole('radio', { name: /关闭/ })
+  const lineGuide = screen.getByRole('radio', { name: /换行防串行/ })
+  const soften = screen.getByRole('radio', { name: /淡化小词/ })
   expect((soothing as HTMLInputElement).checked).toBe(false)
+  expect((off as HTMLInputElement).checked).toBe(true)
   expect((lineGuide as HTMLInputElement).checked).toBe(false)
   expect((soften as HTMLInputElement).checked).toBe(false)
 
@@ -61,7 +63,7 @@ it('keeps focus reading aids collapsed and off by default, and passes opt-ins on
   await user.click(soften)
   expect((lineGuide as HTMLInputElement).checked).toBe(false)
   await user.click(screen.getByRole('button', { name: /日语/ }))
-  expect(screen.queryByRole('checkbox', { name: /淡化小词/ })).toBeNull()
+  expect(screen.queryByRole('radio', { name: /淡化小词/ })).toBeNull()
   await user.click(screen.getByRole('button', { name: /英语/ }))
   await user.click(screen.getByRole('button', { name: '开始阅读' }))
   expect(start).toHaveBeenCalledWith({ explanationLanguage: 'zh-Hans', profile: 'en' }, 3, undefined, {

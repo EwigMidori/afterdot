@@ -1,4 +1,4 @@
-package app.slreader.reader
+package work.r1.afterdot
 
 import android.content.Intent
 import android.os.Bundle

@@ -76,38 +76,58 @@ export function Welcome({
                 </small>
               </span>
             </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={effectiveTint === 'beeline'}
-                onChange={(e) => setReadingTint(e.target.checked ? 'beeline' : 'off')}
-              />
-              <span>
-                <strong>{english ? 'Line guide' : '换行防串行'}</strong>
-                <small>
-                  {english
-                    ? 'Matching colors guide your eye from one line to the next'
-                    : '每行末尾和下一行开头用相近颜色，换行不容易看串行'}
-                </small>
-              </span>
-            </label>
-            {canDimWords && (
+            <fieldset className="welcome-focus-radios">
+              <legend>{english ? 'Reading guide' : '阅读辅助着色'}</legend>
               <label>
                 <input
-                  type="checkbox"
-                  checked={effectiveTint === 'pos-calm'}
-                  onChange={(e) => setReadingTint(e.target.checked ? 'pos-calm' : 'off')}
+                  type="radio"
+                  name="reading-tint"
+                  value="off"
+                  checked={effectiveTint === 'off'}
+                  onChange={() => setReadingTint('off')}
                 />
                 <span>
-                  <strong>{english ? 'Dim common words' : '淡化小词'}</strong>
+                  <strong>{english ? 'Off' : '关闭'}</strong>
+                  <small>{english ? 'Keep standard text color' : '保持原样文字颜色'}</small>
+                </span>
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="reading-tint"
+                  value="beeline"
+                  checked={effectiveTint === 'beeline'}
+                  onChange={() => setReadingTint('beeline')}
+                />
+                <span>
+                  <strong>{english ? 'Line guide' : '换行防串行'}</strong>
                   <small>
                     {english
-                      ? 'Softens words like the, of, and so key words stand out'
-                      : '把 the、of、and 这类常见小词变淡，先看到核心意思'}
+                      ? 'Matching colors guide your eye from one line to the next'
+                      : '每行末尾和下一行开头用相近颜色，换行不容易看串行'}
                   </small>
                 </span>
               </label>
-            )}
+              {canDimWords && (
+                <label>
+                  <input
+                    type="radio"
+                    name="reading-tint"
+                    value="pos-calm"
+                    checked={effectiveTint === 'pos-calm'}
+                    onChange={() => setReadingTint('pos-calm')}
+                  />
+                  <span>
+                    <strong>{english ? 'Dim common words' : '淡化小词'}</strong>
+                    <small>
+                      {english
+                        ? 'Softens words like the, of, and so key words stand out'
+                        : '把 the、of、and 这类常见小词变淡，先看到核心意思'}
+                    </small>
+                  </span>
+                </label>
+              )}
+            </fieldset>
           </div>
         </details>
         <div className="welcome-start">

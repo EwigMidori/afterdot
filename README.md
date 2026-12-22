@@ -54,7 +54,7 @@ Free code signing provided by SignPath.io, certificate by SignPath Foundation
 - Committers & Reviewers: [EwigMidori](https://github.com/EwigMidori)
 - Approvers: [EwigMidori](https://github.com/EwigMidori)
 
-The open-source `EwigMidori/afterdot` build runs locally and offline, with no user accounts and no telemetry. See our [Privacy Policy](https://afterdot.near-ring.cn/privacy).
+The open-source `EwigMidori/afterdot` build runs locally and offline, with no user accounts and no telemetry. See our [Privacy Policy](https://afterdot.r1.work/privacy/).
 
 ## 许可
 
