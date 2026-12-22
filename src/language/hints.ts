@@ -46,20 +46,26 @@ export function attachHints(doc: Document, { prefs, levels, familiar, words }: O
   if (prefs.pure || !doc.body || !view) return
   const registry = view.Highlight && view.StaticRange ? view.CSS?.highlights : undefined
   if (!registry && !prefs.publish) return
-  const rules = prepareHintRules({
-    language: prefs.profile,
-    level: prefs.level,
-    levels,
-    readings: prefs.readings,
-    familiar,
-    words,
-  })
+  let currentWords = words
+  let currentFamiliar = familiar
+  let lastVisible: Range | undefined
+  const createRules = () =>
+    prepareHintRules({
+      language: prefs.profile,
+      level: prefs.level,
+      levels,
+      readings: prefs.readings,
+      familiar: currentFamiliar,
+      words: currentWords,
+    })
+  let rules = createRules()
   let choose: Choose | undefined
   let timer: number | undefined
   let clearPublished: (() => void) | undefined
 
   const show = (visible: Range) => {
     if (visible.startContainer.ownerDocument !== doc) return
+    lastVisible = visible
     view.clearTimeout(timer)
     // Build off-screen and replace the registry entry once. Mutating an
     // active highlight every few ms invalidates paint across the chapter.
@@ -87,8 +93,17 @@ export function attachHints(doc: Document, { prefs, levels, familiar, words }: O
     }
     timer = view.setTimeout(scan, 0)
   }
+  const update = (next: { words: readonly Word[]; familiar: readonly string[] }) => {
+    currentWords = next.words
+    currentFamiliar = next.familiar
+    rules = createRules()
+    choose = undefined
+    // Keep the currently published highlight intact until the refreshed scan finishes.
+    if (lastVisible && lastVisible.startContainer.ownerDocument === doc) show(lastVisible)
+  }
   return {
     show,
+    update,
     dispose() {
       view.clearTimeout(timer)
       clearPublished?.()

@@ -12,6 +12,7 @@ export interface TintPreferences {
   pure: boolean
   profile: Language
   readingTint: ReadingTint
+  scrolled?: boolean
 }
 
 export interface TintController {
@@ -36,7 +37,7 @@ export function supportsReadingTint(profile: Language) {
 
 export function attachReadingTint(doc: Document, prefs: TintPreferences): TintController | undefined {
   if (prefs.pure || prefs.readingTint === 'off' || !doc.body) return
-  if (prefs.readingTint === 'beeline') return attachBeeLine(doc)
+  if (prefs.readingTint === 'beeline') return attachBeeLine(doc, { scrolled: prefs.scrolled })
   const words = languageProfile(prefs.profile).functionWords
   if (!words?.size) return
   const registry = highlightRegistry(doc)

@@ -7,6 +7,7 @@ import {
   clusterVisualLines,
   overlapsClip,
   splitLineBuckets,
+  viewportClip,
 } from './beeline'
 import { attachReadingTint } from './tint'
 
@@ -181,4 +182,47 @@ it('mutes beeline in pure mode and degrades gracefully without CSS.highlights', 
   document.body.innerHTML = '<p>Quiet line</p>'
   expect(attachReadingTint(document, { pure: true, profile: 'en', readingTint: 'beeline' })).toBeUndefined()
   expect(attachReadingTint(document, { pure: false, profile: 'ja', readingTint: 'beeline' })).toBeUndefined()
+})
+
+it('expands vertical clip buffer in scrolled mode so incoming lines are pre-colored', () => {
+  vi.useFakeTimers()
+  const view = document.defaultView
+  if (!view) throw new Error('missing view')
+  const map = installHighlights(view)
+  Object.defineProperty(view, 'innerWidth', { configurable: true, value: 400 })
+  Object.defineProperty(view, 'innerHeight', { configurable: true, value: 400 })
+
+  const strict = viewportClip(document)
+  const buffered = viewportClip(document, { scrolled: true })
+  expect(strict).toEqual({ left: 0, top: 0, width: 400, height: 400 })
+  expect(buffered).toEqual({ left: 0, top: -300, width: 400, height: 1000 })
+
+  document.body.innerHTML = '<p>Incoming buffered line just below the viewport.</p>'
+  const p = document.querySelector('p')
+  if (!p) throw new Error('missing paragraph')
+  // Placed at y=550..570: outside strict [0..400], inside scrolled buffer [-300..700].
+  vi.spyOn(p, 'getBoundingClientRect').mockReturnValue(makeRect(0, 550, 360, 570))
+  Object.defineProperty(Range.prototype, 'getClientRects', {
+    configurable: true,
+    value: () => [makeRect(10, 550, 340, 570)] as unknown as DOMRectList,
+  })
+  const visible = document.createRange()
+  visible.selectNodeContents(document.body)
+
+  const strictController = attachBeeLine(document, { scrolled: false })
+  strictController?.show(visible, { immediate: true })
+  vi.advanceTimersByTime(20)
+  expect(map.size).toBe(0)
+  strictController?.dispose()
+
+  const scrolledController = attachReadingTint(document, {
+    pure: false,
+    profile: 'en',
+    readingTint: 'beeline',
+    scrolled: true,
+  })
+  scrolledController?.show(visible, { immediate: true })
+  vi.advanceTimersByTime(20)
+  expect(map.size).toBeGreaterThan(0)
+  scrolledController?.dispose()
 })

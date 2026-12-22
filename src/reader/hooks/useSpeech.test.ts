@@ -44,3 +44,21 @@ it('桌面使用浏览器朗读，卸载时取消语音', () => {
   unmount()
   expect(synthesis.cancel).toHaveBeenCalledOnce()
 })
+
+it('桌面/WebView 朗读处于 paused 状态时先 resume 再 speak', () => {
+  const synthesis = { paused: true, resume: vi.fn(), speak: vi.fn(), cancel: vi.fn() }
+  vi.stubGlobal('speechSynthesis', synthesis)
+  vi.stubGlobal(
+    'SpeechSynthesisUtterance',
+    class {
+      constructor(readonly text: string) {}
+    },
+  )
+  const { result } = renderHook(() => useSpeech('hello', 'en'))
+  act(() => result.current.speak())
+  expect(synthesis.resume).toHaveBeenCalledOnce()
+  expect(synthesis.speak).toHaveBeenCalledOnce()
+  expect(synthesis.resume.mock.invocationCallOrder[0]).toBeLessThan(
+    synthesis.speak.mock.invocationCallOrder[0],
+  )
+})

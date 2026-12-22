@@ -52,6 +52,7 @@ export function useSpeech(text: string, language: string) {
           utterance.onerror = null
           synthesis.cancel()
         }
+        if (synthesis.paused) synthesis.resume?.()
         synthesis.speak(utterance)
       } catch {
         setFailed(true)

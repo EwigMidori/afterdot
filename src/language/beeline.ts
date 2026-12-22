@@ -61,23 +61,35 @@ export function overlapsClip(
   )
 }
 
-export function viewportClip(doc: Document): ClipRect {
+export function viewportClip(doc: Document, options?: { scrolled?: boolean }): ClipRect {
   const view = doc.defaultView
   const frame = view?.frameElement
   const viewport = frame?.parentElement?.parentElement
+  let base: ClipRect
   if (frame && viewport) {
     const source = frame.getBoundingClientRect()
     const bounds = viewport.getBoundingClientRect()
-    if (bounds.width > 0 && bounds.height > 0) {
-      return {
-        left: bounds.left - source.left,
-        top: bounds.top - source.top,
-        width: bounds.width,
-        height: bounds.height,
-      }
-    }
+    base =
+      bounds.width > 0 && bounds.height > 0
+        ? {
+            left: bounds.left - source.left,
+            top: bounds.top - source.top,
+            width: bounds.width,
+            height: bounds.height,
+          }
+        : { left: 0, top: 0, width: view?.innerWidth ?? 0, height: view?.innerHeight ?? 0 }
+  } else {
+    base = { left: 0, top: 0, width: view?.innerWidth ?? 0, height: view?.innerHeight ?? 0 }
   }
-  return { left: 0, top: 0, width: view?.innerWidth ?? 0, height: view?.innerHeight ?? 0 }
+  if (!options?.scrolled || base.height <= 0) return base
+  // Pre-color 0.75 viewport above and below in continuous scroll mode so incoming lines match immediately.
+  const buffer = Math.round(base.height * 0.75)
+  return {
+    left: base.left,
+    top: base.top - buffer,
+    width: base.width,
+    height: base.height + buffer * 2,
+  }
 }
 
 function snapBoundary(value: string, offset: number, min: number, max: number) {
@@ -240,7 +252,7 @@ export function splitLineBuckets(
   return output
 }
 
-export function attachBeeLine(doc: Document) {
+export function attachBeeLine(doc: Document, options?: { scrolled?: boolean }) {
   if (!doc.body) return
   const registry = highlightRegistry(doc)
   const view = doc.defaultView
@@ -264,7 +276,7 @@ export function attachBeeLine(doc: Document) {
 
   const renderNow = (visible: Range, own: number) => {
     if (own !== generation || visible.startContainer.ownerDocument !== doc) return
-    const clip = viewportClip(doc)
+    const clip = viewportClip(doc, options)
     const probe = doc.createRange()
     const segments = chapterText(doc, visible)
     const pieces: LinePiece[] = []

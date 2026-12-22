@@ -36,7 +36,10 @@ export function useReader({ book, prefs, blocked, leave, update }: ReaderOptions
   const [tools, showTools] = useState(false)
   const [bridge] = useState(createSelectionBridge)
   const [extension, setExtension] = useState<'next' | 'prev'>()
-  const { hints } = useReadingStudy()
+  const { hints, hintSnapshot } = useReadingStudy()
+  const hintSnapshotRef = useRef(hintSnapshot)
+  hintSnapshotRef.current = hintSnapshot
+  const lastHintSignature = useRef(hintSnapshot.signature)
   const visible = useRef<Range>(undefined)
   const painter = useRef<ReturnType<typeof hints>>(undefined)
   const tintPainter = useRef<ReturnType<typeof attachReadingTint>>(undefined)
@@ -60,6 +63,7 @@ export function useReader({ book, prefs, blocked, leave, update }: ReaderOptions
     const readings = mode !== 'off' && index ? { mode, index } : undefined
     const layer = hints(chapter, { profile, level, pure, gloss, publish, readings }, levels)
     painter.current = layer
+    lastHintSignature.current = hintSnapshotRef.current.signature
     if (visible.current) layer?.show(visible.current)
     return () => {
       layer?.dispose()
@@ -67,8 +71,14 @@ export function useReader({ book, prefs, blocked, leave, update }: ReaderOptions
     }
   }, [chapter, levels, hints, pure, profile, level, gloss, publish, mode, index])
   useEffect(() => {
+    if (lastHintSignature.current === hintSnapshot.signature) return
+    lastHintSignature.current = hintSnapshot.signature
+    painter.current?.update({ words: hintSnapshot.words, familiar: hintSnapshot.familiar })
+  }, [hintSnapshot])
+  const scrolled = prefs.flow === 'scrolled'
+  useEffect(() => {
     if (!chapter || pure || readingTint === 'off') return
-    const layer = attachReadingTint(chapter, { pure, profile, readingTint })
+    const layer = attachReadingTint(chapter, { pure, profile, readingTint, scrolled })
     tintPainter.current = layer
     if (visible.current) layer?.show(visible.current, { immediate: true })
     const view = chapter.defaultView?.frameElement?.ownerDocument.defaultView
@@ -85,7 +95,7 @@ export function useReader({ book, prefs, blocked, leave, update }: ReaderOptions
       layer?.dispose()
       tintPainter.current = undefined
     }
-  }, [chapter, pure, profile, readingTint])
+  }, [chapter, pure, profile, readingTint, scrolled])
   const wasBlocked = useRef(blocked)
   useEffect(() => {
     const previous = wasBlocked.current

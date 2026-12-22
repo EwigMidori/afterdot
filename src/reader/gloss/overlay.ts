@@ -72,7 +72,14 @@ export function inlineOverlay(doc: Document, scrolled: boolean) {
     }
     furigana.replaceChildren(fragment)
     return (language: Language) => {
+      const staged = owner.createDocumentFragment()
       const targets: GlossTarget[] = []
+      let committed = false
+      const commit = () => {
+        if (committed) return
+        committed = true
+        glosses.replaceChildren(staged)
+      }
       for (const mark of marks.terms) {
         if (targets.length >= 12) break
         const position = gloss(mark, visible)
@@ -87,11 +94,17 @@ export function inlineOverlay(doc: Document, scrolled: boolean) {
             const label = makeLabel(position.box)
             Object.assign(label.style, { overflow: 'hidden', textOverflow: 'ellipsis' })
             label.textContent = text
-            glosses.append(label)
+            // Swap out stale glosses atomically on the first new label so scrolling never blanks first.
+            if (!committed) {
+              staged.append(label)
+              commit()
+            } else {
+              glosses.append(label)
+            }
           },
         })
       }
-      return targets
+      return { targets, commit }
     }
   }
   return { layer, viewport, draw, glosses }
