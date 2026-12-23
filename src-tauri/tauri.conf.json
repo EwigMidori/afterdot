@@ -1,6 +1,6 @@
 {
   "productName": "Afterdot",
-  "version": "0.4.6",
+  "version": "0.5.0",
   "identifier": "work.r1.afterdot",
   "build": {
     "beforeDevCommand": "npm run dev",

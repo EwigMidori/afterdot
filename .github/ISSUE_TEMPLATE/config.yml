@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Afterdot Support / 支持与常见问题
+    url: https://afterdot.r1.work/support/
+    about: Usage guides, FAQ, and general help without filing a GitHub issue.
+  - name: Privacy Policy / 隐私政策
+    url: https://afterdot.r1.work/privacy/
+    about: Learn how the offline open-source build keeps your books and data local.

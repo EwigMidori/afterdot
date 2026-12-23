@@ -1,0 +1,47 @@
+name: Feature Request / 功能建议
+description: Suggest an improvement or new feature for Afterdot / 提出改进或新功能建议
+title: '[Feature]: '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎分享阅读场景与改进想法！
+
+        Suggestions focused on offline close-reading, typography, dictionaries, and review workflows are especially welcome.
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Platform Scope / 适用平台
+      multiple: true
+      options:
+        - All platforms / 全平台
+        - Windows
+        - macOS
+        - iOS
+        - Android
+        - Web
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Use Case & Problem / 使用场景与遇到的问题
+      description: Describe what you were trying to do when reading or reviewing. / 请描述你在阅读或复习时的具体场景。
+      placeholder: When reading Japanese EPUBs...
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Desired Behavior / 期望行为
+      description: Describe how you would like Afterdot to behave. / 请描述你希望的功能表现或交互方式。
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or References / 备选方案或参考（可选）
+      description: Any existing workflows, shortcuts, or reader references worth considering.

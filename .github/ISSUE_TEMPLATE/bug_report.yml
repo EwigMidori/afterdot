@@ -1,0 +1,80 @@
+name: Bug Report / 问题报告
+description: Report a reproducible bug in Afterdot / 报告可复现的软件问题
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈问题！请勿上传包含邮箱、令牌、个人隐私或受版权保护的书籍文件。
+
+        Thanks for reporting an issue. Please do not upload personal data, tokens, or copyrighted books.
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform / 平台
+      options:
+        - Windows (x64)
+        - macOS
+        - iOS (iPhone / iPad)
+        - Android
+        - Web (dev preview)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: App Version / 应用版本
+      description: Found in Settings > About / 可在「设置 → 关于」查看
+      placeholder: 0.5.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: format
+    attributes:
+      label: Book Format (if applicable) / 书籍格式（如相关）
+      options:
+        - Not applicable / 不涉及具体书籍
+        - EPUB
+        - TXT
+        - MOBI (DRM-free)
+        - AZW3 (DRM-free)
+        - ZIP Backup / 本地备份
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce / 复现步骤
+      placeholder: |
+        1. Open / 打开...
+        2. Tap / 点击...
+        3. Observe / 观察到...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior / 预期行为与实际结果
+      placeholder: |
+        Expected / 预期：
+        Actual / 实际：
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional Context / 补充信息（可选）
+      description: OS version, language pair (e.g. zh-Hans → ja), error text, or minimal reproducible public-domain sample.
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist / 提交前确认
+      options:
+        - label: This report contains no personal credentials, email addresses, or copyrighted files. / 本报告不包含隐私凭据、邮箱或受版权保护的文件。
+          required: true
