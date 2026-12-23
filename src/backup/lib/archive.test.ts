@@ -304,3 +304,68 @@ it('拒绝原书解析失败的备份', async () => {
   }
   await expect(unpackArchive(archive(), invalid)).rejects.toMatchObject({ kind: 'archive' })
 })
+
+it('老版备份无 syncFile 与 readingActivity 时 100% 兼容，新版备份支持跳过 syncFile=false 二进制与保留阅读日志', async () => {
+  // Legacy v1 manifest without syncFile or readingActivity restores cleanly.
+  const legacyPreview = await unpackArchive(archive(record), async () => undefined)
+  expect(legacyPreview.info.readingActivity).toBeUndefined()
+  expect(legacyPreview.info.libraries.en.books[0].syncFile).toBeUndefined()
+
+  // Sync-mode archive skips binary for syncFile: false books while keeping metadata and readingActivity.
+  const activity = [
+    { deviceId: 'mac-1', date: '2026-12-22', seconds: 900, enWords: 1200, jaChars: 0 },
+    { deviceId: 'ios-1', date: '2026-12-22', seconds: 420, enWords: 0, jaChars: 800 },
+  ]
+  const unsyncedInfo = readManifest({
+    ...record,
+    version: 2,
+    preferences: { ...record.preferences, explanationLanguage: 'zh-Hans' },
+    libraries: {
+      en: { books: [{ ...reference, syncFile: false, fileBytes: 5120 }], words: [], familiar: ['tree'] },
+      ja: { books: [japanese], words: [rate(capture, 'good', time)], familiar: ['空'] },
+    },
+    cache: [{ ...cache[0], context: { ...cache[0].context, explanationLanguage: 'zh-Hans' } }],
+    readingActivity: activity,
+  })
+  const reader = vi.fn(async (book: { id: string }) =>
+    book.id === 'winter' ? new File(['猫は眠る。'], 'winter.txt') : new File(['unused'], 'novel.epub'),
+  )
+  const syncZip = await packArchive(unsyncedInfo, reader, { includeUnsyncedFiles: false })
+  expect(reader).toHaveBeenCalledTimes(1)
+  const entries = Object.keys(unzipSync(new Uint8Array(await syncZip.arrayBuffer())))
+  expect(entries).toEqual(['afterdot.json', 'README.txt', 'books/winter.txt'])
+
+  const validate = vi.fn(async () => undefined)
+  const unpacked = await unpackArchive(syncZip, validate)
+  expect(validate).toHaveBeenCalledTimes(1)
+  expect(unpacked.files.has('novel')).toBe(false)
+  expect(unpacked.files.has('winter')).toBe(true)
+  expect(unpacked.info.libraries.en.books[0]).toMatchObject({
+    id: 'novel',
+    progress: 0.6,
+    cfi: 'epubcfi(/6/2)',
+    syncFile: false,
+    fileBytes: 5120,
+  })
+  expect(unpacked.info.readingActivity).toEqual(activity)
+
+  // Missing binary for a book with syncFile !== false MUST still fail closed as corrupt archive.
+  const missingSyncedZip = new Blob([
+    zipSync(
+      {
+        'afterdot.json': strToU8(JSON.stringify(record)),
+        'README.txt': strToU8('Afterdot'),
+        'books/winter.txt': strToU8('猫は眠る。'),
+      },
+      { level: 0 },
+    ),
+  ])
+  await expect(
+    unpackArchive(
+      missingSyncedZip,
+      vi.fn(async () => undefined),
+    ),
+  ).rejects.toMatchObject({
+    kind: 'archive',
+  })
+})

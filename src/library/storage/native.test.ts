@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest'
 import { newWord, rate, upsertWord } from '../../learning/word'
-import { type Book, commitLibrary, readLibrary, replaceLibraries, updateReading } from '../data'
+import {
+  type Book,
+  BookFileNotSyncedError,
+  commitLibrary,
+  readFile,
+  readLibrary,
+  replaceLibraries,
+  updateReading,
+} from '../data'
 import { readAsset, stageFiles } from './transfer'
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn<(name: string, args: unknown) => Promise<unknown>>() }))
@@ -204,4 +212,48 @@ it.each([
   const blob = await readAsset({ ...book, format }, { token, bytes: 3 })
   expect(blob.type).toBe(mime)
   expect(blob.size).toBe(3)
+})
+
+it('原生书库支持 syncFile=false 仅元数据书籍读取提示、file_not_synced 映射与后续补绑原书', async () => {
+  const metadataOnly: Book = { ...book, id: 'remote-book', syncFile: false, fileBytes: 4 }
+  invoke.mockResolvedValueOnce(
+    JSON.parse(
+      JSON.stringify({
+        revision: 1,
+        books: [metadataOnly],
+        words: [],
+        familiar: [],
+        assets: {},
+      }),
+    ),
+  )
+  const loaded = await readLibrary('en')
+  expect(loaded.books).toEqual([metadataOnly])
+  await expect(readFile(metadataOnly)).rejects.toBeInstanceOf(BookFileNotSyncedError)
+
+  invoke.mockRejectedValueOnce('file_not_synced')
+  await expect(readAsset(metadataOnly, { token, bytes: 4 })).rejects.toBeInstanceOf(BookFileNotSyncedError)
+
+  // Re-attaching the original file on an unchanged Book record still sends upload token in put.
+  const attached = new File([new Uint8Array([1, 2, 3, 4])], 'remote.txt')
+  invoke.mockResolvedValueOnce(undefined).mockResolvedValueOnce(undefined)
+  await commitLibrary('en', (prev) => prev, { kind: 'insert', id: metadataOnly.id, file: attached })
+  const writeCall = invoke.mock.calls.find(([name]) => name === 'library_write')
+  expect(writeCall?.[1]).toMatchObject({
+    request: {
+      kind: 'save',
+      change: {
+        books: {
+          put: [{ position: 0, record: { id: 'remote-book', syncFile: false }, upload: expect.any(String) }],
+        },
+      },
+    },
+  })
+
+  // Once bound in native assets, a second insert is rejected before staging any IPC upload.
+  const callsBefore = invoke.mock.calls.length
+  await expect(
+    commitLibrary('en', (prev) => prev, { kind: 'insert', id: metadataOnly.id, file: attached }),
+  ).rejects.toThrow(/已存在|already exists/)
+  expect(invoke.mock.calls.length).toBe(callsBefore)
 })

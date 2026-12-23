@@ -1,4 +1,13 @@
-import { type Preferences, readFile, readLibrary, replaceLibraries } from '../../library/data'
+import {
+  isBookFileSynced,
+  type Preferences,
+  readFile,
+  readLibrary,
+  readOptionalFile,
+  readReadingActivity,
+  replaceLibraries,
+  writeReadingActivity,
+} from '../../library/data'
 import { inspectBook } from '../../library/inspect'
 import { packArchive, unpackArchive } from './archive'
 import { exportStudyCache, restoreStudyCache } from './cache'
@@ -8,7 +17,12 @@ import { saveArchive } from './save'
 
 export async function createArchive(prefs: Preferences, signal: AbortSignal) {
   try {
-    const [en, ja, cache] = await Promise.all([readLibrary('en'), readLibrary('ja'), exportStudyCache()])
+    const [en, ja, cache, readingActivity] = await Promise.all([
+      readLibrary('en'),
+      readLibrary('ja'),
+      exportStudyCache(),
+      readReadingActivity(),
+    ])
     const libraries = { en, ja }
     const last = localStorage.getItem('last')
     const info = readManifest({
@@ -18,9 +32,12 @@ export async function createArchive(prefs: Preferences, signal: AbortSignal) {
       preferences: prefs,
       libraries,
       cache,
+      ...(readingActivity.length ? { readingActivity } : {}),
       last: libraries[prefs.profile].books.some((book) => book.id === last) ? last : null,
     })
-    return await packArchive(info, (book) => readFile(book, signal))
+    return await packArchive(info, (book) =>
+      isBookFileSynced(book) ? readFile(book, signal) : readOptionalFile(book, signal),
+    )
   } catch (cause) {
     if (cause instanceof BackupError) throw cause
     throw new BackupError('source', { cause })
@@ -52,6 +69,8 @@ export function restoreBackup(preview: Preview, prefs: Preferences) {
       storage: window.localStorage,
       readCache: exportStudyCache,
       writeCache: restoreStudyCache,
+      readActivity: readReadingActivity,
+      writeActivity: writeReadingActivity,
       replace: replaceLibraries,
     },
   )

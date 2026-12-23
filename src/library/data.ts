@@ -6,7 +6,16 @@ import { type Language, languages, studySettings } from '../language/courses'
 import { explanationLanguages, supportsPair, t } from '../language/pairs'
 import { readClassic } from '../samples/classics'
 import {
+  type ReadingActivity,
+  type ReadingActivityDelta,
+  readStoredReadingActivity,
+  recordReadingActivity,
+  writeStoredReadingActivity,
+} from './storage/activity'
+import {
   browserFile,
+  browserFileOptional,
+  browserFileSizes,
   readBrowserLibrary,
   replaceBrowserLibraries,
   updateBrowserLibrary,
@@ -24,8 +33,42 @@ import {
 } from './storage/model'
 import { nativeLibrary } from './storage/native'
 import { onlineDefault } from './storage/online'
+import { type LibraryStorageSummary, summarizeLibraryStorage } from './storage/stats'
 
-export { type Book, type Library, librarySchema, type ReadingPatch } from './storage/model'
+export {
+  type DailyReadingSummary,
+  MAX_ACTIVITY_ENTRIES,
+  MAX_DAILY_EN_WORDS,
+  MAX_DAILY_JA_CHARS,
+  MAX_DAILY_SECONDS,
+  mergeReadingActivity,
+  normalizeReadingActivity,
+  type ReadingActivity,
+  type ReadingActivityDelta,
+  type ReadingActivityEntry,
+  type ReadingTotals,
+  readingActivityDeltaSchema,
+  readingActivityEntrySchema,
+  readingActivitySchema,
+  recordReadingActivity,
+  sameReadingActivity,
+  summarizeDailyReading,
+  summarizeReadingTotals,
+} from './storage/activity'
+export {
+  type Book,
+  BookFileNotSyncedError,
+  isBookFileSynced,
+  type Library,
+  librarySchema,
+  type ReadingPatch,
+} from './storage/model'
+export {
+  type BookStorageItem,
+  type LibraryStorageSummary,
+  metadataOnlyBookIds,
+  summarizeLibraryStorage,
+} from './storage/stats'
 
 export const settings = z
   .object({
@@ -108,16 +151,66 @@ export async function readFile(book: Book, signal?: AbortSignal) {
   return new File([blob], `${book.title}.${book.format}`, { type: bookMime(book.format) })
 }
 
+export async function readOptionalFile(book: Book, signal?: AbortSignal): Promise<File | null> {
+  signal?.throwIfAborted()
+  if (book.edition === 'complete') return readClassic(book.profile)
+  const sample = builtInBook(book)
+  if (sample) return new File([sample.text], `${sample.id}.txt`, { type: 'text/plain' })
+  const blob = await (isTauri() ? nativeLibrary.optionalFile(book, signal) : browserFileOptional(book))
+  if (!blob) return null
+  return new File([blob], `${book.title}.${book.format}`, { type: bookMime(book.format) })
+}
+
+export async function readBookFileSizes(): Promise<Map<string, number>> {
+  if (!isTauri()) return browserFileSizes()
+  const [en, ja] = await Promise.all([nativeLibrary.fileSizes('en'), nativeLibrary.fileSizes('ja')])
+  return new Map([...en, ...ja])
+}
+
+export async function readLibraryStorageSummary(): Promise<LibraryStorageSummary> {
+  const [en, ja, sizes] = await Promise.all([readLibrary('en'), readLibrary('ja'), readBookFileSizes()])
+  return summarizeLibraryStorage({ en, ja }, sizes)
+}
+
+export function readReadingActivity(): Promise<ReadingActivity> {
+  return readStoredReadingActivity()
+}
+
+export function writeReadingActivity(entries: ReadingActivity): Promise<void> {
+  return write(() => writeStoredReadingActivity(entries), 'edit')
+}
+
+export function appendReadingActivity(delta: ReadingActivityDelta): Promise<ReadingActivity> {
+  return write(async () => {
+    const current = await readStoredReadingActivity()
+    const next = recordReadingActivity(current, delta)
+    await writeStoredReadingActivity(next)
+    return next
+  }, 'edit')
+}
+
 async function replace(
   libraries: Record<Language, Library>,
   files: Map<string, File>,
   source: 'restore' | 'sync',
+  readingActivity?: ReadingActivity,
 ): Promise<void> {
   const parsed = validateRestore(libraries, files)
-  return write(
-    () => (isTauri() ? nativeLibrary.replace(parsed, files) : replaceBrowserLibraries(parsed, files)),
-    source,
-  )
+  return write(async () => {
+    let previousActivity: ReadingActivity | undefined
+    if (readingActivity !== undefined) {
+      previousActivity = await readStoredReadingActivity()
+      await writeStoredReadingActivity(readingActivity)
+    }
+    try {
+      await (isTauri() ? nativeLibrary.replace(parsed, files) : replaceBrowserLibraries(parsed, files))
+    } catch (cause) {
+      if (previousActivity !== undefined) {
+        await writeStoredReadingActivity(previousActivity).catch(() => undefined)
+      }
+      throw cause
+    }
+  }, source)
 }
 
 export function replaceLibraries(libraries: Record<Language, Library>, files: Map<string, File>) {
@@ -128,9 +221,19 @@ export async function replaceIfCurrent(
   libraries: Record<Language, Library>,
   files: Map<string, File>,
   expectedRevision: number,
+  readingActivity?: ReadingActivity,
 ): Promise<boolean> {
   if (pending || revision !== expectedRevision) return false
-  await replace(libraries, files, 'sync')
+  await replace(libraries, files, 'sync', readingActivity)
+  return true
+}
+
+export async function replaceReadingActivityIfCurrent(
+  readingActivity: ReadingActivity,
+  expectedRevision: number,
+): Promise<boolean> {
+  if (pending || revision !== expectedRevision) return false
+  await write(() => writeStoredReadingActivity(readingActivity), 'sync')
   return true
 }
 
@@ -147,6 +250,7 @@ export async function importFile(file: File, profile: Language, signal?: AbortSi
   signal?.throwIfAborted()
   const name = file.name.trim()
   const id = crypto.randomUUID()
+  const copy = isTauri() ? file : new File([await file.arrayBuffer()], name, { type: file.type })
   const book: Book = {
     id,
     profile,
@@ -158,10 +262,8 @@ export async function importFile(file: File, profile: Language, signal?: AbortSi
     bookmarks: [],
     cover: metadata.cover,
     chapters: metadata.chapters,
+    fileBytes: copy.size > 0 ? copy.size : undefined,
   }
-  // A file input may be backed by a revocable OS handle. Persist a stable
-  // copy in browsers. The native path reads bounded chunks before returning.
-  const copy = isTauri() ? file : new File([await file.arrayBuffer()], name, { type: file.type })
   signal?.throwIfAborted()
   const library = await commitLibrary(
     profile,

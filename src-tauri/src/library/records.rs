@@ -196,22 +196,43 @@ impl Item {
         let fields = self.record.as_object_mut().ok_or(Failure::Invalid)?;
         let cover = fields.remove("cover");
         let thumbnail = cover.as_ref().and_then(Value::as_str);
-        let existing: Option<Option<String>> = db
-            .prepare_cached("SELECT token FROM books WHERE profile=?1 AND id=?2")?
-            .query_row(params![profile, id], |r| r.get(0))
+        let existing: Option<(Option<String>, Option<String>)> = db
+            .prepare_cached(
+                "SELECT token, json_extract(metadata, '$.sample') FROM books WHERE profile=?1 AND id=?2",
+            )?
+            .query_row(params![profile, id], |r| Ok((r.get(0)?, r.get(1)?)))
             .optional()?;
         let sample = fields.get("sample");
+        let sync_file = match fields.get("syncFile") {
+            None => true,
+            Some(Value::Bool(flag)) => *flag,
+            Some(_) => return Err(Failure::Invalid),
+        };
         if fields.get("profile").and_then(Value::as_str) != Some(profile)
             || sample.is_some_and(|s| s.as_str() != Some(id))
             || thumbnail.is_some_and(|s| s.len() > 160 * 1024)
         {
             return Err(Failure::Invalid);
         }
-        if let Some(previous) = &existing {
-            if self.upload.is_some() || previous.is_some() == sample.is_some() {
+        if sample.is_some() {
+            if self.upload.is_some() {
                 return Err(Failure::Invalid);
             }
-        } else if sample.is_some() == self.upload.is_some() {
+            if let Some((previous_token, previous_sample)) = &existing
+                && (previous_token.is_some() || previous_sample.is_none())
+            {
+                return Err(Failure::Invalid);
+            }
+        } else if let Some((previous_token, previous_sample)) = &existing {
+            if previous_sample.is_some() {
+                return Err(Failure::Invalid);
+            }
+            match (previous_token.is_some(), self.upload.is_some()) {
+                (true, true) => return Err(Failure::Invalid),
+                (false, false) if sync_file => return Err(Failure::Missing),
+                _ => {}
+            }
+        } else if self.upload.is_none() && sync_file {
             return Err(Failure::Missing);
         }
         if let Some(token) = &self.upload {
@@ -222,7 +243,8 @@ impl Item {
         db.prepare_cached(
             "INSERT INTO books(profile,id,position,metadata,cover,token) VALUES(?1,?2,?3,?4,?5,?6)
         ON CONFLICT(profile,id) DO UPDATE SET position=?3,metadata=?4,
-          cover=CASE WHEN ?7 THEN ?5 ELSE books.cover END",
+          cover=CASE WHEN ?7 THEN ?5 ELSE books.cover END,
+          token=COALESCE(books.token, ?6)",
         )?
         .execute(params![
             profile,

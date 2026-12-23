@@ -3,8 +3,10 @@ import { type Language, languages } from '../../language/courses'
 import { t } from '../../language/pairs'
 import {
   type Book,
+  BookFileNotSyncedError,
   bookmarksSchema,
   type FileChange,
+  isBookFileSynced,
   type Library,
   librarySchema,
   type Mutation,
@@ -160,8 +162,21 @@ export function updateBrowserLibrary(profile: Language, mutate: Mutation, change
   return transaction(async (tx) => {
     const previous = await assemble(tx, profile)
     const next = mutate(previous)
-    validateMutation(profile, previous, next, change)
     const files = tx.objectStore('files')
+    const existingFileIds = new Set<string>()
+    if (previous.books !== next.books || change) {
+      const checkIds = new Set<string>()
+      if (change?.kind === 'insert') checkIds.add(change.id)
+      for (const book of next.books) {
+        if (!book.sample) checkIds.add(book.id)
+      }
+      await Promise.all(
+        Array.from(checkIds, async (bookId) => {
+          if ((await files.getKey([profile, bookId])) !== undefined) existingFileIds.add(bookId)
+        }),
+      )
+    }
+    validateMutation(profile, previous, next, change, existingFileIds)
     if (change?.kind === 'insert') await files.add(change.file, [profile, change.id])
     if (change?.kind === 'remove') await files.delete([profile, change.id])
     await persist(tx, profile, next, previous)
@@ -177,7 +192,10 @@ export function replaceBrowserLibraries(libraries: Record<Language, Library>, fi
       for (const book of library.books) {
         if (book.sample) continue
         const data = files.get(book.id)
-        if (!data) throw new Error(t('无法找到原书', 'Could not find the original book.'))
+        if (!data) {
+          if (!isBookFileSynced(book)) continue
+          throw new Error(t('无法找到原书', 'Could not find the original book.'))
+        }
         await tx.objectStore('files').add(data, [profile, book.id])
       }
       await persist(tx, profile, library)
@@ -185,13 +203,39 @@ export function replaceBrowserLibraries(libraries: Record<Language, Library>, fi
   })
 }
 
-export async function browserFile(book: Book) {
+export async function browserFileOptional(book: Book): Promise<Blob | null> {
   const db = await connect()
   try {
     const file = await db.get('files', [book.profile, book.id])
-    if (!(file instanceof Blob))
-      throw new Error(t('书籍文件缺失，请重新导入', 'The book file is missing. Import it again.'))
-    return file
+    return file instanceof Blob ? file : null
+  } finally {
+    db.close()
+  }
+}
+
+export async function browserFile(book: Book) {
+  const file = await browserFileOptional(book)
+  if (!file) {
+    if (!isBookFileSynced(book)) throw new BookFileNotSyncedError()
+    throw new Error(t('书籍文件缺失，请重新导入', 'The book file is missing. Import it again.'))
+  }
+  return file
+}
+
+export async function browserFileSizes(): Promise<Map<string, number>> {
+  const db = await connect()
+  try {
+    const tx = db.transaction('files', 'readonly')
+    const store = tx.objectStore('files')
+    const sizes = new Map<string, number>()
+    let cursor = await store.openCursor()
+    while (cursor) {
+      const [, bookId] = cursor.key
+      if (cursor.value instanceof Blob) sizes.set(bookId, cursor.value.size)
+      cursor = await cursor.continue()
+    }
+    await tx.done
+    return sizes
   } finally {
     db.close()
   }

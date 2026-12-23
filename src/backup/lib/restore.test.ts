@@ -79,3 +79,28 @@ it('回退失败独立呈现，保留原始错误', async () => {
   })
   expect(target.storage.getItem('last')).toBe('old-book')
 })
+
+it('恢复与回滚同步保护 readingActivity，老版无此字段时清空并可回滚', async () => {
+  const previousActivity = [{ deviceId: 'dev-1', date: '2026-12-20', seconds: 300, enWords: 500, jaChars: 0 }]
+  const incomingActivity = [
+    { deviceId: 'dev-2', date: '2026-12-21', seconds: 900, enWords: 0, jaChars: 1200 },
+  ]
+  const target = {
+    ...destination(),
+    readActivity: vi.fn(async () => previousActivity),
+    writeActivity: vi.fn(async () => {}),
+  }
+  const withActivity: Preview = {
+    info: readManifest({ ...preview.info, readingActivity: incomingActivity }),
+    files: new Map(),
+  }
+  await restore(withActivity, target)
+  expect(target.writeActivity).toHaveBeenCalledWith(incomingActivity)
+
+  // Roll back readingActivity when library replacement fails.
+  target.writeActivity.mockClear()
+  target.replace.mockRejectedValueOnce(new Error('disk full'))
+  await expect(restore(preview, target)).rejects.toMatchObject({ kind: 'restore' })
+  expect(target.writeActivity).toHaveBeenNthCalledWith(1, [])
+  expect(target.writeActivity).toHaveBeenNthCalledWith(2, previousActivity)
+})

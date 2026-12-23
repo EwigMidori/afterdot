@@ -315,3 +315,159 @@ fn simultaneous_first_launches_can_open_both_languages() {
     assert_eq!(state(&mut db, Profile::En)["revision"], 1);
     assert_eq!(state(&mut db, Profile::Ja)["revision"], 1);
 }
+
+#[test]
+fn non_sample_book_without_upload_is_rejected_unless_sync_file_is_explicitly_false() {
+    let (_dir, mut db) = setup();
+
+    // Missing syncFile (legacy default = true) without upload -> Failure::Missing.
+    let mut legacy_missing = patch("en", 0);
+    legacy_missing["books"]["put"] = json!([{
+        "position": 0,
+        "record": {"id": "legacy", "profile": "en", "bookmarks": [], "cfi": "", "progress": 0.0}
+    }]);
+    assert!(matches!(save(&mut db, legacy_missing), Err(Failure::Missing)));
+
+    // Explicit syncFile: true without upload -> Failure::Missing.
+    let mut synced_missing = patch("en", 0);
+    synced_missing["books"]["put"] = json!([{
+        "position": 0,
+        "record": {"id": "synced", "profile": "en", "syncFile": true, "bookmarks": [], "cfi": "", "progress": 0.0}
+    }]);
+    assert!(matches!(save(&mut db, synced_missing), Err(Failure::Missing)));
+
+    // Malformed non-boolean syncFile -> Failure::Invalid.
+    let mut bad_flag = patch("en", 0);
+    bad_flag["books"]["put"] = json!([{
+        "position": 0,
+        "record": {"id": "bad", "profile": "en", "syncFile": "false", "bookmarks": [], "cfi": "", "progress": 0.0}
+    }]);
+    assert!(matches!(save(&mut db, bad_flag), Err(Failure::Invalid)));
+}
+
+#[test]
+fn metadata_only_sync_file_false_book_persists_reports_file_not_synced_and_supports_late_attach() {
+    let (_dir, mut db) = setup();
+
+    // Restore a metadata-only syncFile:false book without any staged upload.
+    let mut en = patch("en", 0);
+    en["books"]["put"] = json!([{
+        "position": 0,
+        "record": {
+            "id": "remote-only",
+            "profile": "en",
+            "title": "Dune",
+            "syncFile": false,
+            "fileBytes": 9,
+            "bookmarks": [{"cfi": "c1", "chapter": "One", "progress": 0.25}],
+            "cfi": "c1",
+            "progress": 0.25
+        }
+    }]);
+    let restore_req = json!({"kind": "restore", "en": en, "ja": patch("ja", 0)});
+    records::write(&mut db, serde_json::from_value(restore_req).unwrap()).unwrap();
+
+    let loaded = state(&mut db, Profile::En);
+    assert_eq!(loaded["books"][0]["id"], "remote-only");
+    assert_eq!(loaded["books"][0]["syncFile"], false);
+    assert_eq!(loaded["books"][0]["progress"], 0.25);
+    assert!(loaded["assets"].get("remote-only").is_none());
+
+    // Reading before original file import returns FileNotSynced ("file_not_synced").
+    let read_err = files::read(&db, Profile::En, "remote-only", TOKEN, 0).unwrap_err();
+    assert!(matches!(read_err, Failure::FileNotSynced));
+    assert_eq!(serde_json::to_value(&read_err).unwrap(), json!("file_not_synced"));
+
+    // Flipping syncFile back to true without attaching a file fails closed.
+    let mut flip_without_file = patch("en", 1);
+    flip_without_file["books"]["put"] = json!([{
+        "position": 0,
+        "record": {
+            "id": "remote-only",
+            "profile": "en",
+            "title": "Dune",
+            "syncFile": true,
+            "bookmarks": [{"cfi": "c1", "chapter": "One", "progress": 0.25}],
+            "cfi": "c1",
+            "progress": 0.25
+        }
+    }]);
+    assert!(matches!(save(&mut db, flip_without_file), Err(Failure::Missing)));
+
+    // Later attaching the staged original book file binds books.token and enables reading.
+    files::stage(&mut db, part(0, 9)).unwrap();
+    let mut attach = patch("en", 1);
+    attach["books"]["put"] = json!([{
+        "position": 0,
+        "record": {
+            "id": "remote-only",
+            "profile": "en",
+            "title": "Dune",
+            "syncFile": false,
+            "fileBytes": 9,
+            "bookmarks": [{"cfi": "c1", "chapter": "One", "progress": 0.4}],
+            "cfi": "c2",
+            "progress": 0.4
+        },
+        "upload": TOKEN
+    }]);
+    save(&mut db, attach).unwrap();
+
+    let after = state(&mut db, Profile::En);
+    assert_eq!(after["assets"]["remote-only"]["token"], TOKEN);
+    assert_eq!(after["assets"]["remote-only"]["bytes"], 9);
+    assert_eq!(after["books"][0]["progress"], 0.4);
+    assert_eq!(
+        files::read(&db, Profile::En, "remote-only", TOKEN, 0).unwrap(),
+        vec![0; 9]
+    );
+
+    // Once bound, replacing the attachment via Save remains forbidden.
+    let second_token = "11111111-1111-4111-8111-111111111111";
+    let mut rebind = patch("en", 2);
+    rebind["books"]["put"] = json!([{
+        "position": 0,
+        "record": {
+            "id": "remote-only",
+            "profile": "en",
+            "syncFile": false,
+            "bookmarks": [],
+            "cfi": "c2",
+            "progress": 0.4
+        },
+        "upload": second_token
+    }]);
+    assert!(matches!(save(&mut db, rebind), Err(Failure::Invalid)));
+}
+
+#[test]
+fn legacy_book_record_without_sync_file_remains_fully_compatible() {
+    let (_dir, mut db) = setup();
+    files::stage(&mut db, part(0, 6)).unwrap();
+    save(&mut db, new_book()).unwrap();
+    let loaded = state(&mut db, Profile::En);
+    assert!(loaded["books"][0].get("syncFile").is_none());
+    assert_eq!(loaded["assets"]["m"]["bytes"], 6);
+
+    // Updating a legacy book to syncFile:false preserves its existing local file attachment.
+    let mut pause = patch("en", 1);
+    pause["books"]["put"] = json!([{
+        "position": 0,
+        "record": {
+            "id": "m",
+            "profile": "en",
+            "syncFile": false,
+            "bookmarks": [],
+            "cfi": "c1",
+            "progress": 0.3
+        }
+    }]);
+    save(&mut db, pause).unwrap();
+    let paused = state(&mut db, Profile::En);
+    assert_eq!(paused["books"][0]["syncFile"], false);
+    assert_eq!(paused["assets"]["m"]["bytes"], 6);
+    assert_eq!(
+        files::read(&db, Profile::En, "m", TOKEN, 0).unwrap(),
+        vec![0; 6]
+    );
+}

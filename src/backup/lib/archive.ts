@@ -2,7 +2,7 @@ import { Zip, ZipPassThrough } from 'fflate'
 import { BlobReader, BlobWriter, configure, ZipReader } from 'foliate-js/vendor/zip.js'
 import { z } from 'zod'
 import { bookFormats, bookMime } from '../../engine/formats'
-import type { Book } from '../../library/data'
+import { type Book, isBookFileSynced } from '../../library/data'
 import {
   BackupError,
   bookPath,
@@ -29,8 +29,11 @@ const entryInfo = z.object({
   offset: z.int().nonnegative(),
 })
 type Entry = Awaited<ReturnType<ZipReader['getEntries']>>[number]
-type BookReader = (book: Book) => Promise<File>
+type BookReader = (book: Book) => Promise<File | null>
 type BookValidator = (file: File) => Promise<unknown>
+export interface PackArchiveOptions {
+  includeUnsyncedFiles?: boolean
+}
 
 function allBooks(info: Manifest) {
   return [...info.libraries.en.books, ...info.libraries.ja.books]
@@ -38,7 +41,12 @@ function allBooks(info: Manifest) {
 
 // Store entries verbatim. EPUBs are already ZIP containers. This also allows a
 // strict size bound per member before any untrusted content reaches the reader.
-export async function packArchive(info: Manifest, read: BookReader): Promise<Blob> {
+export async function packArchive(
+  info: Manifest,
+  read: BookReader,
+  options: PackArchiveOptions = {},
+): Promise<Blob> {
+  const includeUnsyncedFiles = options.includeUnsyncedFiles ?? true
   const parts: Blob[] = []
   let size = 0
   let final = false
@@ -63,7 +71,15 @@ export async function packArchive(info: Manifest, read: BookReader): Promise<Blo
   try {
     await write(manifestFile, new Blob([JSON.stringify({ ...info, version: 2 }, null, 2)]), limits.manifest)
     await write(noticeFile, new Blob([description]), 16 * 1024)
-    for (const book of allBooks(info)) await write(bookPath(book), await read(book), limits.book)
+    for (const book of allBooks(info)) {
+      if (!includeUnsyncedFiles && !book.sample && !isBookFileSynced(book)) continue
+      const file = await read(book)
+      if (file === null) {
+        if (!book.sample && !isBookFileSynced(book)) continue
+        throw new BackupError('source')
+      }
+      await write(bookPath(book), file, limits.book)
+    }
     zip.end()
     if (!final) throw new BackupError('source')
     return new Blob(parts, { type: 'application/zip' })
@@ -135,9 +151,18 @@ export async function unpackArchive(archive: Blob, validate: BookValidator): Pro
       const json = new TextDecoder('utf-8', { fatal: true }).decode(await raw.arrayBuffer())
       const info = readManifest(JSON.parse(json))
       const titles = allBooks(info)
-      if (titles.length + 2 !== entries.length || !contents.has(noticeFile)) throw new BackupError('archive')
-      const files = new Map<string, File>()
+      if (!contents.has(noticeFile)) throw new BackupError('archive')
+      const presentBooks: Book[] = []
       for (const book of titles) {
+        if (contents.has(bookPath(book))) {
+          presentBooks.push(book)
+        } else if (book.sample || isBookFileSynced(book)) {
+          throw new BackupError('archive')
+        }
+      }
+      if (presentBooks.length + 2 !== entries.length) throw new BackupError('archive')
+      const files = new Map<string, File>()
+      for (const book of presentBooks) {
         const content = await extract(contents, bookPath(book))
         const type = bookMime(book.format)
         const file = new File([content], `${book.id}.${book.format}`, { type })

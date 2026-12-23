@@ -92,13 +92,29 @@ pub(super) fn read(
     // Include the version token so a restore between reads cannot splice
     // together two different editions with the same book id.
     let profile = <&str>::from(profile);
-    db.query_row(
-        "SELECT chunks.data FROM chunks JOIN books USING(token)
-         WHERE books.profile=?1 AND books.id=?2
-           AND chunks.token=?3 AND chunks.offset=?4",
-        params![profile, id, token, offset],
-        |row| row.get(0),
-    )
-    .optional()?
-    .ok_or(Failure::Missing)
+    if let Some(data) = db
+        .query_row(
+            "SELECT chunks.data FROM chunks JOIN books USING(token)
+             WHERE books.profile=?1 AND books.id=?2
+               AND chunks.token=?3 AND chunks.offset=?4",
+            params![profile, id, token, offset],
+            |row| row.get(0),
+        )
+        .optional()?
+    {
+        return Ok(data);
+    }
+    let metadata_only: bool = db
+        .query_row(
+            "SELECT token IS NULL AND json_extract(metadata, '$.syncFile') = 0
+             FROM books WHERE profile=?1 AND id=?2",
+            params![profile, id],
+            |row| row.get(0),
+        )
+        .optional()?
+        .unwrap_or(false);
+    if metadata_only {
+        return Err(Failure::FileNotSynced);
+    }
+    Err(Failure::Missing)
 }

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { languages } from '../../language/courses'
 import { explanationLanguages, supportsPair, t } from '../../language/pairs'
-import { type Book, librarySchema, settings } from '../../library/data'
+import { type Book, librarySchema, readingActivitySchema, settings } from '../../library/data'
 import { studyCacheSchema } from './cache'
 
 export const limits = {
@@ -87,6 +87,7 @@ const manifest = identity.extend({
   last: validId.nullable(),
   libraries: z.strictObject({ en: profile, ja: profile }),
   cache: studyCacheSchema,
+  readingActivity: readingActivitySchema.optional(),
 })
 // Only v1 may omit the language. Check v2 before the legacy defaults run.
 const tagged = z.object({ explanationLanguage: explanationLanguages })

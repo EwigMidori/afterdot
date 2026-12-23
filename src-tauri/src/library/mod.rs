@@ -21,6 +21,8 @@ pub(crate) enum Failure {
     Invalid,
     #[error("The file is missing or incomplete")]
     Missing,
+    #[error("Only reading records were synced; import the original book first")]
+    FileNotSynced,
     #[error("Database operation failed")]
     Sql(#[from] rusqlite::Error),
     #[error("Book chunk is not valid base64")]
@@ -39,6 +41,7 @@ impl Serialize for Failure {
         s.serialize_str(match self {
             Self::Conflict => "conflict",
             Self::Missing => "missing",
+            Self::FileNotSynced => "file_not_synced",
             Self::Invalid | Self::Encoding(_) | Self::Metadata(_) => "invalid",
             _ => "storage",
         })

@@ -44,6 +44,8 @@ const bookSchema = z
     bookmarks: z.array(location),
     cover: cover.optional(),
     chapters: z.int().positive().optional(),
+    syncFile: z.boolean().optional(),
+    fileBytes: z.int().positive().max(maxFileSize).optional(),
   })
   .refine(
     (book) =>
@@ -137,6 +139,24 @@ export function newLibrary(profile: Language): Library {
 }
 
 export { maxFileSize }
+
+export function isBookFileSynced(book: Pick<Book, 'syncFile'>): boolean {
+  return book.syncFile !== false
+}
+
+export class BookFileNotSyncedError extends Error {
+  constructor(options?: ErrorOptions) {
+    super(
+      t(
+        '仅同步了阅读记录，导入原书即可续读',
+        'Only reading records were synced. Import the original book to continue reading.',
+      ),
+      options,
+    )
+    this.name = 'BookFileNotSyncedError'
+  }
+}
+
 export function checkFile(file: Blob) {
   if (!(file instanceof Blob) || !file.size)
     throw new Error(t('书籍文件缺失或为空', 'The book file is missing or empty.'))
@@ -145,7 +165,7 @@ export function checkFile(file: Blob) {
 
 export function validateRestore(libraries: Record<Language, Library>, files: Map<string, File>) {
   const all = new Set<string>()
-  let expected = 0
+  let matched = 0
   const parsed = z.object({ en: librarySchema, ja: librarySchema }).parse(libraries)
   for (const profile of languages.options) {
     const library = parsed[profile]
@@ -155,18 +175,27 @@ export function validateRestore(libraries: Record<Language, Library>, files: Map
         throw new Error(t('书籍 ID 跨档案重复', 'Two language profiles contain the same book ID.'))
       all.add(book.id)
       if (book.sample) continue
-      expected++
       const file = files.get(book.id)
-      if (!file) throw new Error(t('备份缺少原书', 'An original book is missing from the backup.'))
+      if (!file) {
+        if (!isBookFileSynced(book)) continue
+        throw new Error(t('备份缺少原书', 'An original book is missing from the backup.'))
+      }
       checkFile(file)
+      matched++
     }
   }
-  if (expected !== files.size)
+  if (matched !== files.size)
     throw new Error(t('备份包含无法匹配的书籍', 'The backup contains an unmatched book.'))
   return parsed
 }
 
-export function validateMutation(profile: Language, previous: Library, next: Library, change?: FileChange) {
+export function validateMutation(
+  profile: Language,
+  previous: Library,
+  next: Library,
+  change?: FileChange,
+  existingFileIds?: ReadonlySet<string>,
+) {
   if (previous.familiar !== next.familiar) familiar.parse(next.familiar)
   if (previous.words !== next.words) {
     if (!unique(next.words)) throw new Error(t('词条 ID 重复', 'Duplicate vocabulary ID.'))
@@ -188,15 +217,36 @@ export function validateMutation(profile: Language, previous: Library, next: Lib
   for (const book of next.books) {
     const old = before.get(book.id)
     before.delete(book.id)
-    if (old === book) continue
+    const inserting = !book.sample && change?.kind === 'insert' && change.id === book.id
+    if (old === book) {
+      if (inserting) {
+        if (existingFileIds?.has(book.id))
+          throw new Error(t('书籍原文件已存在，无法覆盖', 'The original book file already exists.'))
+        checkFile(change.file)
+        applied = true
+      }
+      continue
+    }
     bookSchema.parse(book)
     if (old && (book.sample !== old.sample || book.format !== old.format || book.edition !== old.edition))
       throw new Error(t('书籍来源已改变', 'The book source changed.'))
-    if (!old && !book.sample) {
-      if (change?.kind !== 'insert' || change.id !== book.id)
-        throw new Error(t('缺少原书', 'The original book is missing.'))
+    if (inserting) {
+      if (old && existingFileIds?.has(book.id))
+        throw new Error(t('书籍原文件已存在，无法覆盖', 'The original book file already exists.'))
       checkFile(change.file)
       applied = true
+    } else if (!old && !book.sample) {
+      throw new Error(t('缺少原书', 'The original book is missing.'))
+    } else if (
+      old &&
+      !book.sample &&
+      isBookFileSynced(book) &&
+      existingFileIds !== undefined &&
+      !existingFileIds.has(book.id)
+    ) {
+      throw new Error(
+        t('缺少原书，无法恢复文件同步', 'The original book is missing; import it before enabling file sync.'),
+      )
     }
   }
   for (const removed of before.values()) {

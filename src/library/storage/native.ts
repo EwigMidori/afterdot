@@ -4,7 +4,9 @@ import type { Language } from '../../language/courses'
 import { t } from '../../language/pairs'
 import {
   type Book,
+  BookFileNotSyncedError,
   type FileChange,
+  isBookFileSynced,
   type Library,
   librarySchema,
   type Mutation,
@@ -30,7 +32,7 @@ async function snapshot(profile: Language): Promise<Snapshot | null> {
   const library = librarySchema.parse(raw)
   validateProfile(profile, library)
   const handles = new Map(Object.entries(assets))
-  if (library.books.some((book) => !book.sample && !handles.has(book.id)))
+  if (library.books.some((book) => !book.sample && isBookFileSynced(book) && !handles.has(book.id)))
     throw new Error(t('书架缺少书籍文件', 'A file is missing from the library.'))
   return { library, revision, assets: handles }
 }
@@ -42,12 +44,12 @@ interface Entry {
 function changes<T extends Entry>(previous: T[], next: T[], uploads?: ReadonlyMap<string, Asset>) {
   const put: Array<{ position: number; record: unknown; upload?: string }> = []
   const reorder: Array<[string, number]> = []
-  if (previous === next) return { put, reorder, remove: [] }
+  if (previous === next && !uploads?.size) return { put, reorder, remove: [] }
   const before = new Map(previous.map((item, i) => [item.id, { item, i }]))
   for (const [position, item] of next.entries()) {
     const old = before.get(item.id)
     before.delete(item.id)
-    if (old?.item === item) {
+    if (old?.item === item && !uploads?.has(item.id)) {
       if (position !== old.i) reorder.push([item.id, position])
       continue
     }
@@ -126,10 +128,36 @@ class NativeLibrary {
     return this.serialize(async () => (await this.load(profile, true)).library)
   }
 
-  async file(book: Book, signal?: AbortSignal) {
+  async optionalFile(book: Book, signal?: AbortSignal): Promise<Blob | null> {
     const item = await this.serialize(async () => (await this.load(book.profile)).assets.get(book.id))
-    if (!item) throw new Error(t('本地书籍缺失', 'The local book file is missing.'))
-    return readAsset(book, item, signal)
+    if (!item) return null
+    try {
+      return await readAsset(book, item, signal)
+    } catch (cause) {
+      if (cause instanceof BookFileNotSyncedError) {
+        this.cache.delete(book.profile)
+        return null
+      }
+      throw cause
+    }
+  }
+
+  async file(book: Book, signal?: AbortSignal) {
+    const blob = await this.optionalFile(book, signal)
+    if (!blob) {
+      if (!isBookFileSynced(book)) throw new BookFileNotSyncedError()
+      throw new Error(t('本地书籍缺失', 'The local book file is missing.'))
+    }
+    return blob
+  }
+
+  fileSizes(profile: Language): Promise<Map<string, number>> {
+    return this.serialize(async () => {
+      const { assets } = await this.load(profile)
+      const sizes = new Map<string, number>()
+      for (const [id, asset] of assets) sizes.set(id, asset.bytes)
+      return sizes
+    })
   }
 
   updateReading(profile: Language, id: string, patch: ReadingPatch) {
@@ -148,7 +176,7 @@ class NativeLibrary {
       const previous = await this.load(profile)
       signal?.throwIfAborted()
       const library = mutate(previous.library)
-      validateMutation(profile, previous.library, library, change)
+      validateMutation(profile, previous.library, library, change, new Set(previous.assets.keys()))
       const files = new Map<string, File>()
       if (change?.kind === 'insert') files.set(change.id, change.file)
       try {
