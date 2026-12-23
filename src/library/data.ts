@@ -145,7 +145,7 @@ export async function updateReading(profile: Language, bookId: string, patch: Re
 
 export async function readFile(book: Book, signal?: AbortSignal) {
   signal?.throwIfAborted()
-  if (book.edition === 'complete') return readClassic(book.profile)
+  if (book.edition === 'complete') return readClassic(book.profile, book.id)
   const sample = builtInBook(book)
   if (sample) return new File([sample.text], `${sample.id}.txt`, { type: 'text/plain' })
   const blob = await (isTauri() ? nativeLibrary.file(book, signal) : browserFile(book))
@@ -154,7 +154,7 @@ export async function readFile(book: Book, signal?: AbortSignal) {
 
 export async function readOptionalFile(book: Book, signal?: AbortSignal): Promise<File | null> {
   signal?.throwIfAborted()
-  if (book.edition === 'complete') return readClassic(book.profile)
+  if (book.edition === 'complete') return readClassic(book.profile, book.id)
   const sample = builtInBook(book)
   if (sample) return new File([sample.text], `${sample.id}.txt`, { type: 'text/plain' })
   const blob = await (isTauri() ? nativeLibrary.optionalFile(book, signal) : browserFileOptional(book))

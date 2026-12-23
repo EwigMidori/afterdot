@@ -8,7 +8,11 @@ export function BookDetails({ book }: { book: Book }) {
   const { data, bytes, pending, retry } = useBookStats(book)
   const cover = book.cover ?? (book.sample ? `./covers/${book.sample}.svg` : null)
   const source =
-    book.edition === 'complete' ? t('内置全本', 'Full edition') : book.sample ? t('内置试读', 'Sample') : ''
+    book.edition === 'complete'
+      ? t('完整公版原著', 'Complete edition')
+      : book.sample
+        ? t('精选试读', 'Excerpt')
+        : ''
   const empty = pending ? '…' : '—'
   return (
     <>

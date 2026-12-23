@@ -1,0 +1,54 @@
+.quote-card-dialog {
+  display: grid;
+  gap: 14px;
+}
+.quote-card-preview {
+  display: flex;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--soft);
+}
+.quote-card-preview canvas {
+  width: min(100%, 300px);
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+  box-shadow: var(--cover-shadow);
+}
+.quote-card-styles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.quote-card-styles button {
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--soft);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.quote-card-styles button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 600;
+}
+.quote-card-actions {
+  display: flex;
+  gap: 10px;
+}
+.quote-card-actions button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  border-radius: var(--radius-full);
+}
+.quote-card-status {
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}

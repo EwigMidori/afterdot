@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Volume2, X } from 'lucide-react'
+import { Share2, Volume2, X } from 'lucide-react'
 import { m, useIsPresent, useReducedMotion } from 'motion/react'
 import { readingCopy, useLookupExtension } from '../extensions/host'
 import { dictionaryQuery } from '../language/lib/resources'
@@ -22,8 +22,19 @@ interface Props {
   openPanel?: (panel: string) => void
   resume?: () => void
   chapter?: Document
+  onShareQuote?: (card: { quote: string; translation?: string }) => void
 }
-export function Annotation({ lookup, bookTitle, close, prefs, dock, openPanel, resume, chapter }: Props) {
+export function Annotation({
+  lookup,
+  bookTitle,
+  close,
+  prefs,
+  dock,
+  openPanel,
+  resume,
+  chapter,
+  onShareQuote,
+}: Props) {
   const visible = useIsPresent()
   const quiet = useReducedMotion()
   const wide = window.matchMedia('(min-width:1000px)').matches
@@ -100,7 +111,20 @@ export function Annotation({ lookup, bookTitle, close, prefs, dock, openPanel, r
           />
           {extra.sentenceStatus}
           {!extra.hideCapture && (
-            <SentenceCapture sentence={sentence} bookTitle={bookTitle} translation={translation} />
+            <div className="flex flex-wrap items-center gap-2">
+              <SentenceCapture sentence={sentence} bookTitle={bookTitle} translation={translation} />
+              {onShareQuote && (
+                <button
+                  type="button"
+                  className="collect"
+                  aria-label={t('制作分享卡片', 'Create share card')}
+                  onClick={() => onShareQuote({ quote: sentence, translation: translation || undefined })}
+                >
+                  <span>{t('分享卡片', 'Share card')}</span>
+                  <Share2 size={16} strokeWidth={2} />
+                </button>
+              )}
+            </div>
           )}
           {extra.grammar ?? (sample.entry && <Grammar source={sample.entry.en} language={prefs.profile} />)}
         </>

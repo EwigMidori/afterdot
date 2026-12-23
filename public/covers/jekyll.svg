@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
+  <title>The Strange Case of Dr. Jekyll and Mr. Hyde — Robert Louis Stevenson</title>
+  <defs>
+    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e2a31"/>
+      <stop offset="0.58" stop-color="#2c3c42"/>
+      <stop offset="1" stop-color="#161f24"/>
+    </linearGradient>
+    <radialGradient id="lampGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffd585" stop-opacity="0.72"/>
+      <stop offset="0.45" stop-color="#e3a252" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#e3a252" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#fog)"/>
+  <path d="M0 365Q90 340 190 368T400 350V600H0Z" fill="#213036" opacity="0.7"/>
+  <path d="M0 408Q110 385 220 412T400 398V600H0Z" fill="#182328" opacity="0.88"/>
+  <circle cx="200" cy="340" r="118" fill="url(#lampGlow)"/>
+  <g fill="#0e161a">
+    <path d="M126 600V316q0-40 34-40v324zm114 0V276q34 0 34 40v284z"/>
+    <rect x="195" y="346" width="10" height="254"/>
+    <path d="M180 346h40l-6-36h-28z"/>
+  </g>
+  <rect x="187" y="317" width="26" height="24" rx="2" fill="#ffe19e"/>
+  <path d="M174 310h52l-16-14h-20z" fill="#0e161a"/>
+  <path d="M168 504h64v96h-64z" fill="#0b1216"/>
+  <circle cx="200" cy="542" r="2.8" fill="#c9a15a"/>
+  <g fill="#ede6d4" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="200" y="74" font-size="14" letter-spacing="4" opacity="0.8">THE STRANGE CASE OF</text>
+    <text x="200" y="138" font-size="52" letter-spacing="-0.8">Dr. Jekyll</text>
+    <text x="200" y="176" font-size="22" font-style="italic" opacity="0.85">&amp;</text>
+    <text x="200" y="226" font-size="52" letter-spacing="-0.8">Mr. Hyde</text>
+    <line x1="128" y1="252" x2="272" y2="252" stroke="#c9a15a" stroke-width="1.2" opacity="0.7"/>
+    <text x="200" y="566" font-size="15" letter-spacing="2.4" fill="#d9cfb9">ROBERT LOUIS STEVENSON</text>
+  </g>
+</svg>

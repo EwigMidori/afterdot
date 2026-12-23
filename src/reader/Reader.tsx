@@ -1,3 +1,4 @@
+import { Share2 } from 'lucide-react'
 import { AnimatePresence, domAnimation, LazyMotion } from 'motion/react'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { Appearance, type SettingsProps } from '../appearance/Appearance'
@@ -17,6 +18,9 @@ import './reader.css'
 const ReadingGuide = lazy(async () => ({
   default: (await import('../onboarding/ReadingGuide')).ReadingGuide,
 }))
+const QuoteCardDialog = lazy(async () => ({
+  default: (await import('./components/QuoteCardDialog')).QuoteCardDialog,
+}))
 
 interface ReaderProps extends SettingsProps {
   intro?: boolean
@@ -27,6 +31,7 @@ interface ReaderProps extends SettingsProps {
 
 export function Reader({ book, prefs, change, leave, update, intro = false }: ReaderProps) {
   const [panel, setPanel] = useState<ReaderPanel | null>(null)
+  const [quoteCard, setQuoteCard] = useState<{ quote: string; translation?: string } | null>(null)
   const extra = useReaderPanel({ prefs, change, intro })
   const [draft, preview] = useState<Partial<Typography>>()
   const current = useMemo(
@@ -36,7 +41,7 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
   const reader = useReader({
     book,
     prefs: current,
-    blocked: intro || panel !== null || extra.blocked,
+    blocked: intro || panel !== null || Boolean(quoteCard) || extra.blocked,
     leave,
     update,
   })
@@ -115,6 +120,18 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
                 extension={extension}
                 select={commitSelection}
                 close={close}
+                extraAction={
+                  lookup?.text.trim() ? (
+                    <button
+                      type="button"
+                      aria-label={t('分享卡片', 'Share card')}
+                      onClick={() => setQuoteCard({ quote: lookup.text.trim() })}
+                    >
+                      <Share2 size={15} />
+                      <span>{t('卡片', 'Card')}</span>
+                    </button>
+                  ) : null
+                }
               />
             ) : (
               lookup && (
@@ -128,6 +145,7 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
                   bookTitle={book.title}
                   close={close}
                   chapter={reader.chapter}
+                  onShareQuote={setQuoteCard}
                 />
               )
             )}
@@ -152,6 +170,18 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
         />
       </div>
       {extra.panel}
+      {quoteCard && (
+        <Suspense fallback={null}>
+          <QuoteCardDialog
+            quote={quoteCard.quote}
+            translation={quoteCard.translation}
+            bookTitle={book.title}
+            author={book.author || undefined}
+            language={book.profile}
+            close={() => setQuoteCard(null)}
+          />
+        </Suspense>
+      )}
       {panel === 'settings' && (
         <Appearance
           bookId={book.id}

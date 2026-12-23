@@ -135,6 +135,9 @@ export function Shelf({
                 <div>
                   {book.cfi && <span>{Math.round(book.progress * 100)}% · </span>}
                   {book.author || book.format.toUpperCase()}
+                  {book.sample && book.edition !== 'complete' && (
+                    <span className="sample-badge">{t('精选试读', 'Excerpt')}</span>
+                  )}
                 </div>
               </div>
             </button>

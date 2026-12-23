@@ -5,7 +5,7 @@ import { type Language, languages } from '../../language/courses'
 import { supportsPair, t } from '../../language/pairs'
 import { wordSchema } from '../../learning/schema'
 import { samples } from '../../samples'
-import { classics } from '../../samples/classics'
+import { classics, classicsByProfile, findClassic } from '../../samples/classics'
 
 const id = z
   .string()
@@ -54,7 +54,7 @@ const bookSchema = z
         : book.id === book.sample &&
           book.format === 'txt' &&
           (book.edition === 'complete'
-            ? classics[book.profile].id === book.id && classics[book.profile].chapters === book.chapters
+            ? findClassic(book.profile, book.id)?.chapters === book.chapters
             : catalog.some((sample) => sample.id === book.sample && sample.language === book.profile)),
     t('未知的内置书籍', 'Unknown built-in book.'),
   )
@@ -120,9 +120,19 @@ export function validateProfile(profile: Language, library: Library) {
 }
 
 export function newLibrary(profile: Language): Library {
-  const classic = guideBook(profile)
+  const fullBooks: Book[] = classicsByProfile[profile].map((entry) => ({
+    ...entry,
+    sample: entry.id,
+    profile,
+    edition: 'complete',
+    format: 'txt',
+    progress: 0,
+    cfi: '',
+    bookmarks: [],
+  }))
+  const fullIds = new Set(fullBooks.map((item) => item.id))
   const books: Book[] = catalog
-    .filter((item) => item.language === profile && item.id !== classic.id)
+    .filter((item) => item.language === profile && !fullIds.has(item.id))
     .map((sample) => ({
       id: sample.id,
       title: sample.title,
@@ -135,7 +145,7 @@ export function newLibrary(profile: Language): Library {
       bookmarks: [],
       chapters: sample.chapters,
     }))
-  return { books: [classic, ...books], words: [], familiar: [] }
+  return { books: [...fullBooks, ...books], words: [], familiar: [] }
 }
 
 export { maxFileSize }

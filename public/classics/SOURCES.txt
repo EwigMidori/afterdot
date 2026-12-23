@@ -10,6 +10,15 @@ Electronic text no. 11, updated 26 June 2025.
 
 收录英文原作全部十二章。整理时移除电子书平台的前后附文、书名页、图像占位符、重复目录及纯文本斜体标记。章号和章名合为一行，普通段落合并折行，诗行保留分行。正文以 UTF-8 存储。
 
+jekyll.txt
+
+Robert Louis Stevenson (1850–1894)
+The Strange Case of Dr. Jekyll and Mr. Hyde (1886)
+Project Gutenberg eBook no. 43 (public domain in the US and most jurisdictions).
+https://www.gutenberg.org/ebooks/43
+
+收录英文原作全部十章。整理时移除电子书平台的前后附文、书名页、重复目录及纯文本下划线斜体标记，章标题规范为 `Chapter I.`–`Chapter X.` 以支持章节目录解析，普通段落合并折行。正文以 UTF-8 LF 存储。
+
 botchan.txt
 
 夏目漱石（1867–1916）
@@ -23,4 +32,20 @@ botchan.txt
 收录日文原作全部十一章。将 752_ruby_2438.zip 内的 bocchan.txt 从 Shift_JIS 转为 UTF-8，并统一为 LF 换行。保留原有日文注音、章标题标记、底本和制作者说明。
 
 图书卡 https://www.aozora.gr.jp/cards/000148/card752.html
+使用说明 https://www.aozora.gr.jp/guide/kijyunn.html
+
+ginga.txt
+
+宮沢賢治（1896–1933）
+銀河鉄道の夜（1934）
+青空文庫 作品番号 456
+底本「新編　銀河鉄道の夜」新潮文庫、新潮社（1989年6月15日発行、1994年6月5日13刷）
+底本の親本「新修宮沢賢治全集　第十二巻」筑摩書房（1980年1月）
+入力　中村隆生、野口英司
+校正　野口英司
+1997年10月28日公開、2010年11月1日修正
+
+收录日文原作全部九章。将 456_ruby_145.zip 内的 gingatetsudono_yoru.txt 从 Shift_JIS 转为 UTF-8，并统一为 LF 换行。保留原有日文注音、章标题标记、底本和制作者说明。
+
+图书卡 https://www.aozora.gr.jp/cards/000081/card456.html
 使用说明 https://www.aozora.gr.jp/guide/kijyunn.html
