@@ -36,10 +36,19 @@ async fn request(ticket: &Ticket, first_line: &str, headers: &str, body: &[u8]) 
     socket.write_all(payload.as_bytes()).await.unwrap();
     socket.write_all(body).await.unwrap();
     let mut reply = Vec::new();
-    timeout(Duration::from_secs(10), socket.read_to_end(&mut reply))
+    match timeout(Duration::from_secs(10), socket.read_to_end(&mut reply))
         .await
         .unwrap()
-        .unwrap();
+    {
+        Ok(_) => {}
+        // macOS BSD TCP can deliver RST when the server rejects a large payload and closes early.
+        Err(err)
+            if matches!(
+                err.kind(),
+                io::ErrorKind::ConnectionReset | io::ErrorKind::BrokenPipe
+            ) => {}
+        Err(err) => panic!("unexpected read error: {err}"),
+    }
     String::from_utf8(reply).unwrap()
 }
 
