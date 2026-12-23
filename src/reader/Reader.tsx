@@ -3,6 +3,7 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 import { Appearance, type SettingsProps } from '../appearance/Appearance'
 import { type Typography, typographyFor, typographyPatch } from '../appearance/typography'
 import { currentBookmark } from '../engine/bookmark'
+import { useReaderPanel } from '../extensions/host'
 import { t } from '../language/pairs'
 import type { Book, ReadingPatch } from '../library/data'
 import { Annotation } from './Annotation'
@@ -26,12 +27,19 @@ interface ReaderProps extends SettingsProps {
 
 export function Reader({ book, prefs, change, leave, update, intro = false }: ReaderProps) {
   const [panel, setPanel] = useState<ReaderPanel | null>(null)
+  const extra = useReaderPanel({ prefs, change, intro })
   const [draft, preview] = useState<Partial<Typography>>()
   const current = useMemo(
     () => (draft ? { ...prefs, ...typographyPatch(prefs, book.id, draft) } : prefs),
     [book.id, draft, prefs],
   )
-  const reader = useReader({ book, prefs: current, blocked: intro || panel !== null, leave, update })
+  const reader = useReader({
+    book,
+    prefs: current,
+    blocked: intro || panel !== null || extra.blocked,
+    leave,
+    update,
+  })
   const {
     container,
     session,
@@ -116,9 +124,12 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
                   key={JSON.stringify([lookup.kind, lookup.text, lookup.sentence, lookup.paragraph])}
                   dock={dock}
                   prefs={prefs}
+                  openPanel={extra.openPanel}
+                  resume={extra.resume}
                   lookup={lookup}
                   bookTitle={book.title}
                   close={close}
+                  chapter={reader.chapter}
                 />
               )
             )}
@@ -142,6 +153,7 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
           }}
         />
       </div>
+      {extra.panel}
       {panel === 'settings' && (
         <Appearance
           bookId={book.id}

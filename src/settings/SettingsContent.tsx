@@ -23,6 +23,7 @@ const LearningSettings = lazy(async () => ({
 }))
 
 export interface SettingsPageProps extends SettingsProps {
+  active?: boolean
   switchLanguage: () => void
   replay: () => void
   familiar: string[]

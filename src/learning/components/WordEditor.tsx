@@ -1,5 +1,6 @@
-import { Check, RotateCcw, Trash2 } from 'lucide-react'
+import { Check, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { readingCopy } from '../../extensions/host'
 import { t } from '../../language/pairs'
 import type { WordRemover, WordWriter } from '../actions'
 import { useLearningSave } from '../hooks/useLearningSave'
@@ -14,6 +15,9 @@ interface Props {
     edit: (text: string) => void
     save: WordWriter
     remove: WordRemover
+    beginRemoval?: () => void
+    complete?: () => void
+    busy?: boolean
   }
 }
 
@@ -65,7 +69,7 @@ export function WordEditor({ word, definition, actions }: Props) {
           </>
         ) : (
           <>
-            {(dirty || word.status === 'pending') && (
+            {(dirty || (word.status === 'pending' && !actions.complete)) && (
               <button type="submit" className="learn-primary" disabled={commit.busy || !valid}>
                 {word.status === 'pending' ? t('保存并加入复习', 'Save and start reviewing') : labels.save}
               </button>
@@ -75,14 +79,29 @@ export function WordEditor({ word, definition, actions }: Props) {
                 {t('放弃修改', 'Discard changes')}
               </button>
             ) : (
-              <button
-                type="button"
-                disabled={commit.busy}
-                onClick={() => void commit.save(() => actions.save(toggleKnown(word)))}
-              >
-                {known ? <RotateCcw size={16} /> : <Check size={16} />}
-                {known ? labels.undo : labels.master}
-              </button>
+              <>
+                {word.status === 'pending' && actions.complete && (
+                  <button
+                    type="button"
+                    className="learn-primary"
+                    aria-label={labels.complete}
+                    aria-description={readingCopy.completeDescription() || undefined}
+                    disabled={commit.busy || actions.busy}
+                    onClick={actions.complete}
+                  >
+                    <Sparkles size={16} />
+                    {labels.complete}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={commit.busy}
+                  onClick={() => void commit.save(() => actions.save(toggleKnown(word)))}
+                >
+                  {known ? <RotateCcw size={16} /> : <Check size={16} />}
+                  {known ? labels.undo : labels.master}
+                </button>
+              </>
             )}
             <button
               type="button"
@@ -90,6 +109,7 @@ export function WordEditor({ word, definition, actions }: Props) {
               aria-label={labels.remove}
               disabled={commit.busy}
               onClick={() => {
+                actions.beginRemoval?.()
                 setDeleting(true)
               }}
             >

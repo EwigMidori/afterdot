@@ -37,20 +37,24 @@ export function Grammar({ source, language }: Props) {
   )
 }
 
+// Reveal the first step below the pinned header. If the reader scrolled
+// back to the original while waiting, keep their position.
+export function revealGrammar(content: HTMLElement | null) {
+  const section = content?.parentElement
+  const panel = section?.closest('.annotation')
+  const header = panel?.querySelector('header')
+  if (!section || !panel || !header) return
+  const top = section.getBoundingClientRect().top
+  const panelBottom = panel.getBoundingClientRect().bottom
+  if (top >= panelBottom || section.getBoundingClientRect().bottom <= panelBottom) return
+  const distance = top - header.getBoundingClientRect().bottom
+  if (distance > 0) panel.scrollTop += distance
+}
+
 function GrammarAnswer({ source, language, explanation }: Props & { explanation: string }) {
   const content = useRef<HTMLDivElement>(null)
-  // Reveal the first step below the pinned header. If the reader scrolled
-  // back to the original while waiting, keep their position.
   useLayoutEffect(() => {
-    const section = content.current?.parentElement
-    const panel = section?.closest('.annotation')
-    const header = panel?.querySelector('header')
-    if (!explanation || !section || !panel || !header) return
-    const top = section.getBoundingClientRect().top
-    const panelBottom = panel.getBoundingClientRect().bottom
-    if (top >= panelBottom || section.getBoundingClientRect().bottom <= panelBottom) return
-    const distance = top - header.getBoundingClientRect().bottom
-    if (distance > 0) panel.scrollTop += distance
+    if (explanation) revealGrammar(content.current)
   }, [explanation])
   return (
     <div ref={content} aria-live="polite">

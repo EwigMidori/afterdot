@@ -1,5 +1,6 @@
 import { BookOpen, ChevronLeft } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useVocabularyTools } from '../extensions/host'
 import { t } from '../language/pairs'
 import type { VocabularyProps } from './actions'
 import { EntrySummary } from './components/EntrySummary'
@@ -8,12 +9,27 @@ import { WordEditor } from './components/WordEditor'
 import { filters, useVocabulary } from './hooks/useVocabulary'
 import type { Word } from './word'
 
-export function Vocabulary({ words, onSave, onDelete, back }: VocabularyProps & { back?: () => void }) {
+export function Vocabulary({
+  words,
+  onSave,
+  onDelete,
+  complete,
+  back,
+}: VocabularyProps & { back?: () => void }) {
   const { active, select, groups, visible, page, count, move } = useVocabulary(words)
   const heading = useRef<HTMLHeadingElement>(null)
   const [opened, setOpened] = useState<string>()
   const [drafts, setDrafts] = useState(() => new Map<string, string>())
+  const tools = useVocabularyTools({
+    words,
+    pendingWords: groups.pending,
+    active,
+    drafts,
+    complete,
+    onSave,
+  })
   const edit = (word: Word, value: string) => {
+    tools.exclude(word.id)
     setDrafts((previous) => {
       const next = new Map(previous)
       if (value === word.meaning) next.delete(word.id)
@@ -22,6 +38,7 @@ export function Vocabulary({ words, onSave, onDelete, back }: VocabularyProps & 
     })
   }
   const write = async (word: Word, save: () => void | Promise<void>) => {
+    tools.exclude(word.id)
     await save()
     edit(word, word.meaning)
     setOpened((current) => (current === word.id ? undefined : current))
@@ -60,6 +77,7 @@ export function Vocabulary({ words, onSave, onDelete, back }: VocabularyProps & 
         </fieldset>
       </header>
 
+      {tools.toolbar}
       {visible.length === 0 && (
         <div className="learn-empty">
           <BookOpen size={32} strokeWidth={1.5} />
@@ -87,6 +105,9 @@ export function Vocabulary({ words, onSave, onDelete, back }: VocabularyProps & 
                 edit: (text) => edit(word, text),
                 save: (updated) => write(word, () => onSave(updated)),
                 remove: (id) => write(word, () => onDelete(id)),
+                beginRemoval: () => tools.exclude(word.id),
+                complete: tools.completeWord ? () => tools.completeWord?.(word) : undefined,
+                busy: tools.busy,
               }}
             />
           )}

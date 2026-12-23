@@ -3,6 +3,7 @@ import type { SettingsProps } from './appearance/Appearance'
 import { defaultTypography, soothingTypography } from './appearance/typography'
 import { Dialog } from './components/ui/Dialog'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
+import { useWorkspacePrefs, useWorkspaceShell, WorkspaceFrame } from './extensions/host'
 import { studySettings } from './language/courses'
 import { explanationLanguage, t } from './language/pairs'
 import { useDueCount } from './learning/hooks/useDueCount'
@@ -62,11 +63,13 @@ export function App() {
 }
 
 function Workspace({
-  prefs,
-  change,
+  prefs: device,
+  change: save,
   intro,
   setIntro,
 }: SettingsProps & { intro: boolean; setIntro: (open: boolean) => void }) {
+  const workspace = useWorkspacePrefs(device, save)
+  const { prefs, change, complete } = workspace
   const [page, setPage] = useState<HomePage>('shelf')
   const [profilesOpen, showProfiles] = useState(false)
   const { opened, open, leave } = useBookNavigation(window)
@@ -91,6 +94,10 @@ function Workspace({
     [allWords, prefs.explanationLanguage],
   )
   const active = useDueCount(words)
+  const shell = useWorkspaceShell({
+    page: state.status === 'ready' && !intro && !opened ? page : undefined,
+    reload,
+  })
   const close = () => showProfiles(false)
   const navigate = (tab: HomePage) => {
     setPage(tab)
@@ -149,7 +156,7 @@ function Workspace({
             <Reader
               key={book.id}
               book={book}
-              prefs={intro ? { ...prefs, inlineGloss: false } : prefs}
+              prefs={intro ? { ...prefs, inlineGloss: false, ...workspace.introPrefsPatch } : prefs}
               change={change}
               update={intro ? () => {} : update}
               leave={exit}
@@ -182,6 +189,7 @@ function Workspace({
                         />
                       ) : id === 'settings' ? (
                         <SettingsPage
+                          active={currentTab === 'settings'}
                           switchLanguage={() => showProfiles(true)}
                           replay={() => setIntro(true)}
                           prefs={prefs}
@@ -194,6 +202,7 @@ function Workspace({
                           navigate={navigate}
                           mode={page === 'vocab' ? 'vocab' : 'review'}
                           automatic={prefs.study[profile].automatic}
+                          complete={complete}
                           words={words}
                           onSave={saveWord}
                           onDelete={deleteWord}
@@ -244,8 +253,13 @@ function Workspace({
   )
   return (
     <>
-      <SharedBooks shelf={{ profile, books: library.books, apply: editShelf }} />
-      {content}
+      <SharedBooks
+        shelf={{ profile, books: library.books, apply: editShelf }}
+        paused={shell.pauseSharedBooks}
+      />
+      <WorkspaceFrame enabled={!intro} change={change}>
+        {content}
+      </WorkspaceFrame>
     </>
   )
 }

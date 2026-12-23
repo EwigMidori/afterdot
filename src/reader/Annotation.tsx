@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Volume2, X } from 'lucide-react'
 import { m, useIsPresent, useReducedMotion } from 'motion/react'
+import { readingCopy, useLookupExtension } from '../extensions/host'
 import { dictionaryQuery } from '../language/lib/resources'
 import { t } from '../language/pairs'
 import type { Preferences } from '../library/data'
@@ -18,8 +19,11 @@ interface Props {
   bookTitle: string
   close: () => void
   prefs: Preferences
+  openPanel?: (panel: string) => void
+  resume?: () => void
+  chapter?: Document
 }
-export function Annotation({ lookup, bookTitle, close, prefs, dock }: Props) {
+export function Annotation({ lookup, bookTitle, close, prefs, dock, openPanel, resume, chapter }: Props) {
   const visible = useIsPresent()
   const quiet = useReducedMotion()
   const wide = window.matchMedia('(min-width:1000px)').matches
@@ -31,21 +35,32 @@ export function Annotation({ lookup, bookTitle, close, prefs, dock }: Props) {
   const sample = findDefinition(lookup)
   const localMeaning = sample.entry ? sample.meaning : ''
   const local = useQuery({ ...dictionaryQuery(client, prefs.profile, lookup.text), enabled: !line })
+  const extra = useLookupExtension({
+    prefs,
+    lookup,
+    visible,
+    line,
+    hasLocalEntry: Boolean(sample.entry),
+    hasLocalMeaning: Boolean(localMeaning),
+    localData: local.data,
+    localError: local.error,
+    localFetching: local.isFetching,
+    sampleSource: sample.entry?.en,
+    openPanel,
+    resume,
+    chapter,
+  })
   const sentence = sample.entry?.en ?? lookup.sentence
-  const translation = sample.entry?.zh || ''
-  const pairs = sample.pairs
+  const translation = extra.translation || sample.entry?.zh || ''
+  const pairs = extra.pairs ?? sample.pairs
   const expression = {
     term: lookup.text,
     bookTitle,
     sentence,
     translation,
-    lemma: sample.lemma || local.data?.lemma || lookup.text,
-    reading: sample.reading || local.data?.pronunciation,
-    meaning: localMeaning || local.data?.senses[0] || '',
-  }
-  const pending = async () => {
-    const entry = await client.fetchQuery(dictionaryQuery(client, prefs.profile, lookup.text))
-    if (entry) return { gloss: entry.senses[0], lemma: entry.lemma, pronunciation: entry.pronunciation }
+    lemma: extra.lemma || sample.lemma || local.data?.lemma || lookup.text,
+    reading: extra.reading || sample.reading || local.data?.pronunciation,
+    meaning: extra.meaning || localMeaning || local.data?.senses[0] || '',
   }
   return (
     <m.aside
@@ -60,9 +75,7 @@ export function Annotation({ lookup, bookTitle, close, prefs, dock }: Props) {
       transition={{ duration: quiet ? 0 : 0.225, ease: [0.2, 0.84, 0.22, 1] }}
     >
       <header>
-        <span>
-          {line ? (translation ? t('句译', 'Translation') : t('摘录', 'Excerpt')) : t('释义', 'Definition')}
-        </span>
+        <span>{line ? readingCopy.sentenceLookupLabel(Boolean(translation)) : t('释义', 'Definition')}</span>
         {available && (
           <button type="button" className="icon" aria-label={t('朗读', 'Read aloud')} onClick={speak}>
             <Volume2 />
@@ -84,18 +97,22 @@ export function Annotation({ lookup, bookTitle, close, prefs, dock }: Props) {
             pairs={pairs}
             bookTitle={bookTitle}
           />
-          <SentenceCapture sentence={sentence} bookTitle={bookTitle} translation={translation} />
-          {sample.entry && <Grammar source={sample.entry.en} language={prefs.profile} />}
+          {extra.sentenceStatus}
+          {!extra.hideCapture && (
+            <SentenceCapture sentence={sentence} bookTitle={bookTitle} translation={translation} />
+          )}
+          {extra.grammar ?? (sample.entry && <Grammar source={sample.entry.en} language={prefs.profile} />)}
         </>
       ) : (
         <Definition
           language={prefs.profile}
           expression={expression}
           dictionary={local.data}
-          loading={local.isFetching}
-          follow={local.isFetching && !localMeaning ? pending : undefined}
+          loading={local.isFetching || extra.loading}
+          follow={extra.follow}
         />
       )}
+      {extra.wordStatus}
       {!line && local.error && (
         <div role="alert" className="lookup-status">
           {t('词典未能打开', 'Couldn’t open the dictionary.')}

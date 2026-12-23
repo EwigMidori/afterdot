@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import type { ReaderLocation } from '../../engine/reader'
+import { readingCopy } from '../../extensions/host'
 import { t } from '../../language/pairs'
 import './selection.css'
 
@@ -41,7 +42,7 @@ export function SelectionTools({ text, extension, position, select, extend, canE
             </button>
           )}
           <button type="button" onClick={() => select('sentence')}>
-            {t('摘录', 'Excerpt')}
+            {readingCopy.selectionSentenceLabel()}
           </button>
         </>
       )}

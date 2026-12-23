@@ -1,5 +1,6 @@
 import { driver } from 'driver.js'
 import { useEffect, useEffectEvent, useRef } from 'react'
+import { readingCopy } from '../extensions/host'
 import { t } from '../language/pairs'
 import type { Preferences } from '../library/data'
 import { positionGuide } from './positionGuide'
@@ -20,6 +21,7 @@ export function ReadingGuide({ chapter, flow, close, showTools }: Props) {
     const view = root?.ownerDocument.defaultView
     if (!root || !view) return
     const touch = view.matchMedia('(pointer:coarse)').matches
+    const guide = readingCopy.guide()
     let active = true
     showTools(true)
     const tour = driver({
@@ -57,10 +59,7 @@ export function ReadingGuide({ chapter, flow, close, showTools }: Props) {
           element: '.guide-word',
           popover: {
             title: t('轻点查词', 'Tap a word'),
-            description: t(
-              '点一个词，查看本地释义。点加号，连同原句一起收藏。',
-              'Tap a word to see its definition. Tap + to save it with the sentence.',
-            ),
+            description: guide.wordDescription,
             side: 'bottom',
             align: 'center',
           },
@@ -68,11 +67,8 @@ export function ReadingGuide({ chapter, flow, close, showTools }: Props) {
         {
           element: '.guide-line',
           popover: {
-            title: t('双击查看整句', 'Double-tap a sentence'),
-            description: t(
-              '双击正文或点句末标点，摘录整句。部分样章附有翻译和语法解析。',
-              'Double-tap text or tap the final punctuation to save a sentence. Some samples include translations and grammar notes.',
-            ),
+            title: guide.sentenceTitle,
+            description: guide.sentenceDescription,
             side: 'bottom',
             align: 'center',
           },
@@ -83,15 +79,7 @@ export function ReadingGuide({ chapter, flow, close, showTools }: Props) {
             title: touch
               ? t('长按选一段', 'Touch and hold to select')
               : t('拖动选择文字', 'Drag to select text'),
-            description: touch
-              ? t(
-                  '长按后拖动两端，选好后点摘录。跨页时用选文条上的箭头继续。',
-                  'Drag the handles to select text, then tap Excerpt. Use the arrows to continue across pages.',
-                )
-              : t(
-                  '选好后点摘录。跨页时用选文条上的箭头继续。',
-                  'Select text and click Excerpt. Use the arrows to continue across pages.',
-                ),
+            description: touch ? guide.phraseTouchDescription : guide.phraseMouseDescription,
             side: 'bottom',
             align: 'center',
           },

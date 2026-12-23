@@ -4,6 +4,7 @@ import './appearance.css'
 import { Check, ChevronLeft } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Dialog } from '../components/ui/Dialog'
+import { readingCopy } from '../extensions/host'
 import type { Preferences } from '../library/data'
 import { ChoiceSwitch } from './ChoiceSwitch'
 import { FontChoices } from './fonts/FontChoices'
@@ -193,10 +194,7 @@ export function Appearance({ prefs, change, close, bookId, preview }: Props) {
             )}
             <ChoiceSwitch
               label={t('行间释义', 'Inline meanings')}
-              detail={t(
-                '显示本地词典和样章中的简短释义',
-                'Show short definitions from the offline dictionary and sample books',
-              )}
+              detail={readingCopy.inlineGlossDetail(prefs)}
               checked={!prefs.pure && Boolean(prefs.inlineGloss)}
               toggle={(inlineGloss) => change({ inlineGloss, pure: false })}
             />
