@@ -34,6 +34,19 @@ export interface WorkspaceShellState {
   pauseSharedBooks: boolean
 }
 
+export interface ShelfRefreshState {
+  active: boolean
+  status: 'idle' | 'working' | 'error'
+  percent?: number
+  label?: string
+  pullLabel?: string
+  releaseLabel?: string
+  message?: string
+  trigger: () => void
+  openStatus?: () => void
+  panel?: ReactNode
+}
+
 export interface ReaderPanelState {
   blocked: boolean
   openPanel?: (panel: string) => void

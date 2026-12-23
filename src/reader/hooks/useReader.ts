@@ -6,6 +6,7 @@ import { clearSelection, createSelectionBridge, freezeSelection, type Lookup } f
 import { useReaderOverlays } from './useReaderOverlays'
 import { useReaderSession } from './useReaderSession'
 import { useReaderStyle } from './useReaderStyle'
+import { useReadingTracker } from './useReadingTracker'
 
 export interface ReaderOptions {
   book: Book
@@ -25,6 +26,19 @@ export function useReader({ book, prefs, blocked, leave, update, onDocument, onL
   const [extension, setExtension] = useState<'next' | 'prev'>()
   const [lookup, setLookup] = useState<Lookup | null>(null)
   const { style, edgeStyle, furigana } = useReaderStyle(prefs, book.id)
+  const trackLocation = useReadingTracker({
+    bookId: book.id,
+    profile: book.profile,
+    chapter,
+    blocked: blocked || Boolean(reference),
+  })
+  const handleLocation = useCallback(
+    (location: ReaderLocation) => {
+      trackLocation(location)
+      onLocation?.(location)
+    },
+    [trackLocation, onLocation],
+  )
   const { levels, onViewport, resetViewport } = useReaderOverlays({
     chapter,
     bookProfile: book.profile,
@@ -70,7 +84,7 @@ export function useReader({ book, prefs, blocked, leave, update, onDocument, onL
     onViewport,
     resetViewport,
     onDocument,
-    onLocation,
+    onLocation: handleLocation,
   })
 
   const canExtend = (direction: 'prev' | 'next') => {

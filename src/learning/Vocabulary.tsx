@@ -1,13 +1,19 @@
 import { BookOpen, ChevronLeft } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { useVocabularyTools } from '../extensions/host'
 import { t } from '../language/pairs'
 import type { VocabularyProps } from './actions'
 import { EntrySummary } from './components/EntrySummary'
 import { ListPages } from './components/ListPages'
+import { ReadingStatsCard } from './components/ReadingStatsCard'
 import { WordEditor } from './components/WordEditor'
 import { filters, useVocabulary } from './hooks/useVocabulary'
+import { isSentence } from './schema'
 import type { Word } from './word'
+
+const QuoteCardDialog = lazy(async () => ({
+  default: (await import('../reader/components/QuoteCardDialog')).QuoteCardDialog,
+}))
 
 export function Vocabulary({
   words,
@@ -19,6 +25,7 @@ export function Vocabulary({
   const { active, select, groups, visible, page, count, move } = useVocabulary(words)
   const heading = useRef<HTMLHeadingElement>(null)
   const [opened, setOpened] = useState<string>()
+  const [quoteWord, setQuoteWord] = useState<Word | null>(null)
   const [drafts, setDrafts] = useState(() => new Map<string, string>())
   const tools = useVocabularyTools({
     words,
@@ -78,6 +85,7 @@ export function Vocabulary({
       </header>
 
       {tools.toolbar}
+      <ReadingStatsCard words={words} />
       {visible.length === 0 && (
         <div className="learn-empty">
           <BookOpen size={32} strokeWidth={1.5} />
@@ -108,6 +116,7 @@ export function Vocabulary({
                 beginRemoval: () => tools.exclude(word.id),
                 complete: tools.completeWord ? () => tools.completeWord?.(word) : undefined,
                 busy: tools.busy,
+                shareCard: isSentence(word) ? () => setQuoteWord(word) : undefined,
               }}
             />
           )}
@@ -123,6 +132,16 @@ export function Vocabulary({
           heading.current?.scrollIntoView?.({ block: 'start' })
         }}
       />
+      {quoteWord && (
+        <Suspense fallback={null}>
+          <QuoteCardDialog
+            quote={quoteWord.term}
+            translation={quoteWord.translation || quoteWord.meaning || undefined}
+            bookTitle={quoteWord.bookTitle}
+            close={() => setQuoteWord(null)}
+          />
+        </Suspense>
+      )}
     </>
   )
 }

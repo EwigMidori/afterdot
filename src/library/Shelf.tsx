@@ -1,6 +1,7 @@
-import { ChevronDown, Ellipsis, LayoutGrid, Plus, Search, X } from 'lucide-react'
-import { useState } from 'react'
+import { AlertCircle, ChevronDown, Ellipsis, LayoutGrid, Plus, Search, X } from 'lucide-react'
+import { type TouchEvent, useRef, useState } from 'react'
 import type { SettingsProps } from '../appearance/Appearance'
+import { useShelfRefresh } from '../extensions/host'
 import { courses } from '../language/courses'
 import { t } from '../language/pairs'
 import { classics } from '../samples/classics'
@@ -10,6 +11,19 @@ import { ImportDialog } from './ImportDialog'
 import { ShelfLayout } from './ShelfLayout'
 import type { ShelfAccess } from './shelfEdit'
 import './shelf.css'
+
+const PULL_THRESHOLD = 56
+const PULL_LOCK_PX = 8
+
+function readScrollTop(node: HTMLElement | null): number {
+  let current: HTMLElement | null = node?.parentElement ?? null
+  while (current) {
+    if (current.scrollTop > 0) return current.scrollTop
+    if (current.classList.contains('tab-page')) break
+    current = current.parentElement
+  }
+  return Math.max(window.scrollY || 0, document.documentElement?.scrollTop || 0)
+}
 
 interface ShelfProps extends SettingsProps {
   editShelf: ShelfAccess['apply']
@@ -35,11 +49,142 @@ export function Shelf({
   const [importing, setImporting] = useState(false)
   const [search, setSearch] = useState<string | null>(null)
   const [selected, setSelected] = useState<Book | null>(null)
+  const [pullRaw, setPullRaw] = useState(0)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const gesture = useRef({ tracking: false, locked: false, startX: 0, startY: 0, raw: 0 })
+  const refresh = useShelfRefresh({ prefs, change })
+  const canPull =
+    Boolean(refresh?.active) &&
+    refresh?.status !== 'working' &&
+    search === null &&
+    !selected &&
+    !layout &&
+    !importing
+
+  const resetPull = () => {
+    gesture.current = { tracking: false, locked: false, startX: 0, startY: 0, raw: 0 }
+    setPullRaw(0)
+  }
+
+  const onTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    if (!canPull || event.touches.length !== 1 || readScrollTop(rootRef.current) > 0) return
+    const touch = event.touches[0]
+    gesture.current = {
+      tracking: true,
+      locked: false,
+      startX: touch.clientX,
+      startY: touch.clientY,
+      raw: 0,
+    }
+  }
+
+  const onTouchMove = (event: TouchEvent<HTMLDivElement>) => {
+    const state = gesture.current
+    if (!state.tracking || !canPull || event.touches.length !== 1 || readScrollTop(rootRef.current) > 0) {
+      if (state.tracking) resetPull()
+      return
+    }
+    const touch = event.touches[0]
+    const dx = touch.clientX - state.startX
+    const dy = touch.clientY - state.startY
+    if (!state.locked) {
+      if (dy <= 0 || Math.abs(dx) > Math.abs(dy)) {
+        resetPull()
+        return
+      }
+      if (dy < PULL_LOCK_PX || dy <= Math.abs(dx) * 1.2) return
+      state.locked = true
+    }
+    const next = Math.max(0, dy)
+    state.raw = next
+    setPullRaw(next)
+  }
+
+  const onTouchEnd = () => {
+    const state = gesture.current
+    const shouldTrigger =
+      state.locked && state.raw >= PULL_THRESHOLD && canPull && readScrollTop(rootRef.current) <= 0
+    resetPull()
+    if (shouldTrigger) refresh?.trigger()
+  }
+
   const match = (search ?? '').trim().toLocaleLowerCase()
   const visible = books.filter((book) => `${book.title} ${book.author}`.toLowerCase().includes(match))
   const list = prefs.mode === 'list'
+  const showWorking = Boolean(refresh?.active && refresh.status === 'working')
+  const showPull = Boolean(refresh?.active && !showWorking && pullRaw > 0)
+  const showError = Boolean(refresh?.active && refresh.status === 'error' && refresh.message)
+  const pullProgress = Math.min(100, Math.round((pullRaw / PULL_THRESHOLD) * 100))
+  const pullDamped = Math.round(44 * (1 - Math.exp(-pullRaw / 80)))
+  const pullReady = pullRaw >= PULL_THRESHOLD
   return (
-    <>
+    <div
+      ref={rootRef}
+      className="shelf-root"
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={resetPull}
+    >
+      {showWorking ? (
+        <div
+          className="shelf-refresh-bar"
+          data-shelf-refresh-bar=""
+          data-state="working"
+          role="progressbar"
+          aria-label={refresh?.label ?? t('正在刷新', 'Refreshing')}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={refresh?.percent}
+        >
+          <span
+            className="shelf-refresh-bar-fill"
+            data-indeterminate={refresh?.percent === undefined ? 'true' : undefined}
+            style={
+              refresh?.percent !== undefined
+                ? { width: `${Math.max(8, Math.min(100, refresh.percent))}%` }
+                : undefined
+            }
+          />
+        </div>
+      ) : (
+        (showPull || showError) && (
+          <div
+            className="shelf-refresh-bar"
+            data-shelf-refresh-bar=""
+            data-state={showPull ? 'pulling' : 'error'}
+            aria-hidden="true"
+          >
+            <span
+              className="shelf-refresh-bar-fill"
+              style={showPull ? { width: `${pullProgress}%` } : undefined}
+            />
+          </div>
+        )
+      )}
+      {showPull && (
+        <div
+          className="shelf-refresh-pull"
+          data-ready={pullReady ? 'true' : undefined}
+          style={{ transform: `translate(-50%, ${pullDamped}px)`, opacity: Math.min(1, pullRaw / 28) }}
+          aria-live="polite"
+        >
+          {pullReady
+            ? (refresh?.releaseLabel ?? t('松开刷新', 'Release to refresh'))
+            : (refresh?.pullLabel ?? t('下拉刷新', 'Pull to refresh'))}
+        </div>
+      )}
+      {showError && refresh?.message && (
+        <button
+          type="button"
+          className="shelf-refresh-error"
+          onClick={refresh.openStatus}
+          disabled={!refresh.openStatus}
+        >
+          <AlertCircle size={14} aria-hidden="true" />
+          <span>{refresh.message}</span>
+        </button>
+      )}
       <div className="shelf-title">
         {search === null ? (
           <>
@@ -161,6 +306,7 @@ export function Shelf({
           close={() => setImporting(false)}
         />
       )}
-    </>
+      {refresh?.panel}
+    </div>
   )
 }

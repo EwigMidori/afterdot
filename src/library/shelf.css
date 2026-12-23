@@ -1,3 +1,95 @@
+.shelf-root {
+  min-height: 100%;
+}
+.shelf-refresh-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 30;
+  pointer-events: none;
+  overflow: hidden;
+  background: transparent;
+}
+.shelf-refresh-bar-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--primary);
+}
+.shelf-refresh-bar[data-state="error"] .shelf-refresh-bar-fill {
+  background: var(--destructive);
+  opacity: 0.85;
+}
+.shelf-refresh-bar-fill[data-indeterminate="true"] {
+  width: 36%;
+  transform: translateX(-100%);
+  animation: shelf-refresh-flow 1.35s ease-in-out infinite;
+}
+@keyframes shelf-refresh-flow {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(380%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf-refresh-bar-fill[data-indeterminate="true"] {
+    width: 100%;
+    transform: none;
+    animation: none;
+    opacity: 0.65;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shelf-refresh-bar[data-state="working"] .shelf-refresh-bar-fill:not([data-indeterminate="true"]) {
+    transition: width 180ms ease;
+  }
+}
+.shelf-refresh-pull {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  z-index: 29;
+  pointer-events: none;
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.shelf-refresh-pull[data-ready="true"] {
+  color: var(--primary-ink, var(--primary));
+  border-color: var(--primary);
+}
+.shelf-refresh-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-bottom: 10px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--soft);
+  color: var(--destructive);
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-align: left;
+}
+.shelf-refresh-error svg {
+  flex: none;
+}
+.shelf-refresh-error span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .shelf-title {
   display: flex;
   align-items: center;

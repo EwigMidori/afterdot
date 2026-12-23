@@ -1,3 +1,4 @@
+import { Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { t } from '../../language/pairs'
 import { Context } from '../Context'
@@ -6,7 +7,7 @@ import { coversSentence, isSentence } from '../schema'
 import type { Word } from '../word'
 import { ReviewHistory } from './ReviewHistory'
 
-export function WordDetails({ word }: { word: Word }) {
+export function WordDetails({ word, onShareCard }: { word: Word; onShareCard?: () => void }) {
   const [cursor, setCursor] = useState(0)
   const examples = examplesOf(word)
   const example = examples[cursor] ?? examples[0]
@@ -24,6 +25,17 @@ export function WordDetails({ word }: { word: Word }) {
           >
             {sentence ? t('切换来源', 'Next source') : t('换一句', 'Next example')} · {cursor + 1} /{' '}
             {examples.length}
+          </button>
+        )}
+        {sentence && onShareCard && (
+          <button
+            type="button"
+            className="learn-share-card"
+            aria-label={t('分享卡片', 'Share card')}
+            onClick={onShareCard}
+          >
+            <Share2 size={14} />
+            <span>{t('分享卡片', 'Share card')}</span>
           </button>
         )}
       </div>

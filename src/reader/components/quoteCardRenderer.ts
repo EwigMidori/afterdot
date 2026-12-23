@@ -77,6 +77,23 @@ export function wrapMixedText(
   return lines
 }
 
+function clampLinesToHeight(
+  lines: string[],
+  maxLines: number,
+  maxWidth: number,
+  measure: (segment: string) => number,
+): string[] {
+  if (maxLines <= 0) return []
+  if (lines.length <= maxLines) return lines
+  const kept = lines.slice(0, maxLines)
+  const chars = Array.from(kept[maxLines - 1] ?? '')
+  while (chars.length > 0 && measure(`${chars.join('').trimEnd()}…`) > maxWidth) {
+    chars.pop()
+  }
+  kept[maxLines - 1] = `${chars.join('').trimEnd()}…`
+  return kept
+}
+
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath()
   ctx.moveTo(x + r, y)
@@ -119,7 +136,7 @@ function paletteFor(style: QuoteCardStyle) {
     default:
       return {
         ink: '#28221b',
-        muted: '#75685a',
+        muted: '#5b4f42',
         accent: '#a94134',
         rule: '#d8cbb7',
         bg: ['#faf5ea', '#f3ead9', '#efe3cd'] as const,
@@ -203,12 +220,28 @@ export function renderQuoteCard(ctx: CanvasRenderingContext2D, data: QuoteCardDa
   const transSize = 30
   const transLineHeight = 48
 
+  const bodyTop = style === 'editorial' ? 260 : 290
+  const bodyBottom = h - 220
+  const maxBodyHeight = bodyBottom - bodyTop
   ctx.font = `400 ${quoteSize}px ${serif}`
-  const quoteLines = wrapMixedText(quote, maxWidth, (segment) => ctx.measureText(segment).width)
+  const measureQuote = (segment: string) => ctx.measureText(segment).width
+  const rawQuoteLines = wrapMixedText(quote, maxWidth, measureQuote)
   ctx.font = `400 ${transSize}px ${sans}`
-  const transLines = transText
-    ? wrapMixedText(transText, maxWidth, (segment) => ctx.measureText(segment).width)
-    : []
+  const measureTrans = (segment: string) => ctx.measureText(segment).width
+  const rawTransLines = transText ? wrapMixedText(transText, maxWidth, measureTrans) : []
+
+  // Reserve room for at least two lines of translation when present so long quotes never collide with the footer.
+  const minTransReserve = rawTransLines.length ? 48 + Math.min(2, rawTransLines.length) * transLineHeight : 0
+  const maxQuoteLines = Math.max(1, Math.floor((maxBodyHeight - minTransReserve) / quoteLineHeight))
+  ctx.font = `400 ${quoteSize}px ${serif}`
+  const quoteLines = clampLinesToHeight(rawQuoteLines, maxQuoteLines, maxWidth, measureQuote)
+  const usedQuoteHeight = quoteLines.length * quoteLineHeight
+  const remainingForTrans = maxBodyHeight - usedQuoteHeight - 48
+  const maxTransLines = rawTransLines.length
+    ? Math.max(0, Math.floor(remainingForTrans / transLineHeight))
+    : 0
+  ctx.font = `400 ${transSize}px ${sans}`
+  const transLines = clampLinesToHeight(rawTransLines, maxTransLines, maxWidth, measureTrans)
 
   if (style === 'editorial') {
     ctx.fillStyle = p.muted
@@ -224,9 +257,7 @@ export function renderQuoteCard(ctx: CanvasRenderingContext2D, data: QuoteCardDa
   const quoteHeight = quoteLines.length * quoteLineHeight
   const transHeight = transLines.length ? 48 + transLines.length * transLineHeight : 0
   const totalHeight = quoteHeight + transHeight
-  const bodyTop = style === 'editorial' ? 260 : 290
-  const bodyBottom = h - 220
-  let y = Math.max(bodyTop, bodyTop + (bodyBottom - bodyTop - totalHeight) / 2)
+  let y = Math.max(bodyTop, bodyTop + (maxBodyHeight - totalHeight) / 2)
 
   ctx.fillStyle = p.ink
   ctx.font = `400 ${quoteSize}px ${serif}`

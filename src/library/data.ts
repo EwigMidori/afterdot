@@ -70,6 +70,13 @@ export {
   summarizeLibraryStorage,
 } from './storage/stats'
 
+export const dailyGoalSchema = z.strictObject({
+  enabled: z.boolean(),
+  mode: z.enum(['minutes', 'words']),
+  target: z.int().min(1).max(100_000),
+})
+export type DailyGoal = z.infer<typeof dailyGoalSchema>
+
 export const settings = z
   .object({
     columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).catch(3),
@@ -81,6 +88,7 @@ export const settings = z
     online: z.boolean().catch(onlineDefault),
     theme: z.enum(['light', 'paper', 'sage', 'mist', 'dark', 'oled']).catch('light'),
     nightImages: z.enum(['original', 'dim', 'invert']).optional().catch(undefined),
+    dailyGoal: dailyGoalSchema.optional().catch(undefined),
     typography: typographySettings.optional().catch(undefined),
     mode: z.enum(['list', 'grid']).catch('grid'),
     fontSize: z.number().min(14).max(32).catch(20),

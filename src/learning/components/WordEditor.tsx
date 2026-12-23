@@ -18,6 +18,7 @@ interface Props {
     beginRemoval?: () => void
     complete?: () => void
     busy?: boolean
+    shareCard?: () => void
   }
 }
 
@@ -36,7 +37,7 @@ export function WordEditor({ word, definition, actions }: Props) {
         if (!deleting && valid) void commit.save(() => actions.save(defineWord(word, definition)))
       }}
     >
-      <WordDetails word={word} />
+      <WordDetails word={word} onShareCard={actions.shareCard} />
       <textarea
         aria-label={labels.field}
         placeholder={labels.placeholder}

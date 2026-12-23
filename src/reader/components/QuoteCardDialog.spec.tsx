@@ -8,7 +8,7 @@ import { settings } from '../../library/data'
 import { ReadingStudyProvider } from '../../study/ReadingStudy'
 import { Annotation } from '../Annotation'
 import { QuoteCardDialog } from './QuoteCardDialog'
-import { wrapMixedText } from './quoteCardRenderer'
+import { renderQuoteCard, wrapMixedText } from './quoteCardRenderer'
 
 function makeMockCtx() {
   return {
@@ -79,6 +79,28 @@ describe('wrapMixedText', () => {
     const lines = wrapMixedText('Hello world 你好世界。', 110, (s) => s.length * 16)
     expect(lines.length).toBeGreaterThanOrEqual(2)
     expect(lines.every((line) => !line.startsWith('。'))).toBe(true)
+  })
+
+  it('clamps ultra-long quotes and translations with ellipsis before the footer area', () => {
+    const fillText = vi.fn()
+    const mockCtx = { ...makeMockCtx(), fillText } as unknown as CanvasRenderingContext2D
+    renderQuoteCard(
+      mockCtx,
+      {
+        quote: 'Very long quote sentence '.repeat(120),
+        translation: '这是一段很长很长的译文用来验证不会溢出到页脚。'.repeat(40),
+        bookTitle: 'Long Book',
+        author: 'Author',
+        showTranslation: true,
+      },
+      'paper',
+    )
+    const calls = fillText.mock.calls as Array<[string, number, number]>
+    const bodyCalls = calls.filter(
+      ([text]) => text !== '“' && !text.startsWith('《') && text !== 'Author' && text !== 'Afterdot · 句末',
+    )
+    expect(bodyCalls.some(([text]) => text.endsWith('…'))).toBe(true)
+    expect(bodyCalls.every(([, , y]) => y < 1350 - 200)).toBe(true)
   })
 })
 

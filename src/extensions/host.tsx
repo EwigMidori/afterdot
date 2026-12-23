@@ -9,6 +9,7 @@ import type {
   LookupExtensionState,
   ReaderPanelState,
   ReadingCopy,
+  ShelfRefreshState,
   VocabularyToolsInput,
   VocabularyToolsState,
   WorkspacePrefsState,
@@ -67,6 +68,13 @@ export function useWorkspaceShell(_params: {
   reload: () => void
 }): WorkspaceShellState {
   return { pauseSharedBooks: false }
+}
+
+export function useShelfRefresh(_params: {
+  prefs: Preferences
+  change: (patch: Partial<Preferences>) => void
+}): ShelfRefreshState | null {
+  return null
 }
 
 export function useReaderPanel(_params: {
