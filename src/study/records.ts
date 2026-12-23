@@ -49,6 +49,7 @@ export const resultSchema = z.strictObject({
   explanation: bounded(1400),
   pairs: z.array(pairSchema).max(8),
   skeleton: z.array(skeletonSpanSchema).max(12).optional(),
+  reference: bounded(240).optional(),
 })
 type StudyResult = z.infer<typeof resultSchema>
 export type StudyPair = z.infer<typeof pairSchema>

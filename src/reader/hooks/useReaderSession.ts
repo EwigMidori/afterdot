@@ -1,4 +1,13 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import {
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { mountReader, type ReaderLocation, type ReaderSession, type ReaderStyle } from '../../engine/reader'
 import type { BookReference } from '../../engine/references'
 import type { LevelIndex } from '../../language/lib/resources'
@@ -9,7 +18,7 @@ import { bindGestures } from '../../shell/gestures'
 import { bindReaderInput } from './useReaderInput'
 
 export interface ReaderSessionOptions {
-  activeDoc: React.MutableRefObject<Document | null>
+  activeDoc: MutableRefObject<Document | null>
   book: Book
   style: ReaderStyle
   blocked: boolean
@@ -22,8 +31,9 @@ export interface ReaderSessionOptions {
   levels?: LevelIndex
   close: () => void
   blank: () => void
+  onEdgeExtend?: (direction: 'prev' | 'next') => void
   showTools: (visible: boolean) => void
-  setLookup: (item: Lookup | null) => void
+  setLookup: Dispatch<SetStateAction<Lookup | null>>
   setExtension: (direction: 'next' | 'prev' | undefined) => void
   setReference: (item: BookReference | undefined) => void
   setChapter: (doc: Document | undefined) => void
@@ -47,6 +57,7 @@ export function useReaderSession({
   levels,
   close,
   blank,
+  onEdgeExtend,
   showTools,
   setLookup,
   setExtension,
@@ -78,6 +89,7 @@ export function useReaderSession({
     lookup,
     tools,
     blank,
+    onEdgeExtend,
     levels,
     extension,
   }))
@@ -160,7 +172,10 @@ export function useReaderSession({
             language: source.profile,
             bridge,
             getLevels: () => state().levels,
-            onSelecting: () => setLookup(null),
+            getFlow: () => state().flow,
+            onEdgeExtend: (direction) => state().onEdgeExtend?.(direction),
+            // Keep SelectionTools mounted while adjusting selection handles to avoid flicker.
+            onSelecting: () => setLookup((current) => (current?.kind === 'selection' ? current : null)),
             onLookup: (item) => {
               if (!item) {
                 state().blank()

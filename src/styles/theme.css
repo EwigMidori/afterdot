@@ -141,6 +141,39 @@
   --dock-shadow: 0 4px 22px #05050488, 0 0 0 1px #ffffff15;
   --check: var(--primary);
 }
+[data-theme="oled"] {
+  color-scheme: dark;
+  --background: #000000;
+  --foreground: #cfcfca;
+  --muted-foreground: #96948d;
+  --border: #262624;
+  --muted: #121211;
+  --card: #050505;
+  --thumb: #454541;
+  --primary: #ff9d8f;
+  --primary-ink: #ffab9f;
+  --primary-solid: var(--primary);
+  --primary-foreground: #351815;
+  --brand: #ff9d8f;
+  --match-lightness: 34%;
+  --match-chroma: 0.072;
+  --pair-ink: #f5f3ec;
+  --tint-dim-ink: #6f6d67;
+  --beeline-0: #84aad6;
+  --beeline-1: #a7b8ce;
+  --beeline-2: #d696a0;
+  --beeline-3: #ccaeb2;
+  --proj-trunk: rgba(82, 168, 152, 0.24);
+  --proj-clause: rgba(196, 158, 78, 0.22);
+  --proj-mod: rgba(142, 132, 204, 0.24);
+  --accent: #3d211c;
+  --accent-foreground: #ffb0a6;
+  --destructive: #ff88a0;
+  --destructive-foreground: #2d0b0b;
+  --dock-shadow: 0 4px 20px #000000cc, 0 0 0 1px #262624;
+  --sheet-shadow: 0 12px 48px #000000dd, 0 0 0 1px #262624;
+  --check: var(--primary);
+}
 :root,
 [data-theme] {
   --bg: var(--background);

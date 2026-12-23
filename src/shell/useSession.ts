@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { z } from 'zod'
-import { themes } from '../appearance/themes'
+import { isDarkTheme, themes } from '../appearance/themes'
 import { explanationLanguage, t } from '../language/pairs'
 import { type Preferences, settings } from '../library/data'
 
@@ -10,6 +10,21 @@ interface AppearanceWindow extends Window {
       afterdotAppearance?: { postMessage: (theme: { rgb: number; style: number }) => void }
     }
   }
+}
+
+export function shouldPreventSelectAll(event: KeyboardEvent) {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return false
+  if (event.key.toLowerCase() !== 'a') return false
+  const target = event.target
+  if (
+    target instanceof HTMLElement &&
+    target.closest(
+      'input, textarea, [contenteditable="true"], [contenteditable=""], .annotation, .selectable-text',
+    )
+  ) {
+    return false
+  }
+  return true
 }
 
 export function usePreferences(storage: Storage, doc: Document) {
@@ -39,17 +54,24 @@ export function usePreferences(storage: Storage, doc: Document) {
     const background = themes[theme].background
     doc.querySelector('meta[name=theme-color]')?.setAttribute('content', background)
     const host: AppearanceWindow | null = doc.defaultView
+    const preventSelectAll = (event: KeyboardEvent) => {
+      if (shouldPreventSelectAll(event)) event.preventDefault()
+    }
+    host?.addEventListener('keydown', preventSelectAll)
     const appearance = host?.webkit?.messageHandlers?.afterdotAppearance
-    if (!appearance) return
+    if (!appearance) return () => host?.removeEventListener('keydown', preventSelectAll)
     // UIUserInterfaceStyle follows iOS during onboarding, then follows the saved palette.
-    const style = firstRun ? 0 : theme === 'dark' ? 2 : 1
+    const style = firstRun ? 0 : isDarkTheme(theme) ? 2 : 1
     const rgb = Number.parseInt(background.slice(1), 16)
     const sync = () => {
       if (!doc.hidden) appearance.postMessage({ rgb, style })
     }
     sync()
     doc.addEventListener('visibilitychange', sync)
-    return () => doc.removeEventListener('visibilitychange', sync)
+    return () => {
+      host?.removeEventListener('keydown', preventSelectAll)
+      doc.removeEventListener('visibilitychange', sync)
+    }
   }, [doc, theme, firstRun])
   const change = (patch: Partial<Preferences>) => {
     const next = settings.parse({ theme, ...prefs, ...patch })

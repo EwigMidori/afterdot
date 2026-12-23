@@ -14,6 +14,9 @@ export const doubleTapMs = 260
 export const dragDistance = 9
 export const doubleTapDistance = 20
 export const selectionDelay = 220
+export const longPressSelectionDelay = 420
+export const edgeThreshold = 36
+export const edgeDwellMs = 450
 
 export function distance(a: Point, b: Point) {
   return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
@@ -49,17 +52,37 @@ export function isDoubleTapPoint(last: Point | undefined, current: Point) {
   return Boolean(last && distance(last, current) < doubleTapDistance)
 }
 
+export function detectEdgeDirection(
+  point: Point,
+  width: number,
+  height: number,
+  flow: 'paginated' | 'scrolled' = 'paginated',
+): 'prev' | 'next' | undefined {
+  if (flow === 'scrolled') {
+    if (height <= 0) return undefined
+    if (point.clientY <= edgeThreshold) return 'prev'
+    if (point.clientY >= height - edgeThreshold) return 'next'
+    return undefined
+  }
+  if (width <= 0) return undefined
+  if (point.clientX <= edgeThreshold) return 'prev'
+  if (point.clientX >= width - edgeThreshold) return 'next'
+  return undefined
+}
+
 export interface SelectionStateOptions {
   language: string
   getLevels?: () => LevelIndex | undefined
+  getFlow?: () => 'paginated' | 'scrolled'
   bridge?: ReturnType<typeof createSelectionBridge>
   onSelecting?: () => void
+  onEdgeExtend?: (direction: 'prev' | 'next') => void
   onLookup: (item: Lookup | null) => void
 }
 
 export function createSelectionState(
   doc: Document,
-  { language, onLookup, onSelecting, bridge, getLevels }: SelectionStateOptions,
+  { language, onLookup, onSelecting, onEdgeExtend, bridge, getLevels, getFlow }: SelectionStateOptions,
 ) {
   let down: PointerEvent | undefined
   let last: Point | undefined
@@ -68,12 +91,21 @@ export function createSelectionState(
   let original: Range | undefined
   let moved = false
   let ignoreClick = false
+  let edgeDirection: 'prev' | 'next' | undefined
   let tapTimer: ReturnType<typeof setTimeout> | undefined
   let selectTimer: ReturnType<typeof setTimeout> | undefined
+  let edgeTimer: ReturnType<typeof setTimeout> | undefined
+
+  function clearEdge() {
+    clearTimeout(edgeTimer)
+    edgeTimer = undefined
+    edgeDirection = undefined
+  }
 
   function cancel() {
     clearTimeout(tapTimer)
     clearTimeout(selectTimer)
+    clearEdge()
     last = undefined
     pendingTouch = undefined
     dispatched = undefined
@@ -97,16 +129,44 @@ export function createSelectionState(
     onLookup(target.lookup)
   }
 
+  function scheduleEdgeExtend(point: Point) {
+    if (!onEdgeExtend || !currentRange()) {
+      clearEdge()
+      return
+    }
+    const view = doc.defaultView
+    const width = view?.innerWidth ?? 0
+    const height = view?.innerHeight ?? 0
+    const direction = detectEdgeDirection(point, width, height, getFlow?.() ?? 'paginated')
+    if (!direction) {
+      clearEdge()
+      return
+    }
+    if (edgeDirection === direction && edgeTimer !== undefined) return
+    clearEdge()
+    edgeDirection = direction
+    edgeTimer = setTimeout(() => {
+      edgeTimer = undefined
+      const dir = edgeDirection
+      edgeDirection = undefined
+      if (dir && currentRange()) onEdgeExtend(dir)
+    }, edgeDwellMs)
+  }
+
   function selectionChanged() {
     clearTimeout(selectTimer)
     const selected = currentRange()
-    if (!selected || sameRange(dispatched, selected)) return
+    if (!selected || sameRange(dispatched, selected)) {
+      if (!selected) clearEdge()
+      return
+    }
     dispatched = undefined
     removeHighlight(doc)
     onSelecting?.()
-    if (down) return
-    // Android can issue pointercancel before a native long-press selection.
-    selectTimer = setTimeout(lookupSelection, selectionDelay)
+    // On iOS WKWebView, UIKit can claim long-press selection handles without sending
+    // a matching pointerup/pointercancel. Fall back after a longer delay when down stays set.
+    const delay = down ? longPressSelectionDelay : selectionDelay
+    selectTimer = setTimeout(lookupSelection, delay)
   }
 
   function click(e: MouseEvent) {
@@ -143,14 +203,24 @@ export function createSelectionState(
   }
 
   function start(e: PointerEvent) {
-    ignoreClick = e.button !== 0 || e.isPrimary === false
+    if (e.isPrimary === false) {
+      // Secondary/palm touches during handle drags must not cancel an active selection lookup.
+      if (!currentRange()) {
+        ignoreClick = true
+        clearTimeout(tapTimer)
+      }
+      return
+    }
+    ignoreClick = e.button !== 0
     if (ignoreClick) {
       down = undefined
-      cancel()
+      clearTimeout(tapTimer)
+      if (!currentRange()) cancel()
       return
     }
     clearTimeout(selectTimer)
     clearTimeout(tapTimer)
+    clearEdge()
     // WKWebView can deliver both pointerups before the first compatibility click.
     if (pendingTouch && e.pointerType === 'touch' && e.timeStamp - pendingTouch.timeStamp < doubleTapMs)
       last = pendingTouch
@@ -163,15 +233,20 @@ export function createSelectionState(
   }
 
   function move(e: PointerEvent) {
-    if (down && distance(e, down) > dragDistance) {
+    if (!down) return
+    if (distance(e, down) > dragDistance) {
       moved = true
-      cancel()
+      clearTimeout(tapTimer)
+      last = undefined
+      pendingTouch = undefined
     }
+    if (moved) scheduleEdgeExtend(e)
   }
 
   function finish(e: PointerEvent) {
     if (!down) return
     move(e)
+    clearEdge()
     const quickTouch = e.pointerType === 'touch' && e.timeStamp - down.timeStamp < doubleTapMs
     down = undefined
     // Android collapses an existing selection on synthetic mousedown, *after*
@@ -199,11 +274,21 @@ export function createSelectionState(
   }
 
   function abort() {
-    cancel()
+    clearTimeout(tapTimer)
+    clearEdge()
+    last = undefined
+    pendingTouch = undefined
+    dispatched = undefined
     down = undefined
     ignoreClick = true
     selectionChanged()
   }
 
-  return { cancel, start, move, finish, abort, selectionChanged, click }
+  function contextMenu(e: MouseEvent) {
+    if (isInteractiveTarget(e.target)) return
+    const coarse = doc.defaultView?.matchMedia?.('(pointer:coarse)').matches
+    if (coarse || currentRange()) e.preventDefault()
+  }
+
+  return { cancel, start, move, finish, abort, selectionChanged, click, contextMenu }
 }

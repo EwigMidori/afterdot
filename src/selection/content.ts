@@ -13,7 +13,12 @@ export interface Span {
 }
 
 const excluded = 'rt, rp, script, style, noscript, [hidden], [aria-hidden=true], a[data-afterdot-note]'
+const ignoredContext = `${excluded}, nav, header, footer, aside, svg`
 const block = 'p,h1,h2,h3,h4,h5,h6,li,pre,blockquote,dd,dt,td,div,figcaption,section,article,body'
+const leafBlock = 'p,h1,h2,h3,h4,h5,h6,li,pre,blockquote,dd,dt,td,div,figcaption'
+const CONTEXT_LIMIT = 2200
+const BEFORE_TARGET = 280
+const AFTER_TARGET = 120
 
 export function paragraphOf(node: Node) {
   return (isChapterElement(node) ? node : node.parentElement)?.closest(block) ?? null
@@ -90,13 +95,77 @@ export function selectedText(range: Range, doc: Document) {
 // The v1 archive allows up to 2,200 Unicode scalar values. Stay inside this bound
 // even when the paragraph contains surrogate pairs and a very long sentence.
 export function paragraphContext(source: string, sentence: Span) {
-  const limit = 2200
+  const limit = CONTEXT_LIMIT
   if (source.length <= limit) return source.trim()
   if (sentence.end - sentence.start > limit) return undefined
-  const half = Math.floor((limit - sentence.end + sentence.start) / 2)
-  const from = Math.max(0, Math.min(sentence.start - half, source.length - limit))
+  const room = limit - (sentence.end - sentence.start)
+  const preferredBefore = Math.floor(room * 0.7)
+  const from = Math.max(0, Math.min(sentence.start - preferredBefore, source.length - limit))
   const to = from + limit
   const start = from + Number(/[\uDC00-\uDFFF]/u.test(source.charAt(from)))
   const end = to - Number(/[\uD800-\uDBFF]/u.test(source.charAt(to - 1)))
   return source.slice(start, end).trim()
+}
+
+function isStandaloneParagraphBlock(el: Element, root: Element, accepted: Element[]) {
+  if (el === root || el.contains(root) || root.contains(el)) return false
+  if (!el.matches(leafBlock) || el.closest(ignoredContext)) return false
+  if (el.querySelector(leafBlock) !== null) return false
+  return !accepted.some((other) => other.contains(el) || el.contains(other))
+}
+
+// Walk neighboring prose blocks backward (~280 chars) and forward (~120 chars),
+// keeping whole natural paragraphs intact whenever they fit within 2,200 chars.
+export function surroundingParagraphContext(doc: Document, root: Element, rootText: string, sentence: Span) {
+  const container = doc.body ?? doc.documentElement
+  const current = rootText.trim()
+  if (!current) return undefined
+  const currentChars = Array.from(current).length
+  if (!container || root === container || currentChars > CONTEXT_LIMIT) {
+    return paragraphContext(rootText, sentence)
+  }
+
+  let beforeChars = Array.from(rootText.slice(0, sentence.start)).length
+  let afterChars = Array.from(rootText.slice(sentence.end)).length
+  let totalChars = currentChars
+
+  const prevEls: Element[] = []
+  const prevChunks: string[] = []
+  const backward = doc.createTreeWalker(container, NodeFilter.SHOW_ELEMENT)
+  backward.currentNode = root
+  while (beforeChars < BEFORE_TARGET) {
+    const node = backward.previousNode()
+    if (!node) break
+    const el = node as Element
+    if (!isStandaloneParagraphBlock(el, root, prevEls)) continue
+    const chunk = indexText(doc, el).text.trim()
+    if (!chunk) continue
+    const chunkChars = Array.from(chunk).length
+    if (totalChars + 2 + chunkChars > CONTEXT_LIMIT) break
+    prevEls.push(el)
+    prevChunks.unshift(chunk)
+    totalChars += 2 + chunkChars
+    beforeChars += 2 + chunkChars
+  }
+
+  const nextEls: Element[] = []
+  const nextChunks: string[] = []
+  const forward = doc.createTreeWalker(container, NodeFilter.SHOW_ELEMENT)
+  forward.currentNode = root
+  while (afterChars < AFTER_TARGET) {
+    const node = forward.nextNode()
+    if (!node) break
+    const el = node as Element
+    if (!isStandaloneParagraphBlock(el, root, nextEls)) continue
+    const chunk = indexText(doc, el).text.trim()
+    if (!chunk) continue
+    const chunkChars = Array.from(chunk).length
+    if (totalChars + 2 + chunkChars > CONTEXT_LIMIT) break
+    nextEls.push(el)
+    nextChunks.push(chunk)
+    totalChars += 2 + chunkChars
+    afterChars += 2 + chunkChars
+  }
+
+  return [...prevChunks, current, ...nextChunks].join('\n\n')
 }

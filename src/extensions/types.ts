@@ -63,6 +63,8 @@ export interface LookupExtensionState {
   lemma?: string
   reading?: string
   meaning?: string
+  reference?: string
+  headerAction?: ReactNode
   loading: boolean
   follow?: PendingMeaning
   sentenceStatus: ReactNode

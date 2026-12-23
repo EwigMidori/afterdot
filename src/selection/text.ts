@@ -1,6 +1,6 @@
 import type { LevelIndex } from '../language/lib/resources'
 import { languageProfile } from '../language/profile'
-import { indexText, paragraphContext, paragraphOf, selectedText } from './content'
+import { indexText, paragraphOf, selectedText, surroundingParagraphContext } from './content'
 
 export interface Lookup {
   text: string
@@ -69,7 +69,7 @@ export function resolveTap(
   if (!target) return null
 
   const text = index.text.slice(target.start, target.end)
-  const paragraph = paragraphContext(index.text, span)
+  const paragraph = surroundingParagraphContext(doc, root, index.text, span)
   const ranges = index.ranges(target)
   const first = ranges[0]
   const last = ranges.at(-1)
@@ -109,7 +109,7 @@ export function resolveRange(
       const span = languageProfile(language).sentenceAt(block.text, part.start + range.startOffset)
       const context = block.text.slice(span.start, span.end)
       if (context.includes(text)) sentence = context
-      paragraph = paragraphContext(block.text, span)
+      paragraph = surroundingParagraphContext(doc, root, block.text, span)
     }
   }
   return {

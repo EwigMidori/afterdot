@@ -1,6 +1,9 @@
 import type { Paginator } from 'foliate-js/paginator.js'
 import type { ReaderStyle } from './reader'
 
+export type NightImagesMode = 'original' | 'dim' | 'invert'
+export type ChapterStyle = ReaderStyle & { nightImages?: NightImagesMode }
+
 // Keep the book's own display typography and alignment for captions, verse,
 // illustration pages, title blocks, lists and tables.
 const paragraph = `p:not(
@@ -9,9 +12,15 @@ const paragraph = `p:not(
   [style*="center" i], [style*="right" i], :has(img,svg), :is(figure,table,li,pre,aside,blockquote) p
 )`
 
-export function chapterCss(style: ReaderStyle) {
-  const { foreground, background, fontFamily, fontSize, lineHeight, indent, align } = style
+export function chapterCss(style: ChapterStyle) {
+  const { foreground, background, fontFamily, fontSize, lineHeight, indent, align, nightImages } = style
   const family = fontFamily ? `font-family: ${fontFamily} !important;` : ''
+  const nightImageRule =
+    nightImages === 'dim'
+      ? 'img,svg { filter: brightness(0.84) contrast(0.96); }'
+      : nightImages === 'invert'
+        ? 'img,svg { filter: invert(1) hue-rotate(180deg); }'
+        : ''
   return `
     ${style.fontCss ?? ''}
     html, body {
@@ -36,6 +45,7 @@ export function chapterCss(style: ReaderStyle) {
     h1 { font-size: 1.8em; }
     h2 { font-size: 1.55em; }
     img,svg { max-inline-size: 100%; }
+    ${nightImageRule}
     img[width][height], img[style*="width" i][style*="height" i] { height:auto !important; }
     img.firstletter { max-inline-size: min(30%, 5em) !important; height:auto !important; }
     rt { font-size: 0.55em; }

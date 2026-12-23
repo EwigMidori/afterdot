@@ -38,7 +38,7 @@ export function addStyles(doc: Document) {
     const fg = value('--foreground')
     const dim = value('--tint-dim-ink', fg)
     style.textContent = [
-      'body { touch-action: manipulation; -webkit-user-select: text; user-select: text; }',
+      'body { touch-action: manipulation; -webkit-user-select: text; user-select: text; -webkit-touch-callout: none; }',
       // Orthogonal CSS properties prevent passive tint, study hints, projections and focus from clobbering each other.
       `::highlight(${highlightLayers.posCalm.name}) { color: ${dim}; }`,
       ...beelineLayers.map(

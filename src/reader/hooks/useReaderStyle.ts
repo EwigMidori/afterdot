@@ -1,6 +1,6 @@
 import { type CSSProperties, useMemo } from 'react'
 import { useReadingFont } from '../../appearance/fonts/useReadingFont'
-import { themes } from '../../appearance/themes'
+import { isDarkTheme, themes } from '../../appearance/themes'
 import { typographyFor } from '../../appearance/typography'
 import type { Preferences } from '../../library/data'
 
@@ -17,9 +17,19 @@ export function useReaderStyle(prefs: Preferences, bookId: string) {
   // A page starts with just half the leading above the first line.
   const rubyInset =
     furigana !== 'off' ? Math.max(0, Math.ceil((1 - lineHeight / 2) * typography.fontSize + 2)) : 0
+  const nightImages = isDarkTheme(theme) ? (prefs.nightImages ?? 'dim') : undefined
   const style = useMemo(
-    () => ({ ...themes[theme], ...typography, lineHeight, flow, fontFamily, fontCss, rubyInset }),
-    [theme, flow, typography, lineHeight, fontFamily, fontCss, rubyInset],
+    () => ({
+      ...themes[theme],
+      ...typography,
+      lineHeight,
+      flow,
+      fontFamily,
+      fontCss,
+      rubyInset,
+      nightImages,
+    }),
+    [theme, flow, typography, lineHeight, fontFamily, fontCss, rubyInset, nightImages],
   )
   const edgeStyle: CSSProperties & { '--edge': string } = { '--edge': `${typography.vertical}px` }
   return { style, edgeStyle, furigana }

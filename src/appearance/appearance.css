@@ -73,7 +73,7 @@ dialog:has(.type-panel) {
   font-weight: 600;
 }
 .type-swatches {
-  gap: 14px;
+  gap: 10px;
 }
 .type-swatches span {
   display: flex;

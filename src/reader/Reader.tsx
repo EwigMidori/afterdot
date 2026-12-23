@@ -52,7 +52,6 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
     tools,
     showTools,
     blank,
-    extend,
     extension,
     commitSelection,
   } = reader
@@ -111,11 +110,10 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
               <SelectionTools
                 key="selection"
                 text={lookup?.text ?? ''}
+                sentence={lookup?.sentence}
+                bookTitle={book.title}
                 extension={extension}
-                position={position}
                 select={commitSelection}
-                canExtend={reader.canExtend}
-                extend={extend}
                 close={close}
               />
             ) : (

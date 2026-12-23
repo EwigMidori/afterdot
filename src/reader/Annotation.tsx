@@ -76,6 +76,7 @@ export function Annotation({ lookup, bookTitle, close, prefs, dock, openPanel, r
     >
       <header>
         <span>{line ? readingCopy.sentenceLookupLabel(Boolean(translation)) : t('释义', 'Definition')}</span>
+        {line && extra.headerAction}
         {available && (
           <button type="button" className="icon" aria-label={t('朗读', 'Read aloud')} onClick={speak}>
             <Volume2 />
@@ -107,6 +108,7 @@ export function Annotation({ lookup, bookTitle, close, prefs, dock, openPanel, r
         <Definition
           language={prefs.profile}
           expression={expression}
+          reference={extra.reference}
           dictionary={local.data}
           loading={local.isFetching || extra.loading}
           follow={extra.follow}

@@ -10,7 +10,7 @@ import { ChoiceSwitch } from './ChoiceSwitch'
 import { FontChoices } from './fonts/FontChoices'
 import { Paragraph } from './Paragraph'
 import { TypeSlider } from './TypeSlider'
-import { themes } from './themes'
+import { isDarkTheme, themes } from './themes'
 import {
   defaultTypography,
   hasBookStyle,
@@ -117,7 +117,7 @@ export function Appearance({ prefs, change, close, bookId, preview }: Props) {
               ))}
             </div>
             <div className="type-swatches">
-              {(['light', 'paper', 'sage', 'mist', 'dark'] as const).map((key) => (
+              {(['light', 'paper', 'sage', 'mist', 'dark', 'oled'] as const).map((key) => (
                 <button
                   type="button"
                   key={key}
@@ -130,6 +130,29 @@ export function Appearance({ prefs, change, close, bookId, preview }: Props) {
                 </button>
               ))}
             </div>
+            {isDarkTheme(prefs.theme) && (
+              <fieldset className="tint-group" aria-label={t('夜间插图', 'Night images')}>
+                <legend>{t('夜间插图', 'Night images')}</legend>
+                <div className="tint-options">
+                  {(
+                    [
+                      ['original', t('原样', 'Original')],
+                      ['dim', t('柔暗', 'Dim')],
+                      ['invert', t('反色', 'Invert')],
+                    ] as const
+                  ).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={(prefs.nightImages ?? 'dim') === mode}
+                      onClick={() => change({ nightImages: mode })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
           </>
         )}
         {page === 'fonts' && (

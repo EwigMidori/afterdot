@@ -46,6 +46,7 @@ export function useReader({ book, prefs, blocked, leave, update, onDocument, onL
     else showTools((value) => !value)
   }
 
+  const extendRef = useRef<(direction: 'prev' | 'next') => void>(() => {})
   const { container, session, error, setError, position, dock, setDock } = useReaderSession({
     activeDoc,
     book,
@@ -60,6 +61,7 @@ export function useReader({ book, prefs, blocked, leave, update, onDocument, onL
     levels,
     close,
     blank,
+    onEdgeExtend: (direction) => extendRef.current(direction),
     showTools,
     setLookup,
     setExtension,
@@ -71,14 +73,19 @@ export function useReader({ book, prefs, blocked, leave, update, onDocument, onL
     onLocation,
   })
 
-  const canExtend = (direction: 'prev' | 'next') =>
-    Boolean(activeDoc.current && bridge.canExtend(activeDoc.current, direction))
+  const canExtend = (direction: 'prev' | 'next') => {
+    const atBoundary = direction === 'prev' ? position.atStart : position.atEnd
+    return Boolean(!atBoundary && activeDoc.current && bridge.canExtend(activeDoc.current, direction))
+  }
   const extend = (direction: 'prev' | 'next') => {
     const doc = activeDoc.current
-    if (!doc || !session || !bridge.extend(doc, direction)) return
+    if (!doc || !session || !canExtend(direction) || !bridge.extend(doc, direction)) return
     setDock(direction === 'next' ? 'bottom' : 'top')
     setExtension(direction)
     session[direction]()
+  }
+  extendRef.current = (direction) => {
+    if (canExtend(direction)) extend(direction)
   }
   const commitSelection = (kind: 'word' | 'sentence') => {
     const doc = activeDoc.current
