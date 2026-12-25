@@ -21,8 +21,10 @@ interface Props {
 export function SelectionTools({ text, sentence, bookTitle, extension, select, close, extraAction }: Props) {
   const { collection } = useReadingStudy()
   const [saving, setSaving] = useState(false)
+  const [justSaved, setJustSaved] = useState(false)
   const [copied, setCopied] = useState(false)
   const copyTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const long = Array.from(text.trim()).length > 320
   const trimmed = text.trim()
   const expression = {
@@ -35,13 +37,22 @@ export function SelectionTools({ text, sentence, bookTitle, extension, select, c
   }
   const saved = Boolean(trimmed) && collection.status(expression) === 'collected'
 
-  useEffect(() => () => clearTimeout(copyTimer.current), [])
+  useEffect(
+    () => () => {
+      clearTimeout(copyTimer.current)
+      clearTimeout(saveTimer.current)
+    },
+    [],
+  )
 
   const collect = async () => {
     if (!trimmed || saved || saving) return
     setSaving(true)
     try {
       await collection.collect(expression)
+      setJustSaved(true)
+      clearTimeout(saveTimer.current)
+      saveTimer.current = setTimeout(() => setJustSaved(false), 360)
     } catch {
       // Keep the button actionable when storage rejects the save.
     } finally {
@@ -88,6 +99,8 @@ export function SelectionTools({ text, sentence, bookTitle, extension, select, c
             type="button"
             disabled={!trimmed || saved || saving}
             aria-label={saved ? t('已收藏', 'Saved') : t('收藏', 'Save')}
+            data-saved={saved ? 'true' : undefined}
+            data-just-saved={justSaved ? 'true' : undefined}
             onClick={() => void collect()}
           >
             {saved ? <Check size={15} /> : <Bookmark size={15} />}

@@ -1,5 +1,7 @@
 import { type Language, normalizeTerm } from '../courses'
-import { phraseTiers } from './multiword'
+import { phraseTiers, type SeparablePhrase, separablePhrases } from './multiword'
+import { englishLemmaCandidates, englishPossessiveKeys, isSeparableFiller } from './phrase-match'
+import { japaneseBaseCandidates } from './phrasing'
 import type { LevelIndex } from './resources'
 import { latin } from './word-pattern'
 
@@ -35,6 +37,12 @@ function identifyCandidate({ levels, saved }: Options, phrases: ReadonlyMap<stri
 export const englishTokens: HintTokenizer = (options) => {
   const phrases = phraseTiers(options.language)
   const identify = identifyCandidate(options, phrases)
+  const separablesByHead = new Map<string, SeparablePhrase[]>()
+  for (const rule of separablePhrases(options.language)) {
+    const list = separablesByHead.get(rule.head) ?? []
+    list.push(rule)
+    separablesByHead.set(rule.head, list)
+  }
   const starts = new Set<string>()
   for (const source of [phrases.keys(), options.saved]) {
     for (const term of source) {
@@ -53,37 +61,149 @@ export const englishTokens: HintTokenizer = (options) => {
     for (const [i, first] of parts.entries()) {
       const single = identify(first.term, first)
       if (single) candidates.push(single)
-      let raw = first.term
-      let base = single?.lemma ?? first.term
-      if (shared && !starts.has(raw) && !starts.has(base) && !shared(raw) && !shared(base)) continue
+      const rawStart = first.term
+      const lemmaStarts = single
+        ? [single.lemma]
+        : Array.from(new Set([rawStart, ...englishLemmaCandidates(rawStart)]))
+      if (
+        shared &&
+        !starts.has(rawStart) &&
+        !shared(rawStart) &&
+        !lemmaStarts.some((lemma) => starts.has(lemma) || shared(lemma))
+      )
+        continue
+
+      const rawTokens = [rawStart]
+      const baseLists = lemmaStarts.filter((lemma) => lemma !== rawStart).map((lemma) => [lemma])
       for (let j = i + 1; j < Math.min(parts.length, i + 7); j++) {
         const next = parts[j]
         if (!/^\s+$/u.test(sentence.slice(parts[j - 1].end, next.start))) break
-        raw += ` ${next.term}`
-        base += ` ${next.term}`
+        rawTokens.push(next.term)
+        for (const list of baseLists) list.push(next.term)
         const span = { start: first.start, end: next.end }
-        const match = identify(raw, span, true) ?? (base !== raw ? identify(base, span, true) : undefined)
-        if (match) candidates.push(match)
+        const keys: string[] = []
+        const addKey = (key: string) => {
+          if (!keys.includes(key)) keys.push(key)
+        }
+        addKey(rawTokens.join(' '))
+        for (const list of baseLists) addKey(list.join(' '))
+        for (const list of [rawTokens, ...baseLists]) {
+          for (const key of englishPossessiveKeys(list)) addKey(key)
+        }
+        for (const key of keys) {
+          const match = identify(key, span, true)
+          if (!match) continue
+          candidates.push(match)
+          break
+        }
+      }
+
+      // Separable phrasal verbs only allow the explicit list's object slot
+      // (pronoun or determiner + noun), keeping distant words apart.
+      const headKeys = new Set([rawStart, ...lemmaStarts])
+      for (const head of headKeys) {
+        const rules = separablesByHead.get(head)
+        if (!rules) continue
+        for (const rule of rules) {
+          for (let fillerLength = 1; fillerLength <= 3; fillerLength++) {
+            const tailStart = i + 1 + fillerLength
+            const tailEnd = tailStart + rule.tailTokens.length
+            if (tailEnd > parts.length) continue
+            let adjacent = true
+            for (let k = i + 1; k < tailEnd; k++) {
+              if (!/^\s+$/u.test(sentence.slice(parts[k - 1].end, parts[k].start))) {
+                adjacent = false
+                break
+              }
+            }
+            if (!adjacent) continue
+            const filler = parts.slice(i + 1, tailStart).map((part) => part.term)
+            if (!isSeparableFiller(filler)) continue
+            if (!rule.tailTokens.every((token, index) => parts[tailStart + index].term === token)) continue
+            const span = { start: first.start, end: parts[tailEnd - 1].end }
+            const match = identify(rule.phrase, span, true)
+            if (match) candidates.push(match)
+            break
+          }
+        }
       }
     }
     return candidates
   }
 }
+export interface PhraseMatch {
+  start: number
+  end: number
+  phrase: string
+}
+
+function termRanges(sentence: string, term: string, language: Language): Span[] {
+  const haystack = language === 'en' ? sentence.toLowerCase().replace(/[‘’]/g, "'") : sentence
+  const normalized = language === 'en' ? normalizeTerm(term) : term.trim()
+  if (!normalized) return []
+  const parts = normalized.split(/\s+/).filter(Boolean)
+  if (!parts.length) return []
+  const escaped = parts.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const ranges: Span[] = []
+  for (const match of haystack.matchAll(new RegExp(escaped.join('\\s+'), 'gu'))) {
+    const start = match.index
+    const end = start + match[0].length
+    if (language === 'en') {
+      if (start > 0 && /[\p{Script=Latin}\p{Mark}]/u.test(haystack[start - 1])) continue
+      if (end < haystack.length && /[\p{Script=Latin}\p{Mark}]/u.test(haystack[end])) continue
+    }
+    ranges.push({ start, end })
+  }
+  return ranges
+}
+
+// Find a fixed phrase span in the sentence that covers the looked-up word.
+// Used by the definition card to offer a one-tap switch to the full phrase.
+export function findPhraseAt(language: Language, sentence: string, term: string): PhraseMatch | undefined {
+  const index: LevelIndex = { get: () => undefined }
+  const empty = new Set<string>()
+  const wordSegmenter = new Intl.Segmenter(language, { granularity: 'word' })
+  const tokens = language === 'en' ? englishTokens : japaneseTokens
+  const ranges = termRanges(sentence, term, language)
+  if (!ranges.length) return
+  const token = tokens({ language, levels: index, saved: empty, wordSegmenter })
+  const normalizedTerm = normalizeTerm(term)
+  const hits = token(sentence)
+    .filter((candidate) => candidate.phrase)
+    .filter((candidate) => normalizeTerm(candidate.lemma) !== normalizedTerm)
+    .filter((candidate) => ranges.some((range) => candidate.start < range.end && range.start < candidate.end))
+    .sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start)
+  const hit = hits[0]
+  if (hit) return { start: hit.start, end: hit.end, phrase: hit.lemma }
+}
+
 export const japaneseTokens: HintTokenizer = (options) => {
   const phrases = phraseTiers(options.language)
   const identify = identifyCandidate(options, phrases)
   const customLengths = new Map<number, number>()
+  const phraseStarts = new Set<string>()
   for (const source of [phrases.keys(), options.saved]) {
     for (const term of source) {
       const code = term.charCodeAt(0)
-      customLengths.set(code, Math.max(customLengths.get(code) ?? 0, Math.min(72, term.length)))
+      customLengths.set(code, Math.max(customLengths.get(code) ?? 0, Math.min(72, term.length + 10)))
+      phraseStarts.add(term[0])
+    }
+  }
+  const resolve = (term: string, span: Span): Candidate | undefined => {
+    const exact = identify(term, span)
+    if (exact) return exact
+    if (!phraseStarts.has(term[0])) return
+    for (const base of japaneseBaseCandidates(term)) {
+      if (!phrases.has(base) && !options.saved.has(base)) continue
+      const match = identify(base, span)
+      if (match) return match
     }
   }
   const words = options.wordSegmenter
   const limit = (code: number) =>
     Math.max(customLengths.get(code) ?? 0, options.levels.maxLength?.(code) ?? 18)
   return (sentence, segments) =>
-    japaneseMatches(sentence, segments ?? words.segment(sentence), limit, identify)
+    japaneseMatches(sentence, segments ?? words.segment(sentence), limit, resolve)
 }
 
 // The hint lexicon includes saved phrases, the reading lexicon includes ungraded

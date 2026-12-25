@@ -4,9 +4,6 @@ const active = new WeakMap<Document, Target>()
 
 export const highlightLayers = {
   lookup: { name: 'slr-lookup', priority: 2 },
-  skeletonTrunk: { name: 'afterdot-skeleton-trunk', priority: 1 },
-  skeletonClause: { name: 'afterdot-skeleton-clause', priority: 1 },
-  skeletonMod: { name: 'afterdot-skeleton-mod', priority: 1 },
   study: { name: 'afterdot-study', priority: -1 },
   posCalm: { name: 'afterdot-pos-calm', priority: -2 },
   beeline0: { name: 'afterdot-beeline-0', priority: -2 },
@@ -39,7 +36,7 @@ export function addStyles(doc: Document) {
     const dim = value('--tint-dim-ink', fg)
     style.textContent = [
       'body { touch-action: manipulation; -webkit-user-select: text; user-select: text; -webkit-touch-callout: none; }',
-      // Orthogonal CSS properties prevent passive tint, study hints, projections and focus from clobbering each other.
+      // Orthogonal CSS properties prevent passive tint, study hints, and focus from clobbering each other.
       `::highlight(${highlightLayers.posCalm.name}) { color: ${dim}; }`,
       ...beelineLayers.map(
         (layer, index) => `::highlight(${layer.name}) { color: ${value(`--beeline-${index}`, fg)}; }`,
@@ -49,18 +46,6 @@ export function addStyles(doc: Document) {
         text-decoration-style: dotted;
         text-decoration-thickness: .08em;
         text-decoration-color: color-mix(in srgb, ${fg} 40%, transparent);
-      }`,
-      `::highlight(${highlightLayers.skeletonTrunk.name}) {
-        background-color: ${value('--proj-trunk')};
-        text-decoration-line: underline;
-        text-decoration-thickness: .09em;
-        text-decoration-color: color-mix(in srgb, ${fg} 55%, transparent);
-      }`,
-      `::highlight(${highlightLayers.skeletonClause.name}) {
-        background-color: ${value('--proj-clause')};
-      }`,
-      `::highlight(${highlightLayers.skeletonMod.name}) {
-        background-color: ${value('--proj-mod')};
       }`,
       `::highlight(${highlightLayers.lookup.name}) { background-color: ${value('--target')}; }`,
       `a[data-afterdot-note], a[data-afterdot-note] sup, a[data-afterdot-plate] {

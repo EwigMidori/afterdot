@@ -50,8 +50,7 @@ it('maintains ordered layer priorities and cleans up deterministically without c
   second.setStart(text, 6)
   second.setEnd(text, 11)
 
-  expect(highlightLayers.lookup.priority).toBeGreaterThan(highlightLayers.skeletonTrunk.priority)
-  expect(highlightLayers.skeletonTrunk.priority).toBeGreaterThan(highlightLayers.study.priority)
+  expect(highlightLayers.lookup.priority).toBeGreaterThan(highlightLayers.study.priority)
   expect(highlightLayers.study.priority).toBeGreaterThan(highlightLayers.posCalm.priority)
 
   const disposeOld = setHighlightLayer(document, highlightLayers.posCalm, [first])
@@ -84,7 +83,7 @@ it('degrades to no-ops when CSS.highlights is unavailable', () => {
   expect(() => clearHighlightLayer(document, highlightLayers.posCalm.name)).not.toThrow()
 })
 
-it('injects orthogonal highlight styles for passive tint, study hints, projections and lookup', () => {
+it('injects orthogonal highlight styles for passive tint, study hints and lookup without removed skeleton layers', () => {
   const remove = addStyles(document)
   const css = document.head.querySelector('style')?.textContent ?? ''
 
@@ -92,9 +91,9 @@ it('injects orthogonal highlight styles for passive tint, study hints, projectio
   expect(css).toContain(`::highlight(${highlightLayers.beeline0.name}) { color:`)
   expect(css).toContain(`::highlight(${highlightLayers.beeline3.name}) { color:`)
   expect(css).toContain(`::highlight(${highlightLayers.study.name})`)
-  expect(css).toContain(`::highlight(${highlightLayers.skeletonTrunk.name})`)
   expect(css).toContain(`::highlight(${highlightLayers.lookup.name})`)
   expect(css).toContain('background-color:')
+  expect(css).not.toContain('afterdot-skeleton-')
 
   remove()
   expect(document.head.querySelector('style')).toBeNull()

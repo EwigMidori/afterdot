@@ -48,6 +48,9 @@
   color: var(--muted-foreground);
   padding: 0;
 }
+.selection-tools button.selection-icon {
+  padding: 0;
+}
 @media (hover: hover) {
   .selection-tools button:enabled:hover {
     background: var(--soft);
@@ -57,10 +60,38 @@
   .selection-tools {
     animation: selection-in 155ms cubic-bezier(0.22, 0.8, 0.25, 1);
   }
+  .selection-tools button[data-just-saved="true"] {
+    animation: selection-save-halo 320ms var(--ease-standard);
+  }
+  .selection-tools button[data-just-saved="true"] svg {
+    animation: selection-save-pop 220ms var(--ease-standard);
+  }
 }
 @keyframes selection-in {
   from {
     opacity: 0;
     transform: translate(-50%, 5px) scale(0.96);
+  }
+}
+@keyframes selection-save-halo {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 34%, transparent);
+  }
+  60% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 12%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 9px transparent;
+  }
+}
+@keyframes selection-save-pop {
+  from {
+    transform: scale(0.74);
+  }
+  55% {
+    transform: scale(1.2);
+  }
+  to {
+    transform: scale(1);
   }
 }

@@ -8,10 +8,12 @@ import { useReaderPanel } from '../extensions/host'
 import { t } from '../language/pairs'
 import type { Book, ReadingPatch } from '../library/data'
 import { Annotation } from './Annotation'
+import { AutoReadBar } from './components/AutoReadBar'
 import { Controls, type ReaderPanel } from './components/Controls'
 import { Contents } from './components/NavigationDialog'
 import { ReferenceDialog } from './components/ReferenceDialog'
 import { SelectionTools } from './components/SelectionTools'
+import { useAutoRead } from './hooks/useAutoRead'
 import { useReader } from './hooks/useReader'
 import './reader.css'
 
@@ -60,6 +62,23 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
     extension,
     commitSelection,
   } = reader
+  const autoRead = useAutoRead({
+    flow: prefs.flow,
+    atEnd: position.atEnd,
+    blocked:
+      intro ||
+      panel !== null ||
+      Boolean(quoteCard) ||
+      extra.blocked ||
+      Boolean(lookup) ||
+      Boolean(extension) ||
+      tools ||
+      Boolean(reader.reference),
+    containerRef: container,
+    chapter: reader.chapter,
+    onNextPage: () => session?.next(),
+    onChangeFlow: (flow) => change({ flow }),
+  })
   const marked = tools ? currentBookmark(book.bookmarks, position.cfi) : undefined
   function toggleMark() {
     const { chapter, progress, cfi } = position
@@ -124,11 +143,12 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
                   lookup?.text.trim() ? (
                     <button
                       type="button"
+                      className="selection-icon"
                       aria-label={t('分享卡片', 'Share card')}
+                      title={t('分享卡片', 'Share card')}
                       onClick={() => setQuoteCard({ quote: lookup.text.trim() })}
                     >
                       <Share2 size={15} />
-                      <span>{t('卡片', 'Card')}</span>
                     </button>
                   ) : null
                 }
@@ -151,6 +171,23 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
             )}
           </AnimatePresence>
         </LazyMotion>
+        {autoRead.active && (
+          <AutoReadBar
+            mode={autoRead.mode}
+            paused={autoRead.paused}
+            dimmed={autoRead.dimmed}
+            speedRatio={autoRead.speedRatio}
+            pageSeconds={autoRead.pageSeconds}
+            countdown={autoRead.countdown}
+            canSlowDown={autoRead.canSlowDown}
+            canSpeedUp={autoRead.canSpeedUp}
+            onTogglePause={autoRead.togglePause}
+            onSwitchMode={autoRead.switchMode}
+            onAdjustSpeed={autoRead.adjustSpeed}
+            onWake={autoRead.wake}
+            onClose={autoRead.stop}
+          />
+        )}
         <Controls
           title={book.title}
           position={position}
@@ -166,6 +203,10 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
             turn,
             jump,
             resize: (fontSize) => change(typographyPatch(prefs, book.id, { fontSize })),
+            autoRead: () => {
+              showTools(false)
+              autoRead.start()
+            },
           }}
         />
       </div>

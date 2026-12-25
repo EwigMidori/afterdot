@@ -179,7 +179,7 @@ describe('Annotation share-card entry', () => {
       </QueryClientProvider>,
     )
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: '制作分享卡片' }))
+    await user.click(await screen.findByRole('button', { name: '分享卡片' }))
     expect(onShareQuote).toHaveBeenCalledWith({ quote: 'A bright cold day.', translation: undefined })
   })
 })

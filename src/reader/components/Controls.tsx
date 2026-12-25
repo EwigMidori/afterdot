@@ -1,8 +1,9 @@
-import { Bookmark, ChevronLeft, ChevronRight, List, Minus, Plus, Type, Undo2 } from 'lucide-react'
+import { Bookmark, ChevronLeft, ChevronRight, List, Minus, Play, Plus, Type, Undo2 } from 'lucide-react'
 import { AnimatePresence, domAnimation, LazyMotion, m, useReducedMotion } from 'motion/react'
 import { type CSSProperties, useRef, useState } from 'react'
 import type { ReaderLocation, ReaderSession } from '../../engine/reader'
 import { t } from '../../language/pairs'
+import { formatProgressPercent, stepScrubValue } from '../lib/progressScrub'
 import './controls.css'
 
 export type ReaderPanel = 'toc' | 'settings'
@@ -21,6 +22,7 @@ interface Props {
     turn: (direction: 'prev' | 'next') => void
     jump: (target: number) => void
     resize: (size: number) => void
+    autoRead?: () => void
   }
 }
 
@@ -31,15 +33,30 @@ function Progress({
   actions,
 }: Pick<Props, 'title' | 'position' | 'session' | 'actions'>) {
   const [preview, setPreview] = useState<number | null>(null)
-  const pressed = useRef(false)
+  const [fineMode, setFineMode] = useState(false)
+  const dragRef = useRef<{
+    id: number
+    startY: number
+    lastX: number
+    lastTime: number
+    width: number
+    value: number
+  } | null>(null)
   const value = preview ?? Math.round(position.progress * 1000)
-  const chapter = preview === null ? position.chapter : session?.chapterAt(value / 1000)
-  const percent = `${Math.round(value / 10)}%`
+  const dragging = preview !== null
+  const chapter = !dragging ? position.chapter : session?.chapterAt(value / 1000)
+  const percent = formatProgressPercent(value, dragging)
   const track: CSSProperties & { '--filled': string } = { '--filled': `${value / 10}%` }
   const commit = (target: number) => {
-    pressed.current = false
+    dragRef.current = null
     setPreview(null)
-    actions.jump(target / 1000)
+    setFineMode(false)
+    actions.jump(Math.round(target) / 1000)
+  }
+  const cancel = () => {
+    dragRef.current = null
+    setPreview(null)
+    setFineMode(false)
   }
   return (
     <>
@@ -56,6 +73,7 @@ function Progress({
         <div>
           <span>{chapter && chapter !== '正文' ? chapter : title}</span>
           <small>{percent}</small>
+          {dragging && fineMode && <em className="tools-fine-badge">{t('精细', 'Fine')}</em>}
         </div>
         <button
           type="button"
@@ -74,23 +92,60 @@ function Progress({
         type="range"
         min={0}
         max={1000}
-        value={value}
+        value={Math.round(value)}
         aria-valuetext={percent}
         onPointerDown={(e) => {
-          pressed.current = true
-          e.currentTarget.setPointerCapture(e.pointerId)
+          if (e.button !== 0 || !e.isPrimary) return
+          const rect = e.currentTarget.getBoundingClientRect()
+          const width = Math.max(1, rect.width)
+          const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / width))
+          const startValue = ratio * 1000
+          dragRef.current = {
+            id: e.pointerId,
+            startY: e.clientY,
+            lastX: e.clientX,
+            lastTime: e.timeStamp,
+            width,
+            value: startValue,
+          }
+          setPreview(startValue)
+          setFineMode(false)
+          e.currentTarget.setPointerCapture?.(e.pointerId)
+        }}
+        onPointerMove={(e) => {
+          const drag = dragRef.current
+          if (!drag || drag.id !== e.pointerId) return
+          const dx = e.clientX - drag.lastX
+          const dt = Math.max(1, e.timeStamp - drag.lastTime)
+          const speedPxPerSec = (Math.abs(dx) / dt) * 1000
+          const verticalOffsetPx = Math.abs(e.clientY - drag.startY)
+          const step = stepScrubValue({
+            current: drag.value,
+            deltaX: dx,
+            trackWidth: drag.width,
+            speedPxPerSec,
+            verticalOffsetPx,
+          })
+          drag.lastX = e.clientX
+          drag.lastTime = e.timeStamp
+          drag.value = step.value
+          setPreview(step.value)
+          setFineMode(step.fine)
         }}
         onChange={(e) => {
-          const target = e.currentTarget.valueAsNumber
-          if (pressed.current) setPreview(target)
-          else session?.goTo(target / 1000)
+          if (!dragRef.current) {
+            session?.goTo(e.currentTarget.valueAsNumber / 1000)
+          }
         }}
         onPointerUp={(e) => {
-          if (pressed.current) commit(e.currentTarget.valueAsNumber)
+          const drag = dragRef.current
+          if (drag && drag.id === e.pointerId) commit(drag.value)
         }}
-        onPointerCancel={() => {
-          pressed.current = false
-          setPreview(null)
+        onPointerCancel={(e) => {
+          if (dragRef.current?.id === e.pointerId) cancel()
+        }}
+        onLostPointerCapture={() => {
+          if (dragRef.current) cancel()
         }}
       />
     </>
@@ -196,6 +251,17 @@ export function Controls({ title, position, marked, visible, actions, session, f
                     <Type />
                     {t('排版', 'Layout')}
                   </button>
+                  {actions.autoRead && (
+                    <button
+                      type="button"
+                      className="auto-read-entry"
+                      aria-label={t('自动阅读', 'Auto-read')}
+                      title={t('自动阅读', 'Auto-read')}
+                      onClick={actions.autoRead}
+                    >
+                      <Play />
+                    </button>
+                  )}
                 </div>
               </m.footer>
             </m.div>

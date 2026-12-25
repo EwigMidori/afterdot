@@ -100,6 +100,17 @@
   content: "·";
   margin: 0 8px;
 }
+.tools-fine-badge {
+  flex: none;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary-ink);
+  font-style: normal;
+  font-size: 11px;
+  line-height: 1.4;
+}
 .tools-progress {
   display: block;
   width: calc(100% - 30px);
@@ -126,9 +137,14 @@
 }
 .tools-actions {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr auto 1fr auto;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+.tools-actions .auto-read-entry {
+  width: 42px;
+  padding: 0;
+  color: var(--muted-foreground);
 }
 .tools-actions button {
   display: flex;

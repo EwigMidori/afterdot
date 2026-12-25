@@ -80,8 +80,12 @@
   max-height: 48%;
   overflow: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y;
   overflow-wrap: anywhere;
   z-index: 1;
+}
+.annotation:not([data-dragging]) {
+  transition: translate 180ms var(--ease-standard);
 }
 .reading-area[data-dock="top"] .annotation {
   top: 9px;
@@ -97,6 +101,7 @@
   display: flex;
   align-items: center;
   margin-right: -8px;
+  touch-action: none;
 }
 .collect span {
   line-height: 1.6;
@@ -167,8 +172,78 @@
   padding-block: 10px;
   line-height: 1.65;
 }
+.auto-read-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--primary) 65%, transparent);
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 2;
+}
+.auto-read-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  box-shadow: var(--dock-shadow);
+  z-index: 2;
+  font-size: 13px;
+  transition: opacity 260ms var(--ease-standard);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .auto-read-bar {
+    background: color-mix(in srgb, var(--card) 90%, transparent);
+    backdrop-filter: blur(16px) saturate(1.2);
+  }
+}
+.auto-read-bar[data-dimmed="true"] {
+  opacity: 0.36;
+}
+.auto-read-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+}
+.auto-read-bar button:disabled {
+  opacity: 0.35;
+}
+.auto-read-bar .auto-read-readout {
+  min-width: 52px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+  user-select: none;
+}
+.auto-read-bar .auto-read-toggle {
+  color: var(--primary-ink);
+}
 .senses button:hover {
   color: var(--primary-ink);
+}
+@media (hover: hover) {
+  .auto-read-bar button:enabled:hover {
+    background: var(--accent);
+    color: var(--primary-ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auto-read-bar {
+    transition: none;
+  }
 }
 .senses {
   margin-block: -6px 6px;
@@ -199,22 +274,44 @@
   }
   .annotation header {
     padding-top: 13px;
+    touch-action: auto;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .annotation button[data-saved="true"] svg {
-    animation: save-mark 195ms var(--ease-standard);
+  .annotation button[data-just-saved="true"] {
+    animation: save-halo 320ms var(--ease-standard);
+    border-radius: var(--radius);
+  }
+  .annotation button[data-saved="true"] svg,
+  .annotation button[data-just-saved="true"] svg {
+    animation: save-mark 220ms var(--ease-standard);
   }
   .annotation .bilingual mark {
     animation: appear-pair 180ms var(--ease-standard);
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .annotation:not([data-dragging]) {
+    transition: none;
+  }
+}
+@keyframes save-halo {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 34%, transparent);
+  }
+  60% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 12%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
 @keyframes save-mark {
   from {
-    transform: scale(0.78);
+    transform: scale(0.74);
   }
   55% {
-    transform: scale(1.15);
+    transform: scale(1.18);
   }
   to {
     transform: scale(1);

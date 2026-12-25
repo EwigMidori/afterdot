@@ -1,5 +1,5 @@
 import { Check, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Language } from '../../language/courses'
 import { t } from '../../language/pairs'
 import type { Expression, PendingMeaning } from '../../study/collection'
@@ -14,16 +14,24 @@ interface Props {
 export function Capture({ expression, slot, follow, language }: Props) {
   const { collection } = useReadingStudy()
   const [progress, setProgress] = useState<'idle' | 'saving' | 'failed'>('idle')
+  const [justSaved, setJustSaved] = useState(false)
+  const pulseTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const state = collection.status(expression)
   const saved = state === 'collected'
   const title = slot === undefined ? expression.term : expression.lemma || expression.term
   const Icon = saved ? Check : Plus
+
+  useEffect(() => () => clearTimeout(pulseTimer.current), [])
+
   const collect = async () => {
     if (saved || progress === 'saving') return
     setProgress('saving')
     try {
       await collection.collect(expression, follow)
       setProgress('idle')
+      setJustSaved(true)
+      clearTimeout(pulseTimer.current)
+      pulseTimer.current = setTimeout(() => setJustSaved(false), 360)
     } catch {
       setProgress('failed')
     }
@@ -49,6 +57,7 @@ export function Capture({ expression, slot, follow, language }: Props) {
         }
         title={label}
         data-saved={saved}
+        data-just-saved={justSaved ? 'true' : undefined}
         disabled={saved || progress === 'saving'}
         onClick={() => void collect()}
       >

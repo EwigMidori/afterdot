@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Share2, Volume2, X } from 'lucide-react'
 import { m, useIsPresent, useReducedMotion } from 'motion/react'
+import { useRef } from 'react'
+import { useSheetDrag } from '../components/ui/useSheetDrag'
 import { readingCopy, useLookupExtension } from '../extensions/host'
 import { dictionaryQuery } from '../language/lib/resources'
 import { t } from '../language/pairs'
@@ -38,6 +40,12 @@ export function Annotation({
   const visible = useIsPresent()
   const quiet = useReducedMotion()
   const wide = window.matchMedia('(min-width:1000px)').matches
+  const sheetRef = useRef<HTMLElement>(null)
+  const headerRef = useSheetDrag(sheetRef, close, {
+    direction: dock === 'top' ? 'up' : 'down',
+    mediaQuery: '(max-width: 999px)',
+    allowContentEdge: true,
+  })
   const offset = wide || quiet ? 0 : dock === 'bottom' ? '105%' : '-105%'
   const edge = { opacity: 0, y: offset, x: wide && !quiet ? 6 : 0 }
   const client = useQueryClient()
@@ -75,8 +83,10 @@ export function Annotation({
   }
   return (
     <m.aside
+      ref={sheetRef}
       className="annotation"
       data-kind={lookup.kind}
+      data-dock={dock}
       aria-label={t('查询结果', 'Lookup results')}
       inert={!visible}
       aria-hidden={!visible}
@@ -85,9 +95,20 @@ export function Annotation({
       exit={{ ...edge, transition: { duration: quiet ? 0 : 0.145, ease: 'easeIn' } }}
       transition={{ duration: quiet ? 0 : 0.225, ease: [0.2, 0.84, 0.22, 1] }}
     >
-      <header>
+      <header ref={headerRef}>
         <span>{line ? readingCopy.sentenceLookupLabel(Boolean(translation)) : t('释义', 'Definition')}</span>
         {line && extra.headerAction}
+        {line && onShareQuote && (
+          <button
+            type="button"
+            className="icon"
+            aria-label={t('分享卡片', 'Share card')}
+            title={t('分享卡片', 'Share card')}
+            onClick={() => onShareQuote({ quote: sentence, translation: translation || undefined })}
+          >
+            <Share2 />
+          </button>
+        )}
         {available && (
           <button type="button" className="icon" aria-label={t('朗读', 'Read aloud')} onClick={speak}>
             <Volume2 />
@@ -111,20 +132,7 @@ export function Annotation({
           />
           {extra.sentenceStatus}
           {!extra.hideCapture && (
-            <div className="flex flex-wrap items-center gap-2">
-              <SentenceCapture sentence={sentence} bookTitle={bookTitle} translation={translation} />
-              {onShareQuote && (
-                <button
-                  type="button"
-                  className="collect"
-                  aria-label={t('制作分享卡片', 'Create share card')}
-                  onClick={() => onShareQuote({ quote: sentence, translation: translation || undefined })}
-                >
-                  <span>{t('分享卡片', 'Share card')}</span>
-                  <Share2 size={16} strokeWidth={2} />
-                </button>
-              )}
-            </div>
+            <SentenceCapture sentence={sentence} bookTitle={bookTitle} translation={translation} />
           )}
           {extra.grammar ?? (sample.entry && <Grammar source={sample.entry.en} language={prefs.profile} />)}
         </>

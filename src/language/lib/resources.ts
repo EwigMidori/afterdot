@@ -4,6 +4,9 @@ import type { Language } from '../courses'
 import { explanationLanguage, supportsPair, t } from '../pairs'
 import { languageProfile } from '../profile'
 import { loadLevels, loadReadings } from './load-levels'
+import { separablePhrases } from './multiword'
+import { englishPossessiveKeys, isSeparableFiller } from './phrase-match'
+import { japaneseBaseCandidates } from './phrasing'
 
 const tier = z.int().min(1).max(6)
 const detail = z.tuple([z.string(), z.string(), z.array(z.string()).min(1), tier])
@@ -67,6 +70,44 @@ export function japaneseReadings(enabled: boolean, read: AssetReader = readPacka
   })
 }
 
+function separableKey(tokens: readonly string[]) {
+  for (const rule of separablePhrases('en')) {
+    if (tokens[0] !== rule.head) continue
+    const tailCount = rule.tailTokens.length
+    const fillerEnd = tokens.length - tailCount
+    if (fillerEnd <= 1) continue
+    if (!isSeparableFiller(tokens.slice(1, fillerEnd))) continue
+    if (!rule.tailTokens.every((token, index) => tokens[fillerEnd + index] === token)) continue
+    return rule.phrase
+  }
+}
+
+async function englishFallback(
+  term: string,
+  lookup: (key: string) => Promise<Entry | null>,
+): Promise<string[]> {
+  const tokens = term.split(' ').filter(Boolean)
+  if (tokens.length < 2) return []
+  const first = tokens[0]
+  const firstEntry = await lookup(first)
+  const sequences: string[][] = []
+  if (firstEntry?.lemma && firstEntry.lemma !== first) {
+    sequences.push([firstEntry.lemma, ...tokens.slice(1)])
+  }
+  sequences.push(tokens)
+  const result: string[] = []
+  const add = (key: string | undefined) => {
+    if (!key || key === term || key.length > 64 || result.includes(key)) return
+    result.push(key)
+  }
+  for (const sequence of sequences) {
+    add(sequence.join(' '))
+    for (const key of englishPossessiveKeys(sequence)) add(key)
+    add(separableKey(sequence))
+  }
+  return result
+}
+
 export function dictionaryQuery(
   client: QueryClient,
   language: Language,
@@ -87,18 +128,33 @@ export function dictionaryQuery(
         queryKey: [...prefix, 'bounds'],
         queryFn: async () => limits.parse(await read(source, 'bounds')),
       })
-      const slot = bounds.findIndex((end) => end >= term)
-      if (slot < 0) return null
-      const section = await client.ensureQueryData({
-        ...noNetwork,
-        queryKey: [...prefix, 'section', slot],
-        queryFn: async () => dictionary.parse(await read(source, String(slot))),
-        gcTime: 5_000,
-        structuralSharing: false,
-      })
-      if (!Object.hasOwn(section, term)) return null
-      const [base, pronunciation, senses, level] = detail.parse(section[term])
-      return { lemma: base || term, pronunciation, senses, level }
+      const lookup = async (key: string): Promise<Entry | null> => {
+        if (!key || key.length > 64) return null
+        const slot = bounds.findIndex((end) => end >= key)
+        if (slot < 0) return null
+        const section = await client.ensureQueryData({
+          ...noNetwork,
+          queryKey: [...prefix, 'section', slot],
+          queryFn: async () => dictionary.parse(await read(source, String(slot))),
+          gcTime: 5_000,
+          structuralSharing: false,
+        })
+        if (!Object.hasOwn(section, key)) return null
+        const [base, pronunciation, senses, level] = detail.parse(section[key])
+        return { lemma: base || key, pronunciation, senses, level }
+      }
+
+      const exact = await lookup(term)
+      if (exact) return exact
+      const candidates =
+        language === 'en'
+          ? await englishFallback(term, lookup)
+          : japaneseBaseCandidates(term).filter((candidate) => candidate.length <= 64)
+      for (const candidate of candidates) {
+        const entry = await lookup(candidate)
+        if (entry) return entry
+      }
+      return null
     },
   })
 }
