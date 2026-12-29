@@ -8,6 +8,7 @@ export function useTabSwipe(view: Window, page: HomePage | undefined, navigate: 
   const switchTo = useEffectEvent(navigate)
   const pending = useRef<{ page: Destination; from: number }>(undefined)
   const previous = useRef<Destination>(undefined)
+  const suspended = useRef<Destination>(undefined)
   const retired = useRef(new Set<Destination>())
   const [versions, setVersions] = useState<Partial<Record<Destination, number>>>({})
 
@@ -17,10 +18,13 @@ export function useTabSwipe(view: Window, page: HomePage | undefined, navigate: 
     const entry = pending.current
     pending.current = undefined
     if (!node || !tab) {
+      suspended.current = previous.current
       previous.current = undefined
       retired.current.clear()
       return bindGestures(view, view.document)
     }
+    const returning = suspended.current === tab
+    suspended.current = undefined
     if (previous.current && previous.current !== tab) retired.current.add(previous.current)
     previous.current = tab
     retired.current.delete(tab)
@@ -69,7 +73,10 @@ export function useTabSwipe(view: Window, page: HomePage | undefined, navigate: 
     }
 
     if (entry?.page === tab) settle(entry.from)
-    else {
+    else if (returning) {
+      node.style.translate = base
+      retire()
+    } else {
       node.style.translate = base
       const panel = node.children[index]
       if (panel instanceof HTMLElement) panel.scrollTop = 0

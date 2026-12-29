@@ -114,6 +114,18 @@
 .shelf-title .primary {
   margin-left: 11px;
 }
+.shelf-sort {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.shelf-sort-title {
+  margin: 20px 4px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
 .search-books {
   border: none;
   min-width: 0;

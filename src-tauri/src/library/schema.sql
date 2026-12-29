@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS reading_positions(
   book_id TEXT NOT NULL,
   progress REAL NOT NULL CHECK(progress BETWEEN 0 AND 1),
   cfi TEXT NOT NULL,
+  last_opened_at INTEGER CHECK(last_opened_at IS NULL OR last_opened_at >= 0),
   PRIMARY KEY(profile,book_id),
   FOREIGN KEY(profile,book_id) REFERENCES books(profile,id) ON DELETE CASCADE
 );

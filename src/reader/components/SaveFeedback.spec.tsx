@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { upsertWord, type Word } from '../../learning/word'
 import { ReadingStudyProvider } from '../../study/ReadingStudy'
 import { Capture } from './Capture'
 import { SelectionTools } from './SelectionTools'
@@ -12,11 +14,25 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('in-place save feedback', () => {
-  it('triggers transient data-just-saved pulse on Capture after save and clears it', async () => {
-    const save = vi.fn(async () => {})
+function StatefulStudy({ children }: { children: React.ReactNode }) {
+  const [words, setWords] = useState<Word[]>([])
+  return (
+    <ReadingStudyProvider
+      words={words}
+      familiar={[]}
+      save={async (word) => setWords((prev) => upsertWord(prev, word))}
+      remove={async (id) => setWords((prev) => prev.filter((item) => item.id !== id))}
+      report={vi.fn()}
+    >
+      {children}
+    </ReadingStudyProvider>
+  )
+}
+
+describe('in-place save and uncollect feedback', () => {
+  it('supports collect -> in-place uncollect -> re-collect on Capture', async () => {
     render(
-      <ReadingStudyProvider words={[]} familiar={[]} save={save} report={vi.fn()}>
+      <StatefulStudy>
         <Capture
           expression={{
             kind: 'word',
@@ -27,25 +43,36 @@ describe('in-place save feedback', () => {
             translation: '',
           }}
         />
-      </ReadingStudyProvider>,
+      </StatefulStudy>,
     )
 
     const user = userEvent.setup()
-    const button = screen.getByRole('button', { name: '收藏 quiet' })
-    expect(button.getAttribute('data-just-saved')).toBeNull()
+    const saveBtn = screen.getByRole('button', { name: '收藏 quiet' })
+    await user.click(saveBtn)
+    await waitFor(() => {
+      expect(saveBtn.getAttribute('data-saved')).toBe('true')
+      expect(saveBtn.getAttribute('data-just-saved')).toBe('true')
+    })
 
-    await user.click(button)
-    await waitFor(() => expect(button.getAttribute('data-just-saved')).toBe('true'))
+    // Tap again to remove in place.
+    await user.click(screen.getByRole('button', { name: /已收藏 quiet/ }))
+    await waitFor(() => {
+      expect(saveBtn.getAttribute('data-saved')).toBe('false')
+      expect(saveBtn.getAttribute('data-feedback')).toBe('removed')
+    })
+
+    // Re-collect seamlessly.
+    await user.click(screen.getByRole('button', { name: '收藏 quiet' }))
+    await waitFor(() => expect(saveBtn.getAttribute('data-saved')).toBe('true'))
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 420))
     })
-    expect(button.getAttribute('data-just-saved')).toBeNull()
+    expect(saveBtn.getAttribute('data-just-saved')).toBeNull()
   })
 
-  it('triggers transient data-just-saved pulse on SelectionTools save and suppresses it on failure', async () => {
-    const saveOk = vi.fn(async () => {})
+  it('supports collect -> in-place uncollect -> re-collect on SelectionTools and suppresses feedback on failure', async () => {
     render(
-      <ReadingStudyProvider words={[]} familiar={[]} save={saveOk} report={vi.fn()}>
+      <StatefulStudy>
         <SelectionTools
           text="quiet morning"
           sentence="A quiet morning."
@@ -53,17 +80,25 @@ describe('in-place save feedback', () => {
           select={vi.fn()}
           close={vi.fn()}
         />
-      </ReadingStudyProvider>,
+      </StatefulStudy>,
     )
 
     const user = userEvent.setup()
     const saveBtn = screen.getByRole('button', { name: '收藏' })
     await user.click(saveBtn)
-    await waitFor(() => expect(saveBtn.getAttribute('data-just-saved')).toBe('true'))
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 420))
+    await waitFor(() => {
+      expect(saveBtn.getAttribute('data-saved')).toBe('true')
+      expect(saveBtn.getAttribute('data-just-saved')).toBe('true')
     })
-    expect(saveBtn.getAttribute('data-just-saved')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: /已收藏/ }))
+    await waitFor(() => {
+      expect(saveBtn.getAttribute('data-saved')).toBeNull()
+      expect(saveBtn.getAttribute('data-feedback')).toBe('removed')
+    })
+
+    await user.click(screen.getByRole('button', { name: '收藏' }))
+    await waitFor(() => expect(saveBtn.getAttribute('data-saved')).toBe('true'))
 
     cleanup()
     const saveFail = vi.fn(async () => {

@@ -14,7 +14,7 @@ interface Props {
 export function Capture({ expression, slot, follow, language }: Props) {
   const { collection } = useReadingStudy()
   const [progress, setProgress] = useState<'idle' | 'saving' | 'failed'>('idle')
-  const [justSaved, setJustSaved] = useState(false)
+  const [feedback, setFeedback] = useState<'saved' | 'removed' | null>(null)
   const pulseTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const state = collection.status(expression)
   const saved = state === 'collected'
@@ -23,15 +23,25 @@ export function Capture({ expression, slot, follow, language }: Props) {
 
   useEffect(() => () => clearTimeout(pulseTimer.current), [])
 
-  const collect = async () => {
-    if (saved || progress === 'saving') return
+  const triggerFeedback = (kind: 'saved' | 'removed') => {
+    setFeedback(kind)
+    clearTimeout(pulseTimer.current)
+    pulseTimer.current = setTimeout(() => setFeedback(null), 360)
+  }
+
+  const toggle = async () => {
+    if (progress === 'saving') return
     setProgress('saving')
     try {
-      await collection.collect(expression, follow)
-      setProgress('idle')
-      setJustSaved(true)
-      clearTimeout(pulseTimer.current)
-      pulseTimer.current = setTimeout(() => setJustSaved(false), 360)
+      if (saved) {
+        const removed = await collection.uncollect(expression)
+        setProgress('idle')
+        if (removed) triggerFeedback('removed')
+      } else {
+        await collection.collect(expression, follow)
+        setProgress('idle')
+        triggerFeedback('saved')
+      }
     } catch {
       setProgress('failed')
     }
@@ -45,21 +55,25 @@ export function Capture({ expression, slot, follow, language }: Props) {
         : expression.meaning || follow
           ? t('加入生词', 'Save word')
           : t('存入待补全', 'Save for later')
+  const ariaLabel = saved
+    ? expression.kind === 'sentence'
+      ? t('已收藏，点击撤回', 'Saved, tap to remove')
+      : `${t('已收藏 ', 'Saved ')}${title}${t('，点击撤回', ', tap to remove')}`
+    : expression.kind === 'sentence'
+      ? label
+      : t('收藏 ', 'Save ') + title
   return (
     <>
       <button
         type="button"
         className={slot === undefined ? 'collect' : `expression-chip match-${slot}`}
-        aria-label={
-          expression.kind === 'sentence'
-            ? label
-            : (saved ? t('已收藏 ', 'Saved ') : t('收藏 ', 'Save ')) + title
-        }
-        title={label}
+        aria-label={ariaLabel}
+        title={saved ? t('点击撤回收藏', 'Tap to remove') : label}
         data-saved={saved}
-        data-just-saved={justSaved ? 'true' : undefined}
-        disabled={saved || progress === 'saving'}
-        onClick={() => void collect()}
+        data-just-saved={feedback === 'saved' ? 'true' : undefined}
+        data-feedback={feedback ?? undefined}
+        disabled={progress === 'saving'}
+        onClick={() => void toggle()}
       >
         <span lang={language}>
           {slot === undefined ? label : title}

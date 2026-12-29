@@ -24,6 +24,7 @@ interface Props {
   words: Word[]
   familiar: string[]
   save: (word: Word) => Promise<void>
+  remove?: (id: string) => Promise<void>
   report: (message: string) => void
 }
 
@@ -39,7 +40,7 @@ function buildHintSignature(words: readonly Word[], familiar: readonly string[])
 
 const StudyContext = createContext<ReadingStudy | null>(null)
 
-export function ReadingStudyProvider({ words, familiar, save, report, children }: Props) {
+export function ReadingStudyProvider({ words, familiar, save, remove, report, children }: Props) {
   const hintWords = useMemo(() => words.filter((word) => !isSentence(word)), [words])
   const signature = useMemo(() => buildHintSignature(hintWords, familiar), [hintWords, familiar])
   const hintSnapshot = useMemo<HintSnapshot>(
@@ -47,6 +48,7 @@ export function ReadingStudyProvider({ words, familiar, save, report, children }
     [hintWords, familiar, signature],
   )
   const hintRef = useRef(hintSnapshot)
+  const cancelledPendingRef = useRef<Set<string>>(new Set())
   hintRef.current = hintSnapshot
   const hints = useCallback(
     (doc: Document, prefs: HintPreferences, levels: LevelIndex) =>
@@ -60,13 +62,19 @@ export function ReadingStudyProvider({ words, familiar, save, report, children }
   )
   const value = useMemo<ReadingStudy>(
     () => ({
-      collection: collection(words, { save, report, createId: () => crypto.randomUUID() }),
+      collection: collection(words, {
+        save,
+        remove,
+        report,
+        createId: () => crypto.randomUUID(),
+        cancelledPending: cancelledPendingRef.current,
+      }),
       hints,
       hintSnapshot,
       familiar,
       studying: hintWords.filter((w) => w.status === 'learning').map((w) => w.lemma || w.term),
     }),
-    [words, hintWords, hintSnapshot, hints, familiar, save, report],
+    [words, hintWords, hintSnapshot, hints, familiar, save, remove, report],
   )
   return <StudyContext.Provider value={value}>{children}</StudyContext.Provider>
 }

@@ -1,4 +1,5 @@
 mod files;
+mod model;
 mod reading;
 mod records;
 mod snapshot;
@@ -64,24 +65,44 @@ impl From<Profile> for &'static str {
     }
 }
 
+fn ensure_last_opened_column(db: &Connection) -> Result<(), Failure> {
+    let columns = {
+        let mut statement = db.prepare("PRAGMA table_info(reading_positions)")?;
+        statement
+            .query_map([], |row| row.get::<_, String>(1))?
+            .collect::<Result<Vec<_>, _>>()?
+    };
+    if !columns.iter().any(|name| name == "last_opened_at") {
+        db.execute_batch(
+            "ALTER TABLE reading_positions
+             ADD COLUMN last_opened_at INTEGER CHECK(last_opened_at IS NULL OR last_opened_at >= 0)",
+        )?;
+    }
+    Ok(())
+}
+
 fn connect(file: &Path) -> Result<Connection, Failure> {
     let mut db = Connection::open(file)?;
     db.busy_timeout(Duration::from_secs(8))?;
     db.pragma_update(None, "foreign_keys", true)?;
     let version: i64 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
-    if version != 2 {
+    if version != 3 {
         // Another window may have finished migrating while we waited for the lock.
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let current: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
         match current {
             0 => tx.execute_batch(include_str!("schema.sql"))?,
-            1 => tx.execute_batch(
-                "UPDATE study_units SET record=json_insert(record,'$.explanationLanguage','zh-Hans')",
-            )?,
-            2 => {}
+            1 => {
+                tx.execute_batch(
+                    "UPDATE study_units SET record=json_insert(record,'$.explanationLanguage','zh-Hans')",
+                )?;
+                ensure_last_opened_column(&tx)?;
+            }
+            2 => ensure_last_opened_column(&tx)?,
+            3 => {}
             _ => return Err(Failure::Invalid),
         }
-        tx.pragma_update(None, "user_version", 2)?;
+        tx.pragma_update(None, "user_version", 3)?;
         tx.commit()?;
     }
     Ok(db)

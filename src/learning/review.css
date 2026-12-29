@@ -7,6 +7,12 @@
   grid-area: 1 / 1;
   width: 100%;
 }
+.learn-review-stats {
+  margin-top: clamp(24px, 5vh, 48px);
+}
+.learn-review-stats .reading-stats {
+  margin-bottom: 0;
+}
 .learn-recall[inert] {
   pointer-events: none;
 }

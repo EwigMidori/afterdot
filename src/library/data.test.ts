@@ -245,6 +245,18 @@ it('恢复过程中第二个档案写入失败，回滚已清空的原书和首�
   expect(await (await readFile(novel)).text()).toBe(await source.text())
 })
 
+it('导入新书写入 addedAt，打开后只更新 lastOpenedAt 并保留原位置', async () => {
+  const before = Date.now()
+  const { book } = await importFile(source, 'en')
+  expect(book.addedAt).toBeGreaterThanOrEqual(before)
+  expect(book.lastOpenedAt).toBeUndefined()
+
+  await updateReading('en', book.id, { progress: 0.3, cfi: 'here', lastOpenedAt: 1234 })
+  await updateReading('en', book.id, { lastOpenedAt: 5678 })
+  const saved = (await readLibrary('en')).books.find((item) => item.id === book.id)
+  expect(saved).toMatchObject({ addedAt: book.addedAt, lastOpenedAt: 5678, progress: 0.3, cfi: 'here' })
+})
+
 it('新档案只放对应语言的内置书，重复打开保持相同顺序和书籍数量', async () => {
   for (const lang of ['en', 'ja'] as const) {
     const first = await readLibrary(lang)

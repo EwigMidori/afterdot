@@ -10,6 +10,7 @@ import type { Book } from './data'
 import { ImportDialog } from './ImportDialog'
 import { ShelfLayout } from './ShelfLayout'
 import type { ShelfAccess } from './shelfEdit'
+import { sortBooks } from './shelfSort'
 import './shelf.css'
 
 const PULL_THRESHOLD = 56
@@ -109,7 +110,8 @@ export function Shelf({
   }
 
   const match = (search ?? '').trim().toLocaleLowerCase()
-  const visible = books.filter((book) => `${book.title} ${book.author}`.toLowerCase().includes(match))
+  const sorted = sortBooks(books, prefs.shelfSort ?? 'recent')
+  const visible = sorted.filter((book) => `${book.title} ${book.author}`.toLowerCase().includes(match))
   const list = prefs.mode === 'list'
   const showWorking = Boolean(refresh?.active && refresh.status === 'working')
   const showPull = Boolean(refresh?.active && !showWorking && pullRaw > 0)

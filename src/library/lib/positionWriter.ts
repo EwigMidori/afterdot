@@ -1,6 +1,6 @@
 import type { Book, ReadingPatch } from '../data'
 
-type Position = Pick<Book, 'cfi' | 'progress'>
+type Position = Pick<Book, 'cfi' | 'progress' | 'lastOpenedAt'>
 
 // Only the last visible page is relevant. A bookmark, app switch or exit
 // bypasses the quiet period and commits the freshest position immediately.

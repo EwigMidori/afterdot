@@ -144,6 +144,7 @@ export function ReadingStatsCard({
 }: ReadingStatsCardProps) {
   const [storedActivity, setStoredActivity] = useState<ReadingActivity>([])
   const [storedGoal, setStoredGoal] = useState<DailyGoal | undefined>(() => readStoredGoal())
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const [goalOpen, setGoalOpen] = useState(false)
   const [customTarget, setCustomTarget] = useState('')
 
@@ -210,15 +211,26 @@ export function ReadingStatsCard({
     <section className="reading-stats" aria-label={t('阅读统计', 'Reading stats')}>
       <div className="reading-stats-head">
         <h2>{t('阅读统计', 'Reading stats')}</h2>
-        <button
-          type="button"
-          className="reading-stats-goal-toggle"
-          aria-expanded={goalOpen}
-          onClick={() => setGoalOpen((open) => !open)}
-        >
-          {t('每日目标', 'Daily goal')}
-          <ChevronDown size={14} />
-        </button>
+        <div className="reading-stats-toggles">
+          <button
+            type="button"
+            className="reading-stats-goal-toggle"
+            aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen((open) => !open)}
+          >
+            {t('近 90 天', '90 days')}
+            <ChevronDown size={14} />
+          </button>
+          <button
+            type="button"
+            className="reading-stats-goal-toggle"
+            aria-expanded={goalOpen}
+            onClick={() => setGoalOpen((open) => !open)}
+          >
+            {t('每日目标', 'Daily goal')}
+            <ChevronDown size={14} />
+          </button>
+        </div>
       </div>
 
       <div className="reading-stats-grid">
@@ -251,22 +263,26 @@ export function ReadingStatsCard({
         </div>
       </div>
 
-      <div className="reading-heatmap-wrap">
-        <div className="reading-heatmap-label">
-          <span>{t('近 90 天', 'Last 90 days')}</span>
-          <span>{t('少 → 多', 'Less → More')}</span>
+      {detailsOpen && (
+        <div className="reading-heatmap-wrap">
+          <div className="reading-heatmap-label">
+            <span>{t('近 90 天', 'Last 90 days')}</span>
+            <span>{t('少 → 多', 'Less → More')}</span>
+          </div>
+          <div
+            className="reading-heatmap"
+            role="img"
+            aria-label={t('近 90 天阅读热力图', '90-day reading heatmap')}
+          >
+            {heatmap.map((day) => {
+              const label = `${day.date} · ${formatReadingDuration(day.seconds)}`
+              return (
+                <span key={day.date} className="reading-heat-cell" data-level={day.level} title={label} />
+              )
+            })}
+          </div>
         </div>
-        <div
-          className="reading-heatmap"
-          role="img"
-          aria-label={t('近 90 天阅读热力图', '90-day reading heatmap')}
-        >
-          {heatmap.map((day) => {
-            const label = `${day.date} · ${formatReadingDuration(day.seconds)}`
-            return <span key={day.date} className="reading-heat-cell" data-level={day.level} title={label} />
-          })}
-        </div>
-      </div>
+      )}
 
       {goalSummary && (
         <div className="reading-goal-row" data-met={goalSummary.met}>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import type { Language } from '../../language/courses'
 import { t } from '../../language/pairs'
 import { type ReadingPatch, updateReading } from '../data'
@@ -45,12 +45,16 @@ export function useProgress(
     }
   }, [opened, publish, writer])
 
-  return (id: string, patch: ReadingPatch) => {
-    if (id !== opened || !opened) return
-    const { cfi, progress } = patch
-    if (cfi !== undefined && progress !== undefined) writer.move({ cfi, progress })
-    if (patch.bookmarks) {
-      writer.flush({ bookmarks: patch.bookmarks })
-    }
-  }
+  return useCallback(
+    (id: string, patch: ReadingPatch) => {
+      if (id !== opened || !opened) return
+      const { cfi, progress, lastOpenedAt } = patch
+      const stamped = lastOpenedAt !== undefined ? { lastOpenedAt } : {}
+      if (cfi !== undefined && progress !== undefined) writer.move({ cfi, progress, ...stamped })
+      if (patch.bookmarks) {
+        writer.flush({ bookmarks: patch.bookmarks, ...stamped })
+      }
+    },
+    [opened, writer],
+  )
 }

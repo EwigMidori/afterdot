@@ -21,7 +21,7 @@ interface Props {
 export function SelectionTools({ text, sentence, bookTitle, extension, select, close, extraAction }: Props) {
   const { collection } = useReadingStudy()
   const [saving, setSaving] = useState(false)
-  const [justSaved, setJustSaved] = useState(false)
+  const [feedback, setFeedback] = useState<'saved' | 'removed' | null>(null)
   const [copied, setCopied] = useState(false)
   const copyTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -45,16 +45,25 @@ export function SelectionTools({ text, sentence, bookTitle, extension, select, c
     [],
   )
 
-  const collect = async () => {
-    if (!trimmed || saved || saving) return
+  const triggerFeedback = (kind: 'saved' | 'removed') => {
+    setFeedback(kind)
+    clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(() => setFeedback(null), 360)
+  }
+
+  const toggleCollect = async () => {
+    if (!trimmed || saving) return
     setSaving(true)
     try {
-      await collection.collect(expression)
-      setJustSaved(true)
-      clearTimeout(saveTimer.current)
-      saveTimer.current = setTimeout(() => setJustSaved(false), 360)
+      if (saved) {
+        const removed = await collection.uncollect(expression)
+        if (removed) triggerFeedback('removed')
+      } else {
+        await collection.collect(expression)
+        triggerFeedback('saved')
+      }
     } catch {
-      // Keep the button actionable when storage rejects the save.
+      // Keep the button actionable when storage rejects the save or removal.
     } finally {
       setSaving(false)
     }
@@ -97,11 +106,13 @@ export function SelectionTools({ text, sentence, bookTitle, extension, select, c
           </button>
           <button
             type="button"
-            disabled={!trimmed || saved || saving}
-            aria-label={saved ? t('已收藏', 'Saved') : t('收藏', 'Save')}
+            disabled={!trimmed || saving}
+            aria-label={saved ? t('已收藏，点击撤回', 'Saved, tap to remove') : t('收藏', 'Save')}
+            title={saved ? t('点击撤回收藏', 'Tap to remove') : t('收藏', 'Save')}
             data-saved={saved ? 'true' : undefined}
-            data-just-saved={justSaved ? 'true' : undefined}
-            onClick={() => void collect()}
+            data-just-saved={feedback === 'saved' ? 'true' : undefined}
+            data-feedback={feedback ?? undefined}
+            onClick={() => void toggleCollect()}
           >
             {saved ? <Check size={15} /> : <Bookmark size={15} />}
             <span>{saved ? t('已收藏', 'Saved') : t('收藏', 'Save')}</span>

@@ -55,15 +55,24 @@ const sampleWords = [
 ]
 
 describe('ReadingStatsCard', () => {
-  it('renders 4 core metrics, 90-day heatmap, and keeps daily goal off by default', () => {
+  it('renders compact core metrics by default and reveals the 90-day heatmap on demand', async () => {
     render(<ReadingStatsCard words={sampleWords} profile="en" activity={activity} today={today} />)
     expect(screen.getByText('20 分钟')).toBeTruthy()
     expect(screen.getByText('本周 50 分钟')).toBeTruthy()
     expect(screen.getByText('1,120')).toBeTruthy()
     expect(screen.getByText('学习中 1 · 已掌握 1（50%）')).toBeTruthy()
+    expect(screen.queryByRole('img', { name: '近 90 天阅读热力图' })).toBeNull()
+    expect(screen.queryByText(/今日已达标|今日进行中/)).toBeNull()
+
+    const user = userEvent.setup()
+    const toggle = screen.getByRole('button', { name: '近 90 天' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    await user.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
     const heatmap = screen.getByRole('img', { name: '近 90 天阅读热力图' })
     expect(heatmap.querySelectorAll('.reading-heat-cell')).toHaveLength(90)
-    expect(screen.queryByText(/今日已达标|今日进行中/)).toBeNull()
+    await user.click(toggle)
+    expect(screen.queryByRole('img', { name: '近 90 天阅读热力图' })).toBeNull()
   })
 
   it('shows silent goal ring and streak when enabled and marks met state softly', async () => {

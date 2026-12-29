@@ -76,6 +76,7 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
       Boolean(reader.reference),
     containerRef: container,
     chapter: reader.chapter,
+    onScrollStep: session?.scrollStep,
     onNextPage: () => session?.next(),
     onChangeFlow: (flow) => change({ flow }),
   })
@@ -178,7 +179,7 @@ export function Reader({ book, prefs, change, leave, update, intro = false }: Re
             dimmed={autoRead.dimmed}
             speedRatio={autoRead.speedRatio}
             pageSeconds={autoRead.pageSeconds}
-            countdown={autoRead.countdown}
+            progressBarRef={autoRead.progressBarRef}
             canSlowDown={autoRead.canSlowDown}
             canSpeedUp={autoRead.canSpeedUp}
             onTogglePause={autoRead.togglePause}

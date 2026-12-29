@@ -282,9 +282,16 @@
     animation: save-halo 320ms var(--ease-standard);
     border-radius: var(--radius);
   }
+  .annotation button[data-feedback="removed"] {
+    animation: unsave-fade 280ms var(--ease-standard);
+    border-radius: var(--radius);
+  }
   .annotation button[data-saved="true"] svg,
   .annotation button[data-just-saved="true"] svg {
     animation: save-mark 220ms var(--ease-standard);
+  }
+  .annotation button[data-feedback="removed"] svg {
+    animation: unsave-mark 220ms var(--ease-standard);
   }
   .annotation .bilingual mark {
     animation: appear-pair 180ms var(--ease-standard);
@@ -293,6 +300,24 @@
 @media (prefers-reduced-motion: reduce) {
   .annotation:not([data-dragging]) {
     transition: none;
+  }
+}
+@keyframes unsave-fade {
+  0% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes unsave-mark {
+  from {
+    transform: scale(1.12);
+    opacity: 0.65;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
   }
 }
 @keyframes save-halo {

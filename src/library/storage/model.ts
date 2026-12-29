@@ -46,6 +46,8 @@ const bookSchema = z
     chapters: z.int().positive().optional(),
     syncFile: z.boolean().optional(),
     fileBytes: z.int().positive().max(maxFileSize).optional(),
+    lastOpenedAt: z.int().nonnegative().optional(),
+    addedAt: z.int().nonnegative().optional(),
   })
   .refine(
     (book) =>
@@ -59,19 +61,28 @@ const bookSchema = z
     t('未知的内置书籍', 'Unknown built-in book.'),
   )
 export type Book = z.infer<typeof bookSchema>
-export const positionSchema = z.object({ cfi: z.string(), progress })
+export const positionSchema = z.object({
+  cfi: z.string(),
+  progress,
+  lastOpenedAt: z.int().nonnegative().optional(),
+})
 export const bookmarksSchema = z.array(location)
 export const readingPatch = z
   .strictObject({
     cfi: z.string().optional(),
     progress: progress.optional(),
     bookmarks: bookmarksSchema.optional(),
+    lastOpenedAt: z.int().nonnegative().optional(),
   })
   .refine(
-    (data) => data.cfi !== undefined || data.progress !== undefined || data.bookmarks !== undefined,
+    (data) =>
+      data.cfi !== undefined ||
+      data.progress !== undefined ||
+      data.bookmarks !== undefined ||
+      data.lastOpenedAt !== undefined,
     t('阅读数据为空', 'Reading data is empty.'),
   )
-export type ReadingPatch = Partial<Pick<Book, 'cfi' | 'progress' | 'bookmarks'>>
+export type ReadingPatch = Partial<Pick<Book, 'cfi' | 'progress' | 'bookmarks' | 'lastOpenedAt'>>
 const familiar = z.array(z.string().min(1).max(72)).max(30_000)
 export const librarySchema = z
   .object({

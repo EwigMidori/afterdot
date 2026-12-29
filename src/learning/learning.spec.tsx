@@ -180,6 +180,18 @@ it('一千条词按页展示，切到末页、删除末页词条和切换筛选�
   expect(screen.getByRole('button', { name: /^word-0 / })).toBeTruthy()
 })
 
+it('阅读统计直接出现在复习页，进入词库后不再重复', () => {
+  const word = newWord(example)
+  const props = { words: [word], onSave: vi.fn(), onDelete: vi.fn() }
+  const view = render(<LearningView mode="review" {...props} />)
+  const stats = screen.getByRole('region', { name: '阅读统计' })
+  expect(stats).toBeTruthy()
+  expect(within(stats).getByText('今日 / 本周')).toBeTruthy()
+  expect(within(stats).getByText('生词掌握进度')).toBeTruthy()
+  view.rerender(<LearningView mode="vocab" {...props} />)
+  expect(screen.queryByRole('region', { name: '阅读统计' })).toBeNull()
+})
+
 it('评分后的同位置连点无法标熟下一张卡，键盘可立即翻面', async () => {
   const current = newWord(example)
   const following = newWord({ ...example, id: 'walk', term: 'walk', sentence: 'We walk home.' })

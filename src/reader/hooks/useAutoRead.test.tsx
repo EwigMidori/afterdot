@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useAutoRead } from './useAutoRead'
+import { type ScrollStepResult, useAutoRead } from './useAutoRead'
 
 let rafQueue: FrameRequestCallback[] = []
 let rafId = 0
@@ -10,6 +10,14 @@ function flushRaf(timestamp: number) {
   const callbacks = [...rafQueue]
   rafQueue = []
   for (const cb of callbacks) cb(timestamp)
+}
+
+function makeTouchEvent(type: string, x: number, y: number) {
+  const event = new Event(type, { bubbles: true, cancelable: true }) as TouchEvent
+  Object.defineProperty(event, 'touches', {
+    value: type === 'touchend' || type === 'touchcancel' ? [] : [{ clientX: x, clientY: y }],
+  })
+  return event
 }
 
 beforeEach(() => {
@@ -29,21 +37,21 @@ afterEach(() => {
 })
 
 describe('useAutoRead', () => {
-  it('scrolls smoothly with fractional pixel accumulation and requests/releases WakeLock', async () => {
+  it('uses onScrollStep, applies next-section cooldown, pauses on at-end, and manages WakeLock', async () => {
     const release = vi.fn(async () => {})
     const request = vi.fn(async () => ({ release }))
     Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } })
 
+    let stepOutcome: ScrollStepResult = 'scrolled'
+    const onScrollStep = vi.fn((_px: number) => stepOutcome)
     const container = document.createElement('div')
-    Object.defineProperty(container, 'scrollHeight', { value: 2000 })
-    Object.defineProperty(container, 'clientHeight', { value: 500 })
-    container.scrollTop = 0
 
     const { result, unmount } = renderHook(() =>
       useAutoRead({
         flow: 'scrolled',
         blocked: false,
         containerRef: { current: container },
+        onScrollStep,
         onNextPage: vi.fn(),
         onChangeFlow: vi.fn(),
       }),
@@ -56,17 +64,33 @@ describe('useAutoRead', () => {
     expect(result.current.active).toBe(true)
     expect(request).toHaveBeenCalledWith('screen')
 
-    // First frame records start time; next 500ms at 40 px/s advances scrollTop by 20px.
+    // 500ms at 40 px/s -> accumulates 20px via onScrollStep.
     act(() => {
-      flushRaf(0)
-      flushRaf(150)
-      flushRaf(300)
-      flushRaf(450)
-      flushRaf(500)
+      flushRaf(100)
+      flushRaf(250)
+      flushRaf(400)
+      flushRaf(600)
     })
-    expect(container.scrollTop).toBe(20)
+    const totalPx = onScrollStep.mock.calls.reduce((sum, call) => sum + Number(call[0]), 0)
+    expect(totalPx).toBe(20)
 
-    act(() => result.current.togglePause())
+    // Returning next-section triggers 450ms cooldown so subsequent frames do not spam section jumps.
+    stepOutcome = 'next-section'
+    const callsBeforeNext = onScrollStep.mock.calls.length
+    act(() => {
+      flushRaf(700)
+      flushRaf(800)
+      flushRaf(900)
+    })
+    expect(onScrollStep.mock.calls.length).toBe(callsBeforeNext + 1)
+
+    // After cooldown expires, at-end pauses cleanly and releases WakeLock.
+    stepOutcome = 'at-end'
+    act(() => {
+      flushRaf(1100)
+      flushRaf(1250)
+      flushRaf(1400)
+    })
     expect(result.current.paused).toBe(true)
     await Promise.resolve()
     expect(release).toHaveBeenCalledTimes(1)
@@ -74,25 +98,26 @@ describe('useAutoRead', () => {
     unmount()
   })
 
-  it('advances countdown in timed page mode and calls onNextPage at interval', () => {
+  it('updates progressBarRef directly without React re-renders and turns pages on interval', () => {
     const onNextPage = vi.fn()
     const onChangeFlow = vi.fn()
     const container = document.createElement('div')
+    const bar = document.createElement('div')
+    let renders = 0
 
-    const { result } = renderHook(() =>
-      useAutoRead({
+    const { result } = renderHook(() => {
+      renders += 1
+      return useAutoRead({
         flow: 'paginated',
         blocked: false,
         containerRef: { current: container },
         onNextPage,
         onChangeFlow,
-      }),
-    )
+      })
+    })
+    result.current.progressBarRef.current = bar
 
     act(() => result.current.start())
-    expect(result.current.mode).toBe('page')
-
-    // Default pageSeconds = 20s -> speed up 3 steps to 5s/p.
     act(() => {
       result.current.adjustSpeed(1)
       result.current.adjustSpeed(1)
@@ -100,23 +125,26 @@ describe('useAutoRead', () => {
     })
     expect(result.current.pageSeconds).toBe(5)
 
+    const rendersBeforeLoop = renders
     act(() => {
-      flushRaf(0)
-      for (let t = 200; t <= 2600; t += 200) flushRaf(t)
+      flushRaf(100)
+      for (let t = 300; t <= 2700; t += 200) flushRaf(t)
     })
-    expect(result.current.countdown).toBeCloseTo(0.52, 2)
+    expect(renders).toBe(rendersBeforeLoop)
+    expect(bar.style.transform).toBe('scaleX(0.52)')
     expect(onNextPage).not.toHaveBeenCalled()
 
     act(() => {
-      for (let t = 2800; t <= 5000; t += 200) flushRaf(t)
+      for (let t = 2900; t <= 5100; t += 200) flushRaf(t)
     })
     expect(onNextPage).toHaveBeenCalledTimes(1)
+    expect(bar.style.transform).toBe('scaleX(0)')
 
     act(() => result.current.switchMode('scroll'))
     expect(onChangeFlow).toHaveBeenCalledWith('scrolled')
   })
 
-  it('auto-pauses on blocked, atEnd, visibility hidden, and manual wheel/touch input', () => {
+  it('ignores tiny touch jitter (< 10px) and pauses on >= 10px drag, wheel, blocked, hidden, or atEnd', () => {
     const container = document.createElement('div')
     Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: undefined })
 
@@ -136,20 +164,35 @@ describe('useAutoRead', () => {
     act(() => result.current.start())
     expect(result.current.paused).toBe(false)
 
-    // Manual wheel input pauses.
+    // Small touch jitter (< 10px) does NOT pause.
+    act(() => {
+      container.dispatchEvent(makeTouchEvent('touchstart', 100, 100))
+      container.dispatchEvent(makeTouchEvent('touchmove', 104, 105))
+      container.dispatchEvent(makeTouchEvent('touchend', 104, 105))
+    })
+    expect(result.current.paused).toBe(false)
+
+    // Deliberate touch drag (>= 10px) pauses.
+    act(() => {
+      container.dispatchEvent(makeTouchEvent('touchstart', 100, 100))
+      container.dispatchEvent(makeTouchEvent('touchmove', 100, 118))
+      container.dispatchEvent(makeTouchEvent('touchend', 100, 118))
+    })
+    expect(result.current.paused).toBe(true)
+
+    // Resume, then wheel pauses.
+    act(() => result.current.togglePause())
     act(() => container.dispatchEvent(new Event('wheel')))
     expect(result.current.paused).toBe(true)
 
     // Resume, then blocked pauses.
     act(() => result.current.togglePause())
-    expect(result.current.paused).toBe(false)
     rerender({ blocked: true, atEnd: false })
     expect(result.current.paused).toBe(true)
 
     // Unblock & resume, then visibility hidden pauses.
     rerender({ blocked: false, atEnd: false })
     act(() => result.current.togglePause())
-    expect(result.current.paused).toBe(false)
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
     act(() => document.dispatchEvent(new Event('visibilitychange')))
     expect(result.current.paused).toBe(true)

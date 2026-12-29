@@ -1,6 +1,7 @@
-import { AnimatePresence, domAnimation, LazyMotion, m, useIsPresent, useReducedMotion } from 'motion/react'
+import { AnimatePresence, m, useIsPresent, useReducedMotion } from 'motion/react'
 import { t } from '../language/pairs'
 import { Pronunciation } from './components/Pronunciation'
+import { ReadingStatsCard } from './components/ReadingStatsCard'
 import { useReviewIntent } from './hooks/useReviewIntent'
 import './review.css'
 import { Check, CheckCheck, NotebookText } from 'lucide-react'
@@ -57,41 +58,42 @@ export function Review({ words, onSave, automatic, face, openVocabulary }: Props
           </button>
         )}
       </header>
-      <LazyMotion features={domAnimation}>
-        <div className="learn-stage">
-          <AnimatePresence initial={false}>
-            {current ? (
-              <Recall
-                accept={accept}
-                face={face}
-                key={current.id}
-                reduced={reduced !== false}
-                word={current}
-                onSave={onSave}
-                automatic={automatic}
-                now={now}
-              />
-            ) : (
-              <div className="learn-empty" role="status" key="empty">
-                <CheckCheck size={32} strokeWidth={1.5} />
-                <strong>
-                  {Number.isFinite(nextDue)
-                    ? t('本轮复习完成', 'Review complete')
-                    : t('暂无待复习的词条', 'No words due for review')}
-                </strong>
-                {Number.isFinite(nextDue) && (
-                  <span>
-                    {t(
-                      `下次复习在 ${describeDelay(nextDue - now)}后`,
-                      `Next review in ${describeDelay(nextDue - now)}`,
-                    )}
-                  </span>
-                )}
-              </div>
-            )}
-          </AnimatePresence>
-        </div>
-      </LazyMotion>
+      <div className="learn-stage">
+        <AnimatePresence initial={false}>
+          {current ? (
+            <Recall
+              accept={accept}
+              face={face}
+              key={current.id}
+              reduced={reduced !== false}
+              word={current}
+              onSave={onSave}
+              automatic={automatic}
+              now={now}
+            />
+          ) : (
+            <div className="learn-empty" role="status" key="empty">
+              <CheckCheck size={32} strokeWidth={1.5} />
+              <strong>
+                {Number.isFinite(nextDue)
+                  ? t('本轮复习完成', 'Review complete')
+                  : t('暂无待复习的词条', 'No words due for review')}
+              </strong>
+              {Number.isFinite(nextDue) && (
+                <span>
+                  {t(
+                    `下次复习在 ${describeDelay(nextDue - now)}后`,
+                    `Next review in ${describeDelay(nextDue - now)}`,
+                  )}
+                </span>
+              )}
+            </div>
+          )}
+        </AnimatePresence>
+      </div>
+      <div className="learn-review-stats">
+        <ReadingStatsCard words={words} />
+      </div>
     </>
   )
 }

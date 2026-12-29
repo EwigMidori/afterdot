@@ -59,7 +59,7 @@ impl Snapshot {
 
     fn collect_books(&mut self, db: &Connection, profile: &str) -> Result<(), Failure> {
         let mut statement = db.prepare(
-            "SELECT b.id,b.metadata,b.cover,b.token,f.bytes,r.progress,r.cfi,m.marks
+            "SELECT b.id,b.metadata,b.cover,b.token,f.bytes,r.progress,r.cfi,m.marks,r.last_opened_at
        FROM books b
        LEFT JOIN files f ON b.token=f.token
        LEFT JOIN reading_positions r ON r.profile=b.profile AND r.book_id=b.id
@@ -88,6 +88,9 @@ impl Snapshot {
                 "bookmarks".into(),
                 serde_json::from_str(&row.get::<_, String>(7)?)?,
             );
+            if let Some(last_opened_at) = row.get::<_, Option<i64>>(8)? {
+                fields.insert("lastOpenedAt".into(), Value::from(last_opened_at));
+            }
             self.books.push(record);
         }
         Ok(())

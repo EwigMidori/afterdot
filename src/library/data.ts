@@ -5,6 +5,7 @@ import { bookMime, requireBookFormat } from '../engine/formats'
 import { type Language, languages, studySettings } from '../language/courses'
 import { explanationLanguages, supportsPair, t } from '../language/pairs'
 import { readClassic } from '../samples/classics'
+import { shelfSortSchema } from './shelfSort'
 import {
   type ReadingActivity,
   type ReadingActivityDelta,
@@ -91,6 +92,7 @@ export const settings = z
     dailyGoal: dailyGoalSchema.optional().catch(undefined),
     typography: typographySettings.optional().catch(undefined),
     mode: z.enum(['list', 'grid']).catch('grid'),
+    shelfSort: shelfSortSchema.optional(),
     fontSize: z.number().min(14).max(32).catch(20),
     flow: z.enum(['paginated', 'scrolled']).catch('paginated'),
     profile: languages.catch('en'),
@@ -272,6 +274,7 @@ export async function importFile(file: File, profile: Language, signal?: AbortSi
     cover: metadata.cover,
     chapters: metadata.chapters,
     fileBytes: copy.size > 0 ? copy.size : undefined,
+    addedAt: Date.now(),
   }
   signal?.throwIfAborted()
   const library = await commitLibrary(

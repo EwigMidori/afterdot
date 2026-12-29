@@ -9,6 +9,7 @@ import {
   type Preferences,
   type ReadingPatch,
   readLibrary,
+  updateReading,
 } from './data'
 import { useProgress } from './hooks/useProgress'
 import { applyShelfChange, type ShelfAccess } from './shelfEdit'
@@ -48,7 +49,13 @@ export function useLibrary(profile: Preferences['profile'], opened: string) {
       return { status: 'ready', library: { ...library, books } }
     })
   }, [])
-  const update = useProgress(profile, opened, publish, setError)
+  const applyProgress = useProgress(profile, opened, publish, setError)
+  const update = useCallback(
+    (id: string, patch: ReadingPatch) => {
+      applyProgress(id, { ...patch, lastOpenedAt: Date.now() })
+    },
+    [applyProgress],
+  )
   const saveWord = useCallback(
     async (word: Word) => {
       const library = await commitLibrary(profile, (prev) => ({
@@ -60,6 +67,64 @@ export function useLibrary(profile: Preferences['profile'], opened: string) {
           ? { status: 'ready', library: { ...previous.library, words: library.words } }
           : previous,
       )
+    },
+    [profile],
+  )
+  const saveWordsBatch = useCallback(
+    async (batch: Word[]) => {
+      if (batch.length === 0) return
+      const library = await commitLibrary(profile, (prev) => ({
+        ...prev,
+        words: batch.reduce((words, word) => upsertWord(words, word), prev.words),
+      }))
+      setState((previous) =>
+        previous.status === 'ready'
+          ? { status: 'ready', library: { ...previous.library, words: library.words } }
+          : previous,
+      )
+    },
+    [profile],
+  )
+  const deleteWordsBatch = useCallback(
+    async (ids: string[]) => {
+      if (ids.length === 0) return
+      const removed = new Set(ids)
+      const library = await commitLibrary(profile, (prev) => ({
+        ...prev,
+        words: prev.words.filter((word) => !removed.has(word.id)),
+      }))
+      setState((previous) =>
+        previous.status === 'ready'
+          ? { status: 'ready', library: { ...previous.library, words: library.words } }
+          : previous,
+      )
+    },
+    [profile],
+  )
+  const touchOpened = useCallback(
+    async (id: string) => {
+      const lastOpenedAt = Date.now()
+      setState((previous) => {
+        if (previous.status !== 'ready') return previous
+        if (!previous.library.books.some((book) => book.id === id)) return previous
+        return {
+          status: 'ready',
+          library: {
+            ...previous.library,
+            books: previous.library.books.map((book) => (book.id === id ? { ...book, lastOpenedAt } : book)),
+          },
+        }
+      })
+      try {
+        await updateReading(profile, id, { lastOpenedAt })
+      } catch {
+        setError(
+          t(
+            '保存阅读位置失败，请检查设备存储空间',
+            'Could not save reading position. Check available storage.',
+          ),
+        )
+      }
     },
     [profile],
   )
@@ -107,10 +172,13 @@ export function useLibrary(profile: Preferences['profile'], opened: string) {
     state,
     error,
     update,
+    touchOpened,
     saveWord,
+    saveWordsBatch,
     saveFamiliar,
     report: setError,
     deleteWord,
+    deleteWordsBatch,
     remove,
     restoreClassic,
     add,

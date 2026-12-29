@@ -1,4 +1,4 @@
-use super::{Failure, Profile, files, reading::ReadingPatch};
+use super::{Failure, Profile, files, model::BookTimestamps, reading::ReadingPatch};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::Deserialize;
 use serde_json::Value;
@@ -193,6 +193,11 @@ impl Item {
         Ok(())
     }
     fn book(mut self, db: &Connection, profile: &str, id: &str) -> Result<(), Failure> {
+        let timestamps: BookTimestamps =
+            serde_json::from_value(self.record.clone()).map_err(|_| Failure::Invalid)?;
+        if !timestamps.valid() {
+            return Err(Failure::Invalid);
+        }
         let fields = self.record.as_object_mut().ok_or(Failure::Invalid)?;
         let cover = fields.remove("cover");
         let thumbnail = cover.as_ref().and_then(Value::as_str);

@@ -18,12 +18,12 @@ import {
 } from './model'
 
 type Address = [Language, string]
-type BookInfo = Omit<Book, 'progress' | 'cfi' | 'bookmarks'>
+type BookInfo = Omit<Book, 'progress' | 'cfi' | 'bookmarks' | 'lastOpenedAt'>
 interface BrowserDatabase extends DBSchema {
   shelves: { key: Language; value: BookInfo[] }
   study: { key: Language; value: Pick<Library, 'words' | 'familiar'> }
   files: { key: Address; value: Blob }
-  positions: { key: Address; value: Pick<Book, 'progress' | 'cfi'> }
+  positions: { key: Address; value: Pick<Book, 'progress' | 'cfi' | 'lastOpenedAt'> }
   bookmarks: { key: Address; value: Book['bookmarks'] }
 }
 type Store = 'shelves' | 'study' | 'files' | 'positions' | 'bookmarks'
@@ -92,12 +92,14 @@ async function persist(tx: Transaction, profile: Language, library: Library, pre
   if (previous?.books === library.books) return
   const remaining = new Map(previous?.books.map((book) => [book.id, book]))
   const metadata: BookInfo[] = []
-  for (const { progress, cfi, bookmarks, ...book } of library.books) {
+  for (const { progress, cfi, bookmarks, lastOpenedAt, ...book } of library.books) {
     const key: Address = [profile, book.id]
     const old = remaining.get(book.id)
     remaining.delete(book.id)
-    if (old?.progress !== progress || old.cfi !== cfi)
-      await tx.objectStore('positions').put({ progress, cfi }, key)
+    if (old?.progress !== progress || old.cfi !== cfi || old.lastOpenedAt !== lastOpenedAt)
+      await tx
+        .objectStore('positions')
+        .put({ progress, cfi, ...(lastOpenedAt !== undefined ? { lastOpenedAt } : {}) }, key)
     if (old?.bookmarks !== bookmarks) await tx.objectStore('bookmarks').put(bookmarks, key)
     metadata.push(book)
   }
@@ -140,11 +142,16 @@ export function updateBrowserReading(profile: Language, id: string, patch: Readi
   const key: Address = [profile, id]
   return transaction(
     async (tx) => {
-      if (patch.progress !== undefined || patch.cfi !== undefined) {
+      if (patch.progress !== undefined || patch.cfi !== undefined || patch.lastOpenedAt !== undefined) {
         const store = tx.objectStore('positions')
         const previous = positionSchema.parse(await store.get(key))
+        const lastOpenedAt = patch.lastOpenedAt ?? previous.lastOpenedAt
         await store.put(
-          { progress: patch.progress ?? previous.progress, cfi: patch.cfi ?? previous.cfi },
+          {
+            progress: patch.progress ?? previous.progress,
+            cfi: patch.cfi ?? previous.cfi,
+            ...(lastOpenedAt !== undefined ? { lastOpenedAt } : {}),
+          },
           key,
         )
       }

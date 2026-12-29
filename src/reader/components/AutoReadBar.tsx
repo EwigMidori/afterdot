@@ -1,4 +1,5 @@
 import { BookOpenText, Minus, Pause, Play, Plus, ScrollText, X } from 'lucide-react'
+import type { RefObject } from 'react'
 import { t } from '../../language/pairs'
 import type { AutoReadMode } from '../hooks/useAutoRead'
 
@@ -8,7 +9,7 @@ interface AutoReadBarProps {
   dimmed: boolean
   speedRatio: number
   pageSeconds: number
-  countdown: number
+  progressBarRef: RefObject<HTMLDivElement | null>
   canSlowDown: boolean
   canSpeedUp: boolean
   onTogglePause: () => void
@@ -24,7 +25,7 @@ export function AutoReadBar({
   dimmed,
   speedRatio,
   pageSeconds,
-  countdown,
+  progressBarRef,
   canSlowDown,
   canSpeedUp,
   onTogglePause,
@@ -41,9 +42,10 @@ export function AutoReadBar({
     <>
       {mode === 'page' && (
         <div
+          ref={progressBarRef}
           className="auto-read-line"
           aria-hidden="true"
-          style={{ transform: `scaleX(${Math.max(0, Math.min(1, countdown))})` }}
+          style={{ transform: 'scaleX(0)' }}
         />
       )}
       <section

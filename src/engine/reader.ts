@@ -37,6 +37,7 @@ export interface ReaderSession {
   returnFromLink(): boolean
   prev(): void
   next(): void
+  scrollStep?(px: number): 'scrolled' | 'next-section' | 'at-end'
   goTo(target: string | number): void
   chapterAt: (fraction: number) => string
   setStyle(style: ReaderStyle): void
@@ -59,6 +60,8 @@ export interface ReaderOptions {
   signal: AbortSignal
 }
 
+const shadowRoots = new WeakMap<ChapterPaginator, ShadowRoot>()
+
 // ResizeObserver may fire while the iframe is still loading its blob. Foliate
 // lays out the initial page in its load handler. Only resize that same document.
 class ChapterPaginator extends Paginator {
@@ -69,6 +72,17 @@ class ChapterPaginator extends Paginator {
     this.addEventListener('load', (event) => {
       if (event instanceof CustomEvent) this.loaded = event.detail.doc
     })
+  }
+
+  override attachShadow(init: ShadowRootInit) {
+    const root = super.attachShadow(init)
+    shadowRoots.set(this, root)
+    return root
+  }
+
+  scrollContainer(): HTMLElement | null {
+    const el = shadowRoots.get(this)?.querySelector('#container')
+    return el instanceof HTMLElement ? el : null
   }
 
   override render() {
@@ -112,7 +126,7 @@ export async function mountReader(
   })
 
   const renderer = document.createElement(elementName)
-  if (!(renderer instanceof Paginator)) throw new Error('阅读内核加载失败')
+  if (!(renderer instanceof ChapterPaginator)) throw new Error('阅读内核加载失败')
   const pages = pageState(book.sections, progress, renderer)
   const reduced = container.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)')
   const animate = () => renderer.toggleAttribute('animated', !reduced?.matches)
@@ -212,6 +226,7 @@ export async function mountReader(
     selectedHeading = entry ? { index: navigation.index, entry } : undefined
     await renderer.goTo(navigation)
   }
+  let advancingSection = false
   const turn = (direction: 'next' | 'prev') => {
     if (disposed) return
     if (renderer.scrolled) {
@@ -222,6 +237,27 @@ export async function mountReader(
       if (direction === 'prev' ? atFirst : atLast) return
     }
     void renderer[direction]().catch(report)
+  }
+  const scrollStep = (px: number): 'scrolled' | 'next-section' | 'at-end' => {
+    if (disposed || !renderer.scrolled) return 'scrolled'
+    const lastLinear = book.sections.findLastIndex((s) => s.linear !== 'no')
+    const scroller = renderer.scrollContainer()
+    if (!scroller) return 'scrolled'
+    const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2
+    if (atBottom) {
+      if (current >= lastLinear) return 'at-end'
+      if (advancingSection) return 'scrolled'
+      advancingSection = true
+      void renderer
+        .next()
+        .catch(report)
+        .finally(() => {
+          advancingSection = false
+        })
+      return 'next-section'
+    }
+    scroller.scrollTop += px
+    return 'scrolled'
   }
   try {
     signal.throwIfAborted()
@@ -251,6 +287,7 @@ export async function mountReader(
       },
       prev: () => turn('prev'),
       next: () => turn('next'),
+      scrollStep,
       goTo: (target) => {
         links.clear()
         if (!disposed) void jump(target).catch(report)

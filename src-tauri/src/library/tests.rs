@@ -80,7 +80,7 @@ fn migrates_both_v1_profiles_without_changing_reading_files_or_reviews() {
     assert_eq!(
         db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
             .unwrap(),
-        2
+        3
     );
     assert_eq!(
         [Profile::En, Profile::Ja].map(|profile| state(&mut db, profile)),
@@ -470,4 +470,119 @@ fn legacy_book_record_without_sync_file_remains_fully_compatible() {
         files::read(&db, Profile::En, "m", TOKEN, 0).unwrap(),
         vec![0; 6]
     );
+}
+
+#[test]
+fn book_timestamps_use_camel_case_and_skip_missing_fields() {
+    use super::model::BookTimestamps;
+
+    let parsed: BookTimestamps = serde_json::from_value(json!({"lastOpenedAt": 42})).unwrap();
+    assert_eq!(parsed.last_opened_at, Some(42));
+    assert_eq!(parsed.added_at, None);
+    assert_eq!(
+        serde_json::to_value(&parsed).unwrap(),
+        json!({"lastOpenedAt": 42})
+    );
+    let negative: BookTimestamps = serde_json::from_value(json!({"lastOpenedAt": -1})).unwrap();
+    assert!(!negative.valid());
+    assert!(serde_json::from_value::<BookTimestamps>(json!({"addedAt": 1.5})).is_err());
+    let beyond_safe: BookTimestamps =
+        serde_json::from_value(json!({"addedAt": 9_007_199_254_740_992_u64})).unwrap();
+    assert!(!beyond_safe.valid());
+    let safe: BookTimestamps =
+        serde_json::from_value(json!({"addedAt": 9_007_199_254_740_991_u64})).unwrap();
+    assert!(safe.valid());
+}
+
+#[test]
+fn saves_added_at_and_updates_last_opened_at_across_reading_turns() {
+    let (_dir, mut db) = setup();
+    files::stage(&mut db, part(0, 5)).unwrap();
+    let mut change = new_book();
+    change["books"]["put"][0]["record"]["addedAt"] = json!(100);
+    change["books"]["put"][0]["record"]["lastOpenedAt"] = json!(200);
+    save(&mut db, change).unwrap();
+
+    let loaded = state(&mut db, Profile::En);
+    assert_eq!(loaded["books"][0]["addedAt"], 100);
+    assert_eq!(loaded["books"][0]["lastOpenedAt"], 200);
+
+    turn(&mut db, json!({"progress": 0.25, "cfi": "c"})).unwrap();
+    let advanced = state(&mut db, Profile::En);
+    assert_eq!(advanced["books"][0]["lastOpenedAt"], 200);
+    assert_eq!(advanced["books"][0]["progress"], 0.25);
+
+    turn(&mut db, json!({"lastOpenedAt": 300})).unwrap();
+    let opened = state(&mut db, Profile::En);
+    assert_eq!(opened["books"][0]["lastOpenedAt"], 300);
+    assert_eq!(opened["books"][0]["progress"], 0.25);
+
+    assert!(matches!(
+        turn(&mut db, json!({"lastOpenedAt": -1})),
+        Err(Failure::Invalid)
+    ));
+
+    let mut bad = patch("en", 1);
+    bad["books"]["put"] = json!([{
+        "position": 0,
+        "record": {
+            "id": "m",
+            "profile": "en",
+            "addedAt": 1.5,
+            "bookmarks": [],
+            "cfi": "c",
+            "progress": 0.25
+        }
+    }]);
+    assert!(matches!(save(&mut db, bad), Err(Failure::Invalid)));
+}
+
+#[test]
+fn v2_database_adds_last_opened_column_without_losing_reading_data() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("v2.sqlite3");
+    {
+        let db = Connection::open(&path).unwrap();
+        db.execute_batch(
+            "CREATE TABLE profiles(profile TEXT PRIMARY KEY CHECK(profile IN ('en','ja')), revision INTEGER NOT NULL CHECK(revision >= 1), familiar TEXT NOT NULL DEFAULT '[]');
+             CREATE TABLE files(token TEXT PRIMARY KEY, bytes INTEGER NOT NULL CHECK(bytes > 0), received INTEGER NOT NULL DEFAULT 0 CHECK(received BETWEEN 0 AND bytes), published INTEGER NOT NULL DEFAULT 0 CHECK(published IN (0,1)), staged_at INTEGER NOT NULL DEFAULT(unixepoch()));
+             CREATE TABLE chunks(token TEXT NOT NULL REFERENCES files(token) ON DELETE CASCADE, offset INTEGER NOT NULL CHECK(offset >= 0), data BLOB NOT NULL, PRIMARY KEY(token, offset));
+             CREATE TABLE books(profile TEXT NOT NULL REFERENCES profiles(profile) ON DELETE CASCADE, id TEXT NOT NULL, position INTEGER NOT NULL CHECK(position >= 0), metadata TEXT NOT NULL, cover TEXT, token TEXT UNIQUE REFERENCES files(token), PRIMARY KEY(profile,id));
+             CREATE TABLE reading_positions(profile TEXT NOT NULL, book_id TEXT NOT NULL, progress REAL NOT NULL CHECK(progress BETWEEN 0 AND 1), cfi TEXT NOT NULL, PRIMARY KEY(profile,book_id), FOREIGN KEY(profile,book_id) REFERENCES books(profile,id) ON DELETE CASCADE);
+             CREATE TABLE bookmarks(profile TEXT NOT NULL, book_id TEXT NOT NULL, marks TEXT NOT NULL, PRIMARY KEY(profile,book_id), FOREIGN KEY(profile,book_id) REFERENCES books(profile,id) ON DELETE CASCADE);
+             CREATE TABLE study_units(profile TEXT NOT NULL REFERENCES profiles(profile) ON DELETE CASCADE, id TEXT NOT NULL, position INTEGER NOT NULL CHECK(position >= 0), record TEXT NOT NULL, PRIMARY KEY(profile,id));
+             INSERT INTO profiles(profile,revision) VALUES('en',1);
+             INSERT INTO books(profile,id,position,metadata) VALUES('en','legacy',0,'{\"id\":\"legacy\",\"profile\":\"en\",\"title\":\"Old\",\"format\":\"txt\"}');
+             INSERT INTO reading_positions VALUES('en','legacy',0.4,'c1');
+             INSERT INTO bookmarks VALUES('en','legacy','[]');
+             PRAGMA user_version=2;",
+        )
+        .unwrap();
+    }
+
+    let mut db = connect(&path).unwrap();
+    assert_eq!(
+        db.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))
+            .unwrap(),
+        3
+    );
+    let loaded = state(&mut db, Profile::En);
+    assert_eq!(loaded["books"][0]["progress"], 0.4);
+    assert!(loaded["books"][0].get("lastOpenedAt").is_none());
+
+    records::write(
+        &mut db,
+        serde_json::from_value(json!({
+            "kind": "reading",
+            "profile": "en",
+            "id": "legacy",
+            "patch": {"lastOpenedAt": 1234}
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let updated = state(&mut db, Profile::En);
+    assert_eq!(updated["books"][0]["lastOpenedAt"], 1234);
+    assert_eq!(updated["books"][0]["progress"], 0.4);
+    assert_eq!(updated["books"][0]["cfi"], "c1");
 }
