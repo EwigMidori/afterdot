@@ -35,6 +35,8 @@ export interface VisualLine {
 const lineTolerancePx = 2
 const debounceMs = 150
 const sliceBudgetMs = 4
+const scrollBufferRatio = 0.75
+const scrollSafeMarginRatio = 0.2
 const blockSelector = 'p,li,pre,blockquote,dd,dt,td,h1,h2,h3,h4,h5,h6'
 const stops = [0.22, 0.36, 0.64, 0.78] as const
 const evenBuckets: readonly (BeelineBucket | null)[] = [0, 1, null, 3, 2]
@@ -61,29 +63,57 @@ export function overlapsClip(
   )
 }
 
-export function viewportClip(doc: Document, options?: { scrolled?: boolean }): ClipRect {
+export function isViewportCovered(base: ClipRect, painted: ClipRect, marginRatio = scrollSafeMarginRatio) {
+  if (base.width <= 0 || base.height <= 0) return false
+  if (Math.abs(painted.width - base.width) > lineTolerancePx) return false
+  const margin = Math.round(base.height * marginRatio)
+  return (
+    base.left >= painted.left - lineTolerancePx &&
+    base.left + base.width <= painted.left + painted.width + lineTolerancePx &&
+    base.top >= painted.top + margin &&
+    base.top + base.height <= painted.top + painted.height - margin
+  )
+}
+
+export function resolveLineParity(
+  lines: readonly VisualLine[],
+  lookupParity: (line: VisualLine) => 0 | 1 | undefined,
+): (0 | 1)[] {
+  let baseParity: 0 | 1 = 0
+  for (let i = 0; i < lines.length; i++) {
+    const cached = lookupParity(lines[i])
+    if (cached !== undefined) {
+      baseParity = ((cached - (i % 2) + 2) % 2) as 0 | 1
+      break
+    }
+  }
+  return lines.map((_, i) => ((baseParity + i) % 2) as 0 | 1)
+}
+
+function rawViewportClip(doc: Document): ClipRect {
   const view = doc.defaultView
   const frame = view?.frameElement
   const viewport = frame?.parentElement?.parentElement
-  let base: ClipRect
   if (frame && viewport) {
     const source = frame.getBoundingClientRect()
     const bounds = viewport.getBoundingClientRect()
-    base =
-      bounds.width > 0 && bounds.height > 0
-        ? {
-            left: bounds.left - source.left,
-            top: bounds.top - source.top,
-            width: bounds.width,
-            height: bounds.height,
-          }
-        : { left: 0, top: 0, width: view?.innerWidth ?? 0, height: view?.innerHeight ?? 0 }
-  } else {
-    base = { left: 0, top: 0, width: view?.innerWidth ?? 0, height: view?.innerHeight ?? 0 }
+    if (bounds.width > 0 && bounds.height > 0) {
+      return {
+        left: bounds.left - source.left,
+        top: bounds.top - source.top,
+        width: bounds.width,
+        height: bounds.height,
+      }
+    }
   }
+  return { left: 0, top: 0, width: view?.innerWidth ?? 0, height: view?.innerHeight ?? 0 }
+}
+
+export function viewportClip(doc: Document, options?: { scrolled?: boolean }): ClipRect {
+  const base = rawViewportClip(doc)
   if (!options?.scrolled || base.height <= 0) return base
   // Pre-color 0.75 viewport above and below in continuous scroll mode so incoming lines match immediately.
-  const buffer = Math.round(base.height * 0.75)
+  const buffer = Math.round(base.height * scrollBufferRatio)
   return {
     left: base.left,
     top: base.top - buffer,
@@ -262,10 +292,42 @@ export function attachBeeLine(doc: Document, options?: { scrolled?: boolean }) {
   let debounceTimer: number | undefined
   let sliceTimer: number | undefined
   let disposers: Array<() => void> = []
+  let lineParity = new WeakMap<Node, Map<number, 0 | 1>>()
+  let lastPaintedClip: ClipRect | null = null
+  let lastSignature: string | null = null
+  let nextNodeId = 1
+  const nodeIds = new WeakMap<Node, number>()
+
+  const getNodeId = (node: Node) => {
+    let id = nodeIds.get(node)
+    if (!id) {
+      id = nextNodeId++
+      nodeIds.set(node, id)
+    }
+    return id
+  }
+
+  const lookupParity = (line: VisualLine): 0 | 1 | undefined => {
+    const anchor = line.pieces[0]
+    if (!anchor) return undefined
+    return lineParity.get(anchor.node)?.get(anchor.start)
+  }
+
+  const storeParity = (line: VisualLine, parity: 0 | 1) => {
+    const anchor = line.pieces[0]
+    if (!anchor) return
+    let map = lineParity.get(anchor.node)
+    if (!map) {
+      map = new Map<number, 0 | 1>()
+      lineParity.set(anchor.node, map)
+    }
+    map.set(anchor.start, parity)
+  }
 
   const clearPublished = () => {
     for (const dispose of disposers) dispose()
     disposers = []
+    lastSignature = null
   }
 
   const cancelPending = () => {
@@ -274,7 +336,13 @@ export function attachBeeLine(doc: Document, options?: { scrolled?: boolean }) {
     view.clearTimeout(sliceTimer)
   }
 
-  const renderNow = (visible: Range, own: number) => {
+  const invalidate = () => {
+    lineParity = new WeakMap<Node, Map<number, 0 | 1>>()
+    lastPaintedClip = null
+    lastSignature = null
+  }
+
+  const renderNow = (visible: Range, own: number, force = false) => {
     if (own !== generation || visible.startContainer.ownerDocument !== doc) return
     const clip = viewportClip(doc, options)
     const probe = doc.createRange()
@@ -292,9 +360,14 @@ export function attachBeeLine(doc: Document, options?: { scrolled?: boolean }) {
           if (own !== generation) return
           const marks = beelineLayers.map(() => new view.Highlight())
           const counts = [0, 0, 0, 0]
+          const bucketKeys: string[][] = [[], [], [], []]
           const lines = clusterVisualLines(pieces, clip.width)
+          const parities = resolveLineParity(lines, lookupParity)
           for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-            for (const item of splitLineBuckets(lines[lineIndex], lineIndex)) {
+            const line = lines[lineIndex]
+            const parity = parities[lineIndex]
+            storeParity(line, parity)
+            for (const item of splitLineBuckets(line, parity)) {
               marks[item.bucket].add(
                 new view.StaticRange({
                   startContainer: item.node,
@@ -303,9 +376,14 @@ export function attachBeeLine(doc: Document, options?: { scrolled?: boolean }) {
                   endOffset: item.endOffset,
                 }),
               )
+              bucketKeys[item.bucket].push(`${getNodeId(item.node)}:${item.startOffset}-${item.endOffset}`)
               counts[item.bucket]++
             }
           }
+          lastPaintedClip = clip
+          const nextSignature = bucketKeys.map((items) => items.join(',')).join('|')
+          if (!force && lastSignature === nextSignature) return
+          lastSignature = nextSignature
           const nextDisposers: Array<() => void> = []
           for (let i = 0; i < beelineLayers.length; i++) {
             const layer = beelineLayers[i]
@@ -331,23 +409,35 @@ export function attachBeeLine(doc: Document, options?: { scrolled?: boolean }) {
     sliceTimer = view.setTimeout(scan, 0)
   }
 
-  const show = (visible: Range, options?: { immediate?: boolean }) => {
+  const show = (visible: Range, showOptions?: { immediate?: boolean; force?: boolean }) => {
     if (visible.startContainer.ownerDocument !== doc) return
+    const force = Boolean(showOptions?.force)
+    if (force) {
+      invalidate()
+    } else if (options?.scrolled && lastPaintedClip) {
+      const base = rawViewportClip(doc)
+      if (isViewportCovered(base, lastPaintedClip)) {
+        cancelPending()
+        return
+      }
+    }
     cancelPending()
     const own = generation
-    if (options?.immediate) {
-      renderNow(visible, own)
+    if (showOptions?.immediate) {
+      renderNow(visible, own, force)
       return
     }
-    debounceTimer = view.setTimeout(() => renderNow(visible, own), debounceMs)
+    debounceTimer = view.setTimeout(() => renderNow(visible, own, force), debounceMs)
   }
 
   return {
     show,
+    invalidate,
     pause: cancelPending,
     dispose() {
       cancelPending()
       clearPublished()
+      invalidate()
     },
   }
 }

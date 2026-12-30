@@ -16,7 +16,8 @@ export interface TintPreferences {
 }
 
 export interface TintController {
-  show: (visible: Range, options?: { immediate?: boolean }) => void
+  show: (visible: Range, options?: { immediate?: boolean; force?: boolean }) => void
+  invalidate?: () => void
   pause?: () => void
   dispose: () => void
 }

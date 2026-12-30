@@ -5,8 +5,11 @@ import {
   attachBeeLine,
   bucketForPosition,
   clusterVisualLines,
+  isViewportCovered,
   overlapsClip,
+  resolveLineParity,
   splitLineBuckets,
+  type VisualLine,
   viewportClip,
 } from './beeline'
 import { attachReadingTint } from './tint'
@@ -225,4 +228,151 @@ it('expands vertical clip buffer in scrolled mode so incoming lines are pre-colo
   vi.advanceTimersByTime(20)
   expect(map.size).toBeGreaterThan(0)
   scrolledController?.dispose()
+})
+
+it('preserves line parity across 1-line, 3-line, and upward scroll shifts', () => {
+  const mkLine = (text: string, top: number) => ({
+    top,
+    left: 0,
+    right: 300,
+    column: 0,
+    pieces: [{ node: document.createTextNode(text), start: 0, end: text.length, top, left: 0, right: 300 }],
+  })
+  const all = Array.from({ length: 10 }, (_, i) => mkLine(`Line ${i}`, i * 24))
+  const cache = new WeakMap<Node, Map<number, 0 | 1>>()
+  const lookup = (line: VisualLine) => cache.get(line.pieces[0].node)?.get(line.pieces[0].start)
+  const store = (lines: typeof all, parities: (0 | 1)[]) => {
+    lines.forEach((line, i) => {
+      const a = line.pieces[0]
+      let m = cache.get(a.node)
+      if (!m) {
+        m = new Map()
+        cache.set(a.node, m)
+      }
+      m.set(a.start, parities[i])
+    })
+  }
+
+  // Initial window: lines 0..5.
+  const win0 = all.slice(0, 6)
+  const p0 = resolveLineParity(win0, lookup)
+  store(win0, p0)
+  expect(p0).toEqual([0, 1, 0, 1, 0, 1])
+
+  // Scroll down 1 line (odd shift): lines 1..6 -> lines 1..5 MUST keep original parity!
+  const win1 = all.slice(1, 7)
+  const p1 = resolveLineParity(win1, lookup)
+  store(win1, p1)
+  expect(p1).toEqual([1, 0, 1, 0, 1, 0])
+
+  // Scroll down 3 more lines (odd shift): lines 4..9 -> retained lines 4..6 keep parity!
+  const win2 = all.slice(4, 10)
+  const p2 = resolveLineParity(win2, lookup)
+  store(win2, p2)
+  expect(p2).toEqual([0, 1, 0, 1, 0, 1])
+
+  // Scroll back up to lines 3..8 -> line 3 gets parity 1 and retained lines 4..8 stay identical!
+  const win3 = all.slice(3, 9)
+  const p3 = resolveLineParity(win3, lookup)
+  expect(p3).toEqual([1, 0, 1, 0, 1, 0])
+})
+
+it('skips recomputing inside scroll buffer, preserves bucket colors past margin, and resets on force resize', () => {
+  vi.useFakeTimers()
+  const view = document.defaultView
+  if (!view) throw new Error('missing view')
+  const map = installHighlights(view)
+  Object.defineProperty(view, 'innerWidth', { configurable: true, value: 400 })
+  Object.defineProperty(view, 'innerHeight', { configurable: true, value: 400 })
+
+  // Mock frame + viewport so we can move scrollTop cleanly.
+  let scrollOffset = 0
+  const viewportEl = document.createElement('div')
+  const frameEl = document.createElement('iframe')
+  viewportEl.append(frameEl)
+  vi.spyOn(viewportEl, 'getBoundingClientRect').mockImplementation(() => makeRect(0, 0, 400, 400))
+  vi.spyOn(frameEl, 'getBoundingClientRect').mockImplementation(() =>
+    makeRect(0, -scrollOffset, 400, 1600 - scrollOffset),
+  )
+  // Parent chain: frame -> wrapper -> viewport.
+  const wrapper = document.createElement('div')
+  wrapper.append(frameEl)
+  viewportEl.append(wrapper)
+  Object.defineProperty(view, 'frameElement', { configurable: true, value: frameEl })
+
+  // Create 20 single-line paragraphs spaced 40px apart in iframe coordinates (y = 0..800).
+  document.body.innerHTML = Array.from(
+    { length: 20 },
+    (_, i) => `<p>Paragraph line number ${i} text.</p>`,
+  ).join('')
+  const paras = [...document.querySelectorAll('p')]
+  paras.forEach((p, i) => {
+    vi.spyOn(p, 'getBoundingClientRect').mockImplementation(() => makeRect(10, i * 40, 380, i * 40 + 30))
+  })
+  const rectCalls = vi.fn(function (this: Range) {
+    const p = this.startContainer.parentElement
+    const idx = p ? paras.indexOf(p as HTMLParagraphElement) : 0
+    return [makeRect(10, idx * 40, 380, idx * 40 + 30)] as unknown as DOMRectList
+  })
+  Object.defineProperty(Range.prototype, 'getClientRects', { configurable: true, value: rectCalls })
+
+  const visible = document.createRange()
+  visible.selectNodeContents(document.body)
+
+  const controller = attachBeeLine(document, { scrolled: true })
+  expect(controller).toBeDefined()
+  controller?.show(visible, { immediate: true })
+  vi.advanceTimersByTime(50)
+  const initialCalls = rectCalls.mock.calls.length
+  const initialMark0 = map.get(beelineLayers[0].name)
+  expect(initialCalls).toBeGreaterThan(0)
+  expect(initialMark0).toBeDefined()
+
+  const bucketOfNode = (node: Node) => {
+    for (let b = 0; b < beelineLayers.length; b++) {
+      const ranges = map.get(beelineLayers[b].name)?.ranges ?? []
+      if (ranges.some((r) => r.startContainer === node && r.startOffset === 0)) return b
+    }
+    return -1
+  }
+  const initialColors = new Map<Node, number>()
+  for (const p of paras) {
+    const text = p.firstChild
+    if (text) initialColors.set(text, bucketOfNode(text))
+  }
+
+  // Small scroll (+40px = 1 line) stays inside 0.75x buffer (margin 0.2x = 80px) -> MUST skip completely!
+  scrollOffset = 40
+  expect(
+    isViewportCovered(
+      { left: 0, top: 40, width: 400, height: 400 },
+      { left: 0, top: -300, width: 400, height: 1000 },
+    ),
+  ).toBe(true)
+  controller?.show(visible)
+  vi.advanceTimersByTime(250)
+  expect(rectCalls.mock.calls.length).toBe(initialCalls)
+  expect(map.get(beelineLayers[0].name)).toBe(initialMark0)
+
+  // Scroll past safety margin (+260px -> bottom 660 > 620) -> recomputes, and retained lines MUST keep same bucket!
+  scrollOffset = 260
+  controller?.show(visible)
+  vi.advanceTimersByTime(250)
+  expect(rectCalls.mock.calls.length).toBeGreaterThan(initialCalls)
+  for (let i = 6; i < 16; i++) {
+    const text = paras[i].firstChild
+    if (!text) continue
+    const before = initialColors.get(text)
+    if (before !== undefined && before >= 0) {
+      expect(bucketOfNode(text)).toBe(before)
+    }
+  }
+
+  // Force recompute (e.g. real resize reflow) clears cache and repaints.
+  const beforeForceCalls = rectCalls.mock.calls.length
+  controller?.show(visible, { immediate: true, force: true })
+  vi.advanceTimersByTime(50)
+  expect(rectCalls.mock.calls.length).toBeGreaterThan(beforeForceCalls)
+
+  controller?.dispose()
 })
