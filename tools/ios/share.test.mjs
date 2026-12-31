@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { test } from 'vitest'
 import { shareProject } from './share.mjs'
 
@@ -42,5 +45,21 @@ test('分享扩展与主程序共享权限、版本和应用标识前缀，各�
     assert.match(attributes.NSExtensionActivationRule, /\$item\.attachments\.@count <= 10/)
     assert.match(attributes.NSExtensionActivationRule, /public.file-url/)
     assert.doesNotMatch(attributes.NSExtensionActivationRule, /TRUEPREDICATE|BETWEEN|[{}]/)
+    assert.equal(host.info.properties.LSHasLocalizedDisplayName, true)
+    assert.equal(extension.info.properties.LSHasLocalizedDisplayName, true)
+  }
+})
+
+test('iOS/macOS 主应用与分享扩展 InfoPlist.strings 中文显示名统一为句末阅读，英文保持 Afterdot', () => {
+  const tauriRoot = fileURLToPath(new URL('../../src-tauri', import.meta.url))
+  const expected = {
+    'en.lproj': '"CFBundleDisplayName" = "Afterdot";',
+    'zh-Hans.lproj': '"CFBundleDisplayName" = "句末阅读";',
+  }
+  for (const base of [join(tauriRoot, 'ios-share', 'Sources'), join(tauriRoot, 'apple-l10n')]) {
+    for (const [locale, line] of Object.entries(expected)) {
+      const content = readFileSync(join(base, locale, 'InfoPlist.strings'), 'utf8').trim()
+      assert.equal(content, line)
+    }
   }
 })

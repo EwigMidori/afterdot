@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { appIcons, installIcons, iosOptions, targets } from './project.mjs'
+import { appIcons, installIcons, installLocalizations, iosOptions, targets } from './project.mjs'
 import { generateShareProject } from './share.mjs'
 import { verifyBuild } from './verify.mjs'
 
@@ -55,6 +55,7 @@ function main(mode) {
   run('rustup', ['target', 'add', ...targets])
   const tauri = (args) => run('npm', ['run', 'tauri', '--', 'ios', ...args])
   if (!existsSync(join(project, 'slreader.xcodeproj', 'project.pbxproj'))) tauri(init)
+  installLocalizations(host, project)
   const identifier = generateShareProject(host, project, run, mode)
   installIcons(icons, project)
   tauri(build)

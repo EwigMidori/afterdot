@@ -29,7 +29,10 @@ export function shareProject(config, ios, env, mode) {
         dependencies: [{ target: 'ShareBooks', embed: true }],
         entitlements: { path: 'slreader_iOS/slreader_iOS.entitlements', properties: groupEntitlements },
         settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: identifier, ...simulator } },
-        info: { path: 'slreader_iOS/Info.plist', properties: versions },
+        info: {
+          path: 'slreader_iOS/Info.plist',
+          properties: { ...versions, LSHasLocalizedDisplayName: true },
+        },
       },
       ShareBooks: {
         type: 'app-extension',
@@ -53,6 +56,7 @@ export function shareProject(config, ios, env, mode) {
           properties: {
             ...versions,
             CFBundleDisplayName: 'Afterdot',
+            LSHasLocalizedDisplayName: true,
             ShareGroup: group,
             NSExtension: {
               NSExtensionPointIdentifier: 'com.apple.share-services',

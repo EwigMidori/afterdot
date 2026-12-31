@@ -60,6 +60,8 @@
   </array>
   <key>ITSAppUsesNonExemptEncryption</key>
   <false/>
+  <key>LSHasLocalizedDisplayName</key>
+  <true/>
   <key>NSLocalNetworkUsageDescription</key>
   <string>通过同一局域网中的电脑向书架传书、管理书籍。</string>
 </dict>

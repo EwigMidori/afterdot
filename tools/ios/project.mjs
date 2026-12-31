@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, readFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const targets = ['aarch64-apple-ios', 'aarch64-apple-ios-sim', 'x86_64-apple-ios']
@@ -46,6 +46,18 @@ export function appIcons(host) {
     files.push(icon.filename)
   }
   return { source, files }
+}
+
+export function installLocalizations(host, project) {
+  const sourceRoot = join(host, 'apple-l10n')
+  if (!existsSync(sourceRoot)) return
+  for (const locale of ['en.lproj', 'zh-Hans.lproj']) {
+    const src = join(sourceRoot, locale, 'InfoPlist.strings')
+    if (!existsSync(src)) continue
+    const destDir = join(project, 'slreader_iOS', locale)
+    mkdirSync(destDir, { recursive: true })
+    copyFileSync(src, join(destDir, 'InfoPlist.strings'))
+  }
 }
 
 export function installIcons(icons, project) {
